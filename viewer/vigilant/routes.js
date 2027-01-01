@@ -109,3 +109,22 @@ export function eyeHeight(level,x,z){
  }
  return h
 }
+
+// Temporary closures use the same grid as the service index. Rebuild only
+// when a boundary changes, never on a movement or a hatch animation frame.
+export function restrictedTree(spec,zone,starts,closed=[],obstacles=[]){
+ const layout=spec.levels[zone]||spec
+ const walk=[...layout.walk],blocks=[...layout.blocks,...obstacles]
+ if(zone==='deck'){
+   // The platform adds walk space, but the two side guides restrict the load.
+   walk.push([-.97,62.89,.97,65.94])
+   blocks.push([-.97,62.89,-.655,65.94],[.655,62.89,.97,65.94])
+ }
+ for(const id of closed){
+   const g=spec.gates[id]
+   if(!g?.rect||(g.zone||'deck')!==zone)continue
+   const [a,b,c,d]=g.rect
+   blocks.push([a-.015,b-.015,c+.015,d+.015])
+ }
+ return buildTree({walk,blocks},starts)
+}

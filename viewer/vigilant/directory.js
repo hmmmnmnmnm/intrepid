@@ -1,4 +1,6 @@
-import {searchQuery} from './terminology.js'
+import {searchQuery,tubeNames} from './terminology.js'
+import {safetyPanel} from './passage-panel.js'
+import {routeKey,singleExit,inRun,entryHold} from './safe-passage.js'
 import {roomLinks} from './view-picker.js'
 import {hardwareName} from './panel-name.js'
 import {icon} from '../interface/markup.js'
@@ -22,8 +24,8 @@ function markers(a,r){
    '<path d="M'+u+' '+t+' L'+x+' '+s+'" stroke="#86f1e3" stroke-width="'+r*.33+'" stroke-dasharray=".6 .55" fill="none"/>'+
    '<path transform="translate('+x+' '+s+')" d="M0 '+(-d)+' L'+d+' 0 0 '+d+' '+(-d)+' 0Z" fill="#83efe3" stroke="#091823" stroke-width="'+r*.29+'"/></g>'
 }
-const chart=(a,wide=false)=>{
- const route=trail(a),[x,s]=a.point,r=wide?1.28:.58
+const chart=(a,wide=false,state)=>{
+ const route=trail(a,state),[x,s]=a.point,r=wide?1.28:.58
  const line=route?'<polyline points="'+route.path.map(p=>p.join(',')).join(' ')+'" fill="none" stroke-linejoin="round" stroke-linecap="round"/>':''
  return '<g stroke="#061222" stroke-width="'+(r*1.35)+'">'+line+'</g>'+
    '<g stroke="#ffc451" stroke-width="'+(r*.76)+'">'+line+'</g>'+
@@ -91,7 +93,9 @@ export function createDirectory(root,state,on,act,locator){
    '<div class="r-access-switch" role="group" aria-label="Access tools">'+
    '<button data-access="directory" aria-controls="r-stops">Directory</button>'+
    '<button data-access="decks" aria-controls="r-deck-views">Decks</button>'+
-   '<button data-access="inspection" aria-controls="r-inspection-views">Inspection</button></div>'+
+   '<button data-access="inspection" aria-controls="r-inspection-views">Inspection</button>'+
+   '<button data-access="safety" aria-controls="r-safety">Safety</button></div>'+
+   '<div class="r-boundary" role="status" hidden></div><div id="r-safety" class="iv-scroll r-shortcuts" hidden></div>'+
    '<div id="r-deck-views" class="iv-scroll r-shortcuts" hidden></div>'+
    '<div id="r-inspection-views" class="iv-scroll r-shortcuts" hidden></div>'+
    '<div id="r-stops" class="r-columns"><div class="r-browser">'+
@@ -112,11 +116,14 @@ export function createDirectory(root,state,on,act,locator){
  viewGroup(decks,'Three decks',['exploded','deckplan','serviceDeck','upperdeck','longitudinal','transverse','drivewatch'])
  viewGroup(decks,'Bridge and access',['watchPlan','bridgeSlice','citadel','bridgePass','aidPlan','backuphelm'])
  viewGroup(decks,'Off watch and repair',['mess','exercise','quiet','fabrication','droneline','dcport'])
- viewGroup(inspection,'Inspection',['routes','foreHarness','junctions','aftHarness','bearing','lids','watchService'])
+ viewGroup(inspection,'Inspection',['routes','ring','foreHarness','junctions','aftHarness','bearing','lids','watchService'])
+ viewGroup(inspection,'Jeffries tubes',Object.keys(tubeNames))
+ viewGroup(inspection,'Feed and converter panels',['b1Port','b1Starboard','sightGlass','plant','engineeringPanel','aftPlant'])
  const links=make(inspection,'nav')
  links.className='iv-links';links.setAttribute('aria-label','Service references')
  links.innerHTML='<a href="guide/service.html">Service index'+icon('link')+'</a>'+
    '<a href="guide/index.html#procedure">Service procedures'+icon('link')+'</a>'
+ const watch=safetyPanel(root,panel,state,on,act)
  const tools=panel.querySelectorAll('[data-access]')
  function switchTool(name){
    for(const button of tools){
@@ -133,6 +140,7 @@ export function createDirectory(root,state,on,act,locator){
      }
    }
    q('.iv-open-count').hidden=name!=='directory'
+   watch()
  }
  for(const button of tools)on(button,'click',()=>switchTool(button.dataset.access))
  const local=document.createElementNS('http://www.w3.org/2000/svg','g')
@@ -149,20 +157,21 @@ export function createDirectory(root,state,on,act,locator){
    types.get(kind).push(item)
  }
  const rows=[],byItem=new Map(),itemsByView=new Map()
- let selected,visible=rows,previous,previousRoute
+ let selected,visible=rows,previous,previousRoute,lastKey
  function detail(row){
    if(!row||row===selected)return
    selected?.button.removeAttribute('aria-current')
    selected=row;row.button.setAttribute('aria-current','true')
-   const a=row.item,route=trail(a)
+   const a=row.item,route=trail(a,state)
    const fitting=fittings.get(a.id)
    q('.r-location').textContent=a.address||station(a)+' · '+a.id
    q('.r-card h3').textContent=a.title
-   q('.r-purpose').textContent=a.task||a.purpose
+   q('.r-purpose').textContent=a.work?'D2 panel · '+a.work.panel:a.purpose
    for(const layer of deck.querySelectorAll('[data-deck]'))layer.style.display=layer.dataset.deck===a.zone?'':'none'
-   q('.r-ink').innerHTML=chart(a,true)
+   q('.r-ink').innerHTML=chart(a,true,state)
    const caption=q('figcaption'),link=q('.r-fitting')
-   caption.textContent=route?ladderName[route.slot]+' · '+route.distance.toFixed(1)+' m to stop':'Inspection point'
+   const hold=a.zone==='service'&&!route&&entryHold(state,...a.point)
+   caption.textContent=route?ladderName[route.slot]+' · '+route.distance.toFixed(1)+' m to stop'+(a.zone==='service'&&inRun(...a.point)&&singleExit(...a.point)?' · Single exit':''):hold||'No usable ladder · see Safety'
    link.hidden=!fitting
    if(fitting){
      const key=make(caption,'span','◇ Hull fitting')
@@ -186,9 +195,18 @@ export function createDirectory(root,state,on,act,locator){
        make(body,'button',opposite.title+' ›').dataset.goto=opposite.id
      }
    }else note('Approach',a.route)
+   if(a.work){
+     note('Test link',a.work.handling)
+     note('Socket to hull fitting',a.work.separation)
+     note('At fitting',a.work.fitting)
+     note('Yard',a.work.yard)
+   }
    note('Services',a.feeds?.join(' · '))
    note('Equipment',a.equipment?.join(' · '))
-   const doors=thresholds(a).map(g=>g.title)
+   const related={'03-P02':['exercise','library'],'03-S09':['dryStore','raft'],'01-P06':['plant','engineeringPanel','converter'],
+     '01-C03':['ring','bypassS'],'01-C04':['ring','bypassP','bypassS'],'01-C05':['ring','afterCross']}
+   for(const id of related[a.id]||[])make(body,'button',views.get(id).title+' ›').dataset.equipment=id
+   const doors=thresholds(a,state).map(g=>g.title)
    note('Doors along route',doors.join(' → '))
    note('Local doors',gates(a).filter(g=>!doors.includes(g)).join(' · '))
    if(a.via?.length){
@@ -295,12 +313,22 @@ export function createDirectory(root,state,on,act,locator){
      if(matchMedia('(pointer:fine)').matches){search.focus({preventScroll:true});search.select()}
      else q('.iv-close').focus({preventScroll:true})
    },
+   update(){
+     watch()
+     const key=routeKey(state)
+     if(lastKey!==key){
+       lastKey=key
+       if(selected){const current=selected;selected=null;detail(current)}
+       previous=null
+       this.locate()
+     }
+   },
    locate(){
      hardware()
      const start=state.start
      const dest=start?.entry||itemsByView.get(state.id)?.item
      const entry=dest?.zone===state.zone?dest:null
-     if(entry!==previous){local.innerHTML=entry?chart(entry):'';previous=entry}
+     if(entry!==previous){local.innerHTML=entry?chart(entry,false,state):'';previous=entry}
      const activate=start&&previousRoute!==start
      previousRoute=start
      return activate

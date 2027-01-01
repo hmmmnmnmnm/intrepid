@@ -1,3 +1,6 @@
+import {mountCrew,bunkHit} from './crew-visual.js'
+import {reliefHit} from './relief.js'
+import {doorFocus} from './door-focus.js'
 import {bowWindow} from './window.js'
 import {mountFixtures,fixtureHit} from './fixtures.js'
 import {bindMachinery} from './machinery.js'
@@ -127,11 +130,19 @@ export async function stage(canvas,state,camera,progress){
  const updateFixtures=mountFixtures(scene,state,hull)
  const updateDrive=driveEffects(scene,spec,hull)
  const updateTether=mountTether(scene,camera,state)
+ const updateCrew=mountCrew(scene,state)
  const context=mountNetworkContext(canvas,hull,spec)
  for(const obj of [...hull.children]){
    const tags=spec.groups[obj.name]||obj.userData
    if(!tags.layer)throw Error('Untagged group '+obj.name)
-   const part={obj,origin:obj.matrix.clone(),tags,plug:tags.plug?.split(',').map(Number)}
+   // The two landing displays round onto the backing plate in the packed
+   // GLB. Restore 2 mm of clearance for both depth testing and tap rays.
+   if(tags.screen==='panel/D2 PLAN'||tags.screen==='panel/D3 PLAN'){
+     obj.position.z+=.002
+     obj.updateMatrix()
+   }
+   const member=tags.mount||tags.bank,motion=member?'svc'+member:tags.gate
+   const part={obj,origin:obj.matrix.clone(),tags,motion,plug:tags.plug?.split(',').map(Number)}
    parts.push(part)
    obj.traverse(child=>{
      if(!child.isMesh)return
@@ -227,6 +238,7 @@ export async function stage(canvas,state,camera,progress){
  }
  const frustum=new T.Frustum(),projection=new T.Matrix4()
  hull.updateMatrixWorld(true)
+ const frameDoor=doorFocus(scene,parts,spec.gates)
  const probe=new T.Raycaster()
  let probeBridge
  function bridgeTarget(x,y){
@@ -234,20 +246,31 @@ export async function stage(canvas,state,camera,progress){
    return probeBridge(camera,2*x/canvas.clientWidth-1,1-2*y/canvas.clientHeight)
  }
  function pick(x,y){
+   let shield
    probe.setFromCamera({x:2*x/canvas.clientWidth-1,y:1-2*y/canvas.clientHeight},camera)
    for(const hit of probe.intersectObjects(clickable,false)){
      let obj=hit.object
      while(obj.visible&&obj.parent)obj=obj.parent
      if(!obj.visible||(state.mode==='cutaway'&&(state.id==='exploded'?hit.object.material.clippingPlanes[0]:cutPlane).distanceToPoint(hit.point)<0))continue
      const tags=hit.object.userData.info
+     // Transparent guards pass taps aimed directly at a machine screen.
+     // All other taps on the pane or its solid pull operate the guard.
+     if(state.mode==='walk'&&hit.object.material.name==='Deck | shield'){
+       shield??=tags
+       continue
+     }
+     if(shield&&!['panel/DEPOSITION','panel/SPINDLE'].includes(tags.screen))return shield
      if(state.mode==='walk'&&!state.ghost&&!state.chase&&!state.eva.exterior&&hit.distance<4&&!tags.gate&&!tags.suit){
+       const local=reliefHit(tags,hit.uv)
+       if(local)return {action:local}
        const control=bridgeHit(hit.point,tags)
        if(control)return {control}
-       const action=fixtureHit(hit.point,tags)||machinery.pick(hit.point,tags)
+       const action=fixtureHit(hit.point,tags)||bunkHit(hit.point,tags)||machinery.pick(hit.point,tags)
        if(action)return {action}
      }
      return tags
    }
+   return shield
  }
  function resize(){
    stillView=null
@@ -279,6 +302,7 @@ export async function stage(canvas,state,camera,progress){
  function adjust(){
    const cut=state.mode==='cutaway',walk=state.mode==='walk'&&!state.chase&&!state.eva.exterior
    const inside=walk&&state.zone!=='apron'&&(state.zone!=='car'||state.pose.lift<.68)
+   frameDoor(inside&&!state.hudHidden&&!state.seat&&!state.ghost&&state.gateFocus,camera.position)
    const room=updateFinish(camera,inside,state)
    const place=state.environment==='dock'?'earth':state.environment
    earthDetail.value=place==='earth'&&!state.landed
@@ -346,7 +370,7 @@ export async function stage(canvas,state,camera,progress){
    else cutPlane.normal.set(0,-1,0)
    cutPlane.constant=axis?-state.section:state.section
    const bankOpen=state.pose.forward>0||state.pose.aft>0||state.pose.strike>0
-   for(const {obj,tags,origin,plug} of parts){
+   for(const {obj,tags,origin,motion,plug} of parts){
      const g=tags.gate
      obj.visible=!(tags.suit&&Number(tags.suit)===state.eva.suit)&&!(g==='sled'&&state.order.lost)&&(!tags.shell||!cut&&!walk||state.zone==='apron')&&
        (tags.layer!=='inside'||state.eva.exterior||walk||cut||state.landed||state.environment==='dock'||
@@ -376,14 +400,24 @@ export async function stage(canvas,state,camera,progress){
      }
      if(plug){
        const [slot,level,sign]=plug,c=state.climbing
-       const t=c&&slot===c.slot&&level===c.level?Math.min(1,c.t*4,(1-c.t)*6):0
+       const t=c&&slot===c.slot&&level===c.level?c.plug:slot===1?state.os?.crew?.cargo?.plug||0:0
        if(t!==obj.userData.plugT||obj.userData.plugSpread!==spread){
          obj.userData.plugT=t;obj.userData.plugSpread=spread
          applyPose(obj,origin,[[0,1,0,obj.userData.lift||0,0],[0,1,sign*.631*smooth(t),0,0]],1)
        }
      }
-     if(tags.move&&g&&obj.userData.t!==state.pose[g]){
-       obj.userData.t=state.pose[g]??0
+     if(tags.cartridge){
+       const side=tags.cartridge,travel=state.os?.pull?.[side]||0
+       if(obj.userData.t!==travel){
+         const {axis,stroke}=spec.levels.service.cartridges[side]
+         obj.userData.t=travel
+         applyPose(obj,origin,[[0,1,...axis.map(v=>v*stroke*travel)]],1)
+         if(spread)obj.matrix.elements[13]+=obj.userData.lift
+         renderer.shadowMap.needsUpdate=true
+       }
+     }
+     if(tags.move&&motion&&obj.userData.t!==state.pose[motion]){
+       obj.userData.t=state.pose[motion]??0
        applyPose(obj,origin,tags.move,obj.userData.t)
        if(spread)obj.matrix.elements[13]+=obj.userData.lift
        renderer.shadowMap.needsUpdate=true
@@ -406,6 +440,7 @@ export async function stage(canvas,state,camera,progress){
    collect(state,clock)
    updateDrive(state)
    updateTether()
+   updateCrew(inside,cut)
    updateFixtures()
    if((inside||cut)&&(state.os.time!==lastWatch||state.os.version!==lastVersion)){
      lastWatch=state.os.time;lastVersion=state.os.version
@@ -460,14 +495,17 @@ export async function stage(canvas,state,camera,progress){
  // With a still eye in a static cabin, reuse the last frame until the
  // next SCS sample. Motion, changes to the lens and EVA draw immediately.
  const eye=v(),look=new T.Quaternion(),lens=new T.Matrix4()
- let stillView=null
+ let stillView=null,portPull,starboardPull
  function render(dt){
    clock+=dt
    const activity=moveControls(dt)
    const cabin=state.mode==='walk'&&state.environment==='earth'&&!state.chase&&
-     !state.eva.locked&&!state.turnLoad&&!state.climbing&&!state.gateMoving
+     !state.eva.locked&&!state.turnLoad&&!state.climbing&&!state.os?.crew?.cargo?.phase&&!state.gateMoving
+   const pull=state.os?.pull
    if(!activity&&cabin&&stillView===state.view&&lastWatch===state.os.time&&lastVersion===state.os.version&&
+     pull?.P===portPull&&pull?.S===starboardPull&&
      eye.equals(camera.position)&&look.equals(camera.quaternion)&&lens.equals(camera.projectionMatrix))return
+   portPull=pull?.P;starboardPull=pull?.S
    stillView=cabin?state.view:null
    if(cabin){eye.copy(camera.position);look.copy(camera.quaternion);lens.copy(camera.projectionMatrix)}
    const inside=adjust()

@@ -132,5 +132,7 @@ export const notes = w => w.notes.map(([topic,text])=>
 export const references = (w,prefix='') => {
   const links=[['service.html#'+w.service,'Service route'],w.related]
   if(w.plan)links.unshift(['#plans?sheet='+w.plan,'Locate on plan'])
+  if(w.id==='rails'||w.id==='beams')links.push(['weapons.html#crossing','Track handover'])
+  if(w.id==='power')links.push(['weapons.html#film-ledger','Film ledger'])
   return links.map(([url,name])=>'<a href="'+prefix+(url.startsWith('#')?'index.html':'')+url.replaceAll('&','&amp;')+'">'+name+' ↗</a>').join('')
 }

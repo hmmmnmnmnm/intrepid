@@ -25,7 +25,7 @@ test('Guide and Systems open the operating manual at the watch or active station
   dialog.close()
   find('#r-scs .r-read').click()
   assert.match(find('article').textContent,/Jump out/)
-  for(const tab of ['watch','bridge','drive','power','water','eva','service','sound']){
+  for(const tab of ['watch','bridge','relief','shop','drive','power','water','eva','service','sound']){
     const b=find('[data-chapter="'+tab+'"]')
     b.click()
     assert.equal(b.getAttribute('aria-pressed'),'true')
@@ -40,7 +40,7 @@ test('published references open on demand, preserve the requested sheet and unlo
   find('a[href^="guide/"]').click()
   assert.equal(find('iframe').src,'https://fleet.example/viewer/vigilant/guide/index.html#plans?sheet=service')
   const picker=find('select')
-  for(const ref of ['index.html','duty.html','watchbook.html','weapons.html','service.html','gallery.html','Vigilant-refit.pdf']){
+  for(const ref of ['design.html','index.html','duty.html','watchbook.html','weapons.html','service.html','gallery.html','Vigilant-refit.pdf']){
     picker.value=ref
     picker.dispatchEvent(new win.Event('change'))
     const url=find('iframe').src

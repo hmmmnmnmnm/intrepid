@@ -46,7 +46,7 @@ for(const side of ['P','S']){
  };
  const part=(sheet,id,name,stem,view,description,code)=>add(sheet,id+side,id==='crew'?name:word+' '+name,read(stem),view,description,code);
  const crew=(id,name,stem,view,desc,code)=>part('crew',id,name,stem,view,desc,code);
- add('crew','station'+side,'B1'+side+' isolation station',['','access',p?-3.96:2.62,31.10,-2.86,p?-2.62:3.96,34.95,-.51],p?'b1Port':'b1Starboard','Follow the cabin passage forward beside the receiver. Read the local isolation panel before working on the forward bed.','');
+ add('crew','station'+side,'Bed B1'+side+' isolation station',['','access',p?-3.96:2.62,31.10,-2.86,p?-2.62:3.96,34.95,-.51],p?'b1Port':'b1Starboard','Follow the cabin passage forward beside the receiver. Read the local isolation panel before working on the forward bed.','');
  crew('cab','cabin','Three berths',p?'berth':'berths',p?'Three bunks and the shared galley serve the staggered watch.':'Three bunks with the medical bay nearby. Leave the aisle clear for a casualty.','3');
  crew('air','life support','Life support','life','Air treatment lies outboard of the sleeping spaces. Preserve the breathable side during isolation.','LS');
  crew('craft','picket support','Picket support','support','Recover both observation craft before a jump or a port approach. Confirm restraint and feed handover.','PK');
@@ -951,8 +951,8 @@ function lettering(row,f){
     key(73.18,13.02,'DAMAGE CONTROL',74,7.96);
     key(56.55,0,'SPINE');
  }else if(sheet==='watch'){
-    key(-7.14,30.43,'PORT  /  B1P');
-    key(7.14,30.43,'STARBOARD  /  B1S');
+    key(-7.14,30.43,'PORT  /  BED B1P');
+    key(7.14,30.43,'STARBOARD  /  BED B1S');
     key(0,31.4,'↑ BOW');key(0,33.08,'SLED');key(0,34.34,'RECEIVER');
     key(-8.14,40.44,'GALLEY',-6.69,38.41);
     key(8.14,40.44,'MEDICAL BAY',7.16,38.66);
@@ -1025,8 +1025,8 @@ function lettering(row,f){
     key(33,30.01,'PICKET',36,23.4);key(51.1,30.01,'CROSSING',51.1,24.7);
     key(66,30.01,'SHIELD BUS',65,24.1);key(82,30.01,'TORCH',83,22.64);
  }else if(sheet==='transverse'){
-    key(-12,5.94,'WATER',-11.38,1.68);key(-3.86,5.94,'B1P VALVE',-3.29,1);
-    key(3.86,5.94,'B1S VALVE',3.29,1);key(12,5.94,'WATER',11.38,1.68);
+    key(-12,5.94,'WATER',-11.38,1.68);key(-3.86,5.94,'BED B1P',-3.29,1);
+    key(3.86,5.94,'BED B1S',3.29,1);key(12,5.94,'WATER',11.38,1.68);
     key(-12.52,24.11,'CONVERTER',-11,19.65);key(0,24.11,'BRIDGE PASSAGE',-2.5,20.52);
     key(12.52,24.11,'CAPACITORS',14,19.21);
     key(0,-4.9,'RECEIVER',0,-1.7);key(0,12.17,'RELIEF CABIN',-3.12,15.34);

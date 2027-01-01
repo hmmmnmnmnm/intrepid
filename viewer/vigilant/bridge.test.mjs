@@ -1,3 +1,4 @@
+import spec from './ship.json' with {type:'json'}
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {systems} from './systems.js'
@@ -29,7 +30,8 @@ function watch(id='pilot'){
 test('each fitted input yields a station reading and every rotary returns to centre',()=>{
  assert.equal(bridgeControls.length,101)
  for(const c of bridgeControls){
-   const {s,b,use,press,command}=watch(c.seat)
+   const {s,b,use,press,command,sys}=watch(c.seat)
+   if(c.id==='operations.right.TEST')sys.configure('earth',true,['forward'])
    if(c.id==='captain.thrust.LESS')assert.equal(command('thrust:0.25'),'')
    s.order.posture='intercept'
    use(c.id)
@@ -128,7 +130,11 @@ test('command authority, picket isolation, formation and local channel reports p
  assert.equal(command('service:svcpicketP'),'')
  assert.ok(press('captain.left.WING'))
  assert.equal(sys.g.picketS.open,false)
+ assert.match(command('service:svcpicketP'),/Worker/)
+ const {seat,position,zone}=s
+ Object.assign(s,{zone:'service',seat:null,position:spec.access.find(a=>a.id==='svcpicketP').eye})
  assert.equal(command('service:svcpicketP'),'')
+ Object.assign(s,{zone,seat,position})
  use('captain.left.WING')
  assert.ok(sys.g.picketP.open&&sys.g.picketS.open)
  use('captain.strip.ESCORT')

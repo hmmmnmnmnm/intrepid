@@ -1,7 +1,11 @@
+import {conn,relief,manned} from './command-watch.js'
+import {crewHazard} from './safe-passage.js'
 import {icon} from '../interface/markup.js'
 import {byId} from './views.js'
 import {bridgeState,banks,loads,postures,stations,matches,readiness,maxRecharges,officerFor} from './orders.js'
+import {exerciseRefusal,isolated} from './ordnance.js'
 import {project} from './endurance.js'
+import {patrolTrial,waterState} from './water.js'
 import {createCoverage} from './coverage.js'
 import './mission.css'
 
@@ -21,11 +25,21 @@ const markup=`
 <section id="r-operations">
   <h3>Tactical posture <span data-reading="preset"></span></h3>
   ${options('Tactical posture','posture',postures)}
+  <p data-reading="achieved"></p>
+  <p data-reading="refused" class="r-warn" role="status" hidden></p>
   <p class="r-block" role="status" hidden>Equipment stowed for this location. Choose an orbital or deep space location to operate it.</p>
   <h3>Intrepid station <span data-reading="spacing"></span></h3>
   ${options('Intrepid station','station',stations)}
   <h3>Command <span data-reading="authority"></span></h3>
   ${options('Handover','officer',{Tan:'Capt. Tan',Okoro:'Deputy',Relief:'Relief bridge'})}
+  <p data-reading="watch" role="status"></p>
+  <div class="iv-shot-list"><button data-watch="park">07 · Park</button><button data-watch="adeyemi">08 · Adeyemi</button><button data-watch="landing">Block 01-P06</button></div>
+  <details><summary>Relief and casualty drills</summary>
+    <p>Call both crew to Relief, then select Relief bridge above. Each arrival is a separate acknowledgment. Block the port landing before or after they arrive. To stand down, restore access, return command and release both seats.</p>
+    ${shots('seatBattleHelm|07 · Relief helm','seatBattleDefence|08 · Defence','seatPilot|Bell’s helm')}
+    <div class="iv-shot-list"><button data-watch="repair">Paired repair</button><button data-watch="casualty">Casualty call</button></div>
+    <p data-reading="rotation"></p>
+  </details>
   <div class="iv-shot-list"><button data-hold>Hold order</button><button data-view="plot">Shared plot</button><a href="guide/watchbook.html">Drills ↗</a></div>
   <p data-reading="contact"></p>
   <h3>Sensor pickets <span data-reading="sensors" role="status"></span></h3>
@@ -37,9 +51,14 @@ const markup=`
   </div>
   ${switcher('battery','4 twin rails · 12 twin beams')}
   ${shots('payload|Magazines','bow|Fixed rails','battery|Turrets')}
-  ${metric('Available in drill','ready')}
+  ${metric('Drill inventory','aboard')}
+  ${metric('Accessible','ready')}
+  <p data-reading="exceptions" class="r-warn" hidden></p>
   <div class="iv-shot-list"><button data-exercise="use">Expend 4</button><button data-isolate>Isolate aft port</button><button data-exercise="clear">Reload drill</button></div>
+  <p data-reading="drill" role="status"></p>
   <details><summary>Loadout and beam coverage</summary>
+    ${Object.keys(banks).map(id=>metric(id==='strike'?'Long range':id==='aft'?'Aft':'Forward',id+'Stock')).join('')}
+    <p>Each side lists rounds aboard and cover travel. Expend 4 and Defence TEST draw only from fully open banks, forward first, then aft and long range. Within each pair, port feeds first. Reload drill resets the 96-round exercise allowance. Service tags stay in place.</p>
     <p>132 cells carry 48 area interceptors, 24 close interceptors, 12 anti-ship rounds and 48 long-range rounds. Cover travel and mount training leave the inventory intact.</p>
     <div data-coverage></div>
   </details>
@@ -62,6 +81,9 @@ const markup=`
     ${metric('Diamond','rods')}<div class="r-bar"><i data-bar="rods"></i></div>
     <p>Protected floors · 240 t propellant and <span data-reading="protected">3.536 kg usable diamond</span></p>
     ${metric('Rations left','food')}
+    ${metric('Potable left','water')}
+    <p>Start with 600 L. Refill and unload waste on day 45. Allow 48 hours without treatment at 6 L each per day. Systems → Crew checks the hold against live tanks.</p>
+    <nav class="iv-links">${link('duty.html#water-ledger','Patrol water ledger')}</nav>
     ${metric('First limit','first')}
     <p data-reading="decision" role="status"></p>
     ${options('Complement','crew',{10:'10 regular',8:'8 restricted',6:'6 ferry'})}
@@ -131,6 +153,8 @@ export function createMission(panel,state,on,act){
   const readings=Object.fromEntries(all('[data-reading]').map(el=>[el.dataset.reading,el]))
   const show=(id,text)=>write(readings[id],text)
   const systems=all('[data-system]'),views=all('[data-view]'),tabs=all('[data-toolbox]')
+  const watchButtons=all('[data-watch]')
+  for(const b of watchButtons)on(b,'click',()=>act('operate','watch:'+b.dataset.watch))
   const groups=['posture','station','load','officer','crew','dash'].map(key=>[key,all('[data-'+key+']')])
   const heat=$('#r-heat'),burn=$('[data-burn]').parentElement
   let tool='operations',last=''
@@ -166,6 +190,8 @@ export function createMission(panel,state,on,act){
       $('[data-bar='+id+']').style.width=percent
     }
     show('food',r.food+' person-days')
+    const domestic=patrolTrial({...waterState(),air:true},{days:r.days,crew:r.crew,passenger:o.survivor?14:0})
+    show('water',domestic.reason||domestic.stock.water.toFixed(2)+' L')
     show('first',r.first)
     show('decision',r.pass?'Within the planning limits':'Decline · '+r.reasons.join(' · ')+'. Figures show the attempted order.')
     readings.decision.classList.toggle('r-warn',!r.pass)
@@ -197,7 +223,7 @@ export function createMission(panel,state,on,act){
     if(panel.hidden)return
     const g=state.gateIndex,o=state.order
     const locked=state.missionStowed??!!g.forward.blocked
-    const {observers,exposed,active}=readiness(g)
+    const {observers,active}=readiness(g)
     stow.hidden=!active
     stow.disabled=!systems.some(b=>g[b.dataset.system].open)
     write(stow,stow.disabled?'Stowing…':'Stow all for warp')
@@ -209,22 +235,52 @@ export function createMission(panel,state,on,act){
     const bstate=bridgeState(o,state.pose,state.os)
     for(const key of ['hold','isolate','survivor','legacy','outage'])press($('[data-'+key+']'),!!o[key])
     write($('[data-hold]'),o.hold?'Resume order':'Hold order')
-    write($('[data-isolate]'),o.isolate?'Reconnect aft port':'Isolate aft port')
-    show('authority',bstate.officer+' · '+bstate.refusal)
+    write($('[data-isolate]'),o.isolate?'End port drill':'Isolate aft port')
+    show('authority',conn(state)+' · '+bstate.refusal)
+    const w=state.watch,risk=crewHazard(state)
+    $('[data-hold]').disabled=relief(state)
+    show('watch',(w.landingClosed?'01-P06 cut off':'01-P06 clear')+' · '+
+      (manned(state)?'Both at Relief':(+w.park + +w.adeyemi)+' / 2 · Call Park and Adeyemi')+(risk?' · '+risk:''))
+    show('rotation',w.casualty?'Varga down · Repair suspended. Okoro takes Medical, Bell covers navigation and Adeyemi covers defence.':
+      w.repair?'Chen and Vale repair together. Okoro takes Medical and Bell holds the course and fix. Costa, Sen and Varga keep watch.':
+      'At full complement Bell can cover Navigation while Okoro takes Medical. A casualty call stops the burn and the paired repair.')
+    for(const b of watchButtons){
+      const k=b.dataset.watch
+      press(b,!!w[k==='landing'?'landingClosed':k])
+      if(k==='landing')write(b,w.landingClosed?'Clear 01-P06':'Block 01-P06')
+      if(k==='park'||k==='adeyemi')write(b,(k==='park'?'07 · Park':'08 · Adeyemi')+(w[k]?' ✓':''))
+    }
     show('contact','Drill track · '+bstate.contact+' · SC-07 spacing is for display. The duty crossing spans 100 km.')
-    show('ready',bstate.ready+' / 132 · '+bstate.isolated+' isolated')
-    $('[data-exercise=use]').disabled=bstate.refusal!=='ON WATCH'||o.used>=96||bstate.ready<4
-    coverage(o.station)
+    show('aboard',bstate.aboard+' aboard · '+bstate.fitted+' fitted')
+    show('ready',bstate.ready+' · '+bstate.isolated+' isolated · '+bstate.exposed+' exposed')
+    for(const id of Object.keys(banks)){
+      const sides=bstate.cells.filter(c=>c.bank===id)
+      show(id+'Stock',sides.map(c=>c.side+' '+c.loaded+' / '+(c.inhibited?'isolated':c.stroke+'%')).join(' · '))
+    }
+    const off=['battery',...Object.keys(banks)].flatMap(id=>g[id].members.filter(m=>isolated(state,m)))
+    readings.exceptions.hidden=!off.length
+    show('exceptions',off.length?'Isolated · '+off.map(m=>m.name).join(', '):'')
+    const reason=exerciseRefusal(state,bstate)
+    $('[data-exercise=use]').disabled=!!reason
+    $('[data-exercise=use]').title=reason
+    show('drill','TEST · '+o.used+' / 96 used · '+(reason||'Ready to expend 4'))
+    coverage(o.station,state)
     if(tool==='endurance')return budget(o)
     if(tool!=='operations')return
     $('.r-block').hidden=!locked
-    show('preset',locked?'Stowed':matches(o,g)?'R15 · '+loads[o.load]+' load':'Manual changes')
+    const match=matches(o,g)
+    const refused=!locked&&!match&&state.lastPosture?.order===o?state.lastPosture.refused:[]
+    show('preset',locked?'Stowed':refused.length?'Partial':match?loads[o.load]+' plan':'Manual changes')
+    show('achieved',postures[o.posture].name+' requested · '+observers+'/2 pickets · '+bstate.trained+
+      '/16 trained · '+(state.os?.defence||0)+' GW defence · '+bstate.open+' cells open')
+    readings.refused.hidden=!refused.length
+    show('refused',refused.length?'Refused on last order · '+refused.join(' · '):'')
     const offset=stations[o.station].offset
     show('spacing',!offset?'Independent':o.station==='trail'?'Guardian · 270 m astern':Math.hypot(...offset).toFixed(1)+' m display')
     const windows=state.os?.sensors??12
     const feed=observers===2?'both feeds':g.picketP.progress===1&&g.picketP.open?'port feed':'starboard feed'
     show('sensors',observers?windows+' hull + '+feed:windows+' hull windows')
-    show('cells',exposed+' / 132 cells exposed')
+    show('cells',bstate.exposed+' rounds exposed')
     for(const b of systems){
       const id=b.dataset.system,a=g[id],moving=a.progress!==+a.open
       b.disabled=!!a.blocked

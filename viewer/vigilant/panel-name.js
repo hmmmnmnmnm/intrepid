@@ -1,3 +1,4 @@
+import {panelWork} from './service-work.js'
 // The same model record supplies the service directory and the view picker.
 // Keep the observer, the panel station and the surveyed hull point distinct.
 // The export identifies individual components. Prefix their parent system
@@ -6,15 +7,13 @@ const fittings={'Methane collector':'Fuel scoop','Vector nozzle':'Plasma torch n
  'Citadel optical sight':'Forward optical sight'}
 export const fittingName=name=>fittings[name]||name
 export const hardwareName=a=>(a.hardwareTitle||a.title).split(' · ').map(fittingName).join(' · ')
-export const panelTask=a=>a.id==='svcsight'
- ?'Blank the aperture and uncouple the relay at the head of the sensor rack. The reference fibre carries the return signal from the forward optical sight.'
- :a.task.replace('service flat','service deck')
+export const panelTask=a=>panelWork(a)?.panel||a.task
 export function panelName(a){
  const id=a.id.slice(3)
  const pad=/^gear([123])([PS])$/.exec(id)
  if(pad)return pad[2]+pad[1]+' pad controls'
  const mount=/^([BR])\d[PS]$/.exec(id)
- if(mount)return id+(mount[1]==='B'?' beam':' rail')+' controls'
+ if(mount)return (mount[1]==='B'?'Beam ':'Rail ')+id+' controls'
  const name=hardwareName(a).split(' · ')[0]
  return name+(name.endsWith(' panel')?'':' panel')+(id.endsWith('P')?' · Port':id.endsWith('S')?' · Starboard':'')
 }

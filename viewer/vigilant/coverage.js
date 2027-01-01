@@ -1,4 +1,5 @@
 import './coverage.css'
+import {trackReading} from './track-sample.js'
 import {stations} from './orders.js'
 
 // Guardian R13 film geometry. Each span gives the first and last held
@@ -33,8 +34,15 @@ function sector({holds,low,single}){
 export function createCoverage(element,on){
   element.classList.add('r-sweep')
   element.innerHTML=`
-    <p data-mask></p><svg viewBox="0 0 324 38" role="img" aria-label="Exercise bearings from the bow clockwise. Crosses mark the scout exclusion zone." data-bearings></svg>
+    <p data-mask></p><svg viewBox="0 0 324 38" role="img" fill="#84d9d5" aria-label="Exercise bearings from the bow clockwise. Crosses mark the scout exclusion zone." data-bearings></svg>
     <p>Each mark spans 5° in the ship plane. Gold crosses protect a 54 m sphere around the displayed scout. This illustration omits terrain, mount limits and moving craft. It never authorizes fire.</p>
+    <strong>R15 · Crossing track</strong>
+    <p>Slide a contact around the ship at 1,110 m. Isolate R1P or B1P to see the next clear mount. Bow is 0°, starboard 90°.</p>
+    <label>Exercise bearing · <output data-angle>0°</output>
+      <input type="range" data-track min="0" max="359" step="1" value="0" aria-label="Exercise bearing in degrees" style="display:block;width:100%;min-height:32px;accent-color:var(--gold);cursor:ew-resize">
+    </label>
+    <p aria-live="polite"><strong data-handoff></strong><br><span data-restriction></span></p>
+    <p>Projected lines at full train with covers shut and pickets aboard. Each bore checks the hull, neighbouring mounts and the scout. The live watch condition appears below the lines. No shot is ordered.</p>
     <strong>Archive · Guardian R13</strong><p>These three film surveys remain fixed.</p>
     <div class="iv-shot-list" role="group" aria-label="Contact distance">
       ${sweeps.map(s=>`<button type="button" aria-label="${s.range} from ${s.centre}">${s.range}</button>`).join('')}
@@ -67,7 +75,25 @@ export function createCoverage(element,on){
   }
   buttons.forEach((b,i)=>on(b,'click',()=>show(i)))
   show(2)
-  return id=>{
+  const slider=element.querySelector('[data-track]')
+  const angle=element.querySelector('[data-angle]'),handoff=element.querySelector('[data-handoff]')
+  const restriction=element.querySelector('[data-restriction]')
+  let previous,live,station
+  function drill(){
+    if(!live)return
+    const az=Number(slider.value),{variant,lines,condition}=trackReading(station,az,live)
+    const text=az+'° · '+(variant==='all'?'All mounts':variant+' isolated')
+    if(angle.textContent!==text)angle.textContent=text
+    if(handoff.textContent!==lines)handoff.textContent=lines
+    if(restriction.textContent!==condition)restriction.textContent=condition
+  }
+  on(slider,'input',drill)
+  return (id,state)=>{
+    live=state
+    station=id
+    drill()
+    if(previous===id)return
+    previous=id
     const {offset,name}=stations[id]
     const [x,y,z]=offset||[0,0,0]
     let glyphs='',held=0

@@ -19,11 +19,11 @@
 #r-manuals li{padding-left:.4em;margin-bottom:1.1em}
 #r-manuals li::marker{color:var(--gold);font:600 .9em var(--mono)}
 #r-manuals b{color:var(--ink);font-weight:620}
-@media(max-width:570px){
+@media(max-width:760px){
  #r-manuals header{gap:3px;padding:6px}
  #r-manuals h2{position:absolute;clip-path:inset(50%)}
- #r-manuals nav{display:grid;grid-template-columns:repeat(4,1fr);padding:6px}
- #r-manuals nav button{max-width:none;padding-inline:2px;min-height:36px}
+ #r-manuals nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px}
+ #r-manuals nav button{max-width:none;padding-inline:2px;font-size:clamp(11px,3.25vw,14px);min-height:36px}
  .iv #r-scs .iv-panel-head{padding-left:10px}
  .iv #r-scs h2{font-size:14px}
 }

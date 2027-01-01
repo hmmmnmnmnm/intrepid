@@ -8,7 +8,7 @@ import {doorDirectory,gateTitle,searchQuery,tubeNames} from './terminology.js'
 import {shortcuts,searchAliases,matchingViews,viewTerms,roomLink} from './view-picker.js'
 import {allViews,aliases,byId,accessById,route} from './views.js'
 import {cameras,portrait} from './framing.js'
-import {entries,fittings,hullReference,stopTerms,thresholds,departure,inspectLink} from './inspection.js'
+import {entries,fittings,hullReference,stopTerms,thresholds,departure,inspectLink,roomPosition,walkingLocation} from './inspection.js'
 import {panelName,panelAddress} from './panel-name.js'
 import {outside} from './hardware.js'
 import {systems} from './systems.js'
@@ -55,16 +55,19 @@ test('deep links preserve the original camera and use its visible neighbour cont
     assert.equal(indexed(anchor),anchor,id)
     if(anchor==='orbit')assert.equal(id,'orbit')
   }
-  assert.equal(catalog.length,165)
+  assert.equal(catalog.length,160)
   assert.deepEqual(catalog.slice(49,61).map(v=>v.id),[
     'command','throne','seatPilot','seatNavigation','seatCaptain','plot',
     'watch','seatSensor','seatSystems','seatOperations','watchHall','backuphelm'
   ])
   assert.ok(catalog.slice(49,59).every(v=>v.group==='Bridge'))
   assert.equal(catalog[144].id,'winding')
-  assert.deepEqual(catalog.slice(161).map(v=>v.id),['escapeTop','b1Port','b1Starboard','bridgePass'])
+  assert.deepEqual(catalog.slice(116,118).map(v=>v.id),['plant','engineering'])
+  assert.equal(indexed('engineeringPanel'),'engineering')
+  assert.deepEqual(catalog.slice(145,149).map(v=>v.id),['routes','jtwingS','jtbowS','jtwaistS'])
+  assert.deepEqual(catalog.slice(157).map(v=>v.id),['escapeTop','b1Starboard','bridgePass'])
   for(const id of ['seatBattleHelm','seatBattleDefence'])assert.equal(indexed(id),'backuphelm')
-  for(const [mode,count] of Object.entries({orbit:46,walk:92,cutaway:27}))
+  for(const [mode,count] of Object.entries({orbit:46,walk:87,cutaway:27}))
     assert.equal(catalog.filter(v=>v.mode===mode).length,count,mode)
   for(const id of accessById.keys()){
     const study=[...byId.values()].find(v=>v.panelId===id)
@@ -97,7 +100,7 @@ test('room names agree across the picker, Access and their own doors',()=>{
   for(const [id,gate,name] of [
     ['01-C09',null,'Bridge'],['01-P13',null,'Bridge passage'],
     ['01-P01',null,'Port cabin passage'],['01-S01',null,'Starboard cabin passage'],
-    ['01-P02',null,'B1P isolation station'],['01-S02',null,'B1S isolation station'],
+    ['01-P02',null,'Bed B1P isolation station'],['01-S02',null,'Bed B1S isolation station'],
     ['01-P07','alcoveP','Relief bridge'],['01-S07','alcoveS','Casualty station'],
     ['01-P10','workP','Port EVA room'],['01-S10','workS','Workshop'],
     ['01-P04','washP','Port cabin ensuite'],['01-S04','washS','Starboard cabin ensuite'],
@@ -198,6 +201,18 @@ test('the Bridge is the main search result in Views, Access and the gallery',()=
   assert.ok(links.every(m=>m[1]===m[2]))
 })
 
+test('every room inspection places the locator inside the named compartment at both widths',()=>{
+  const rooms=[...entries.values()].filter(a=>a.rect)
+  assert.equal(rooms.length,50)
+  for(const room of rooms){
+    const view=route(room.view)
+    for(const survey of [view,{...view,...portrait[view.id]}]){
+      const shot=roomPosition(room.id,view)||survey
+      assert.equal(walkingLocation({zone:shot.zone||'deck',position:shot.eye}),room.title,room.id)
+    }
+  }
+})
+
 test('gallery and Access distinguish tube entrances from unrelated equipment',()=>{
   const terms=searchAliases(catalog)
   const views=catalog.map((v,index)=>({index,id:v.id,terms:viewTerms(v,terms),caption:normalize(v.text)}))
@@ -209,9 +224,14 @@ test('gallery and Access distinguish tube entrances from unrelated equipment',()
   }
   assert.equal(roomLink('01C04'),'seal?room=01-C04')
   assert.equal(roomLink('After crossing'),'afterCross?room=01-C05')
+  assert.equal(roomLink('Starboard rescue cabin'),'dryStore?room=03-S09')
   const tubes=Object.keys(tubeNames)
   for(const q of ['Jeffries tubes','Jefferies tubes','Jeffries','service tubes'])
-    assert.deepEqual(find(q),['routes',...tubes])
+    assert.deepEqual(find(q),['routes','jtwingS','jtbowS','jtwaistS'])
+  for(const id of tubes){
+    assert.ok(find(tubeNames[id]).includes(indexed(id)),id)
+    assert.equal(indexed(id),publicIds.has(id)?id:'routes')
+  }
   for(const name of ['relief bridge','battle bridge','backup bridge','relief helm','reserve helm','reliefbridge','battlebridge']){
     assert.equal(roomLink(name),'backuphelm',name)
     assert.equal(find(name)[0],'backuphelm',name)
@@ -226,7 +246,7 @@ test('gallery and Access distinguish tube entrances from unrelated equipment',()
   assert.deepEqual(find('B1S isolation station'),['b1Starboard'])
   assert.deepEqual(find('ops'),find('operations'))
   assert.deepEqual(find('#145'),['winding'])
-  for(const i of [50,56,60,61,155,157,162,163,164,165])assert.deepEqual(find('#'+i),[catalog[i-1].id])
+  for(const i of [50,56,60,61,146,147,148,149,155,157,159,160])assert.deepEqual(find('#'+i),[catalog[i-1].id])
   for(const id of tubes)assert.equal(route(id).title,gateTitle(id))
   const state={}
   systems(state)

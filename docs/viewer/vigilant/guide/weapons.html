@@ -38,6 +38,16 @@ dd{margin-top:4px;font:600 clamp(23px,2vw,32px)/1.14 var(--face)}
 .notes p{margin:0}
 .notes strong{display:block;color:var(--paper);font:600 25px/1.18 var(--face);margin-bottom:8px}
 .related{border-top:1px solid var(--line);padding-top:5px}
+.trial{margin:24px 0;padding:0 16px 4px;background:var(--inset);border-block:1px solid var(--bright)}
+.passes{grid-template-columns:1fr 1fr}
+.hold-plot{width:100%;display:block;margin:17px 0 14px;color:var(--quiet);fill:currentColor;font:16px var(--mono)}
+.trial summary{padding:16px 0;color:var(--amber);cursor:pointer;font-weight:700}
+.sheet{overflow:auto;margin:20px 0}
+.sheet table{width:100%;border-collapse:collapse;color:var(--paper);font:14px var(--mono)}
+.sheet th,.sheet td{text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);padding:10px 8px}
+.sheet th:first-child{text-align:left;color:var(--amber)}
+.sheet tbody tr:nth-child(even){background:#142330}
+#crossing p,#film-ledger p{max-width:76ch;margin-bottom:18px}
 .end{padding:32px 0 55px;max-width:78ch}
 @media(max-width:1020px),(max-height:570px){
   .armament{display:block}
@@ -46,6 +56,10 @@ dd{margin-top:4px;font:600 clamp(23px,2vw,32px)/1.14 var(--face)}
 @media(max-width:710px){
   .equipment{grid-template-columns:auto;gap:10px}
   .notes{display:block}.notes p+p{margin-top:18px}
+  .trial{padding-inline:8px}
+  .sheet table{font-size:clamp(12px,3.4vw,14px);table-layout:fixed}
+  .sheet th,.sheet td{white-space:normal;padding:9px 2px}
+  .sheet thead th{vertical-align:bottom}
   dl div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 0}
   dd{margin:0;text-align:right;font-size:21px}
   #contents{gap:0 12px}#contents a{font-size:14px;gap:6px}
@@ -75,7 +89,7 @@ dd{margin-top:4px;font:600 clamp(23px,2vw,32px)/1.14 var(--face)}
     <p>Intrepid is still taking her survey party aboard. Vigilant can turn her guns to cover the climb, send interceptors out ahead or put her own bow shield between the scout and an incoming salvo.</p>
   </div>
   <div class="armament">
-    <nav id="contents" aria-label="Weapon systems"><a href="#hammerfall"><small>01</small>Hammerfall</a><a href="#fixed"><small>02</small>Bow guns</a><a href="#rails"><small>03</small>Twin rails</a><a href="#missiles"><small>04</small>Missiles</a><a href="#beams"><small>05</small>Beams</a><a href="#arrays"><small>06</small>EM arrays</a><a href="#decoys"><small>07</small>Decoys</a><a href="#tracking"><small>08</small>Tracking</a><a href="#power"><small>09</small>Power and heat</a></nav>
+    <nav id="contents" aria-label="Weapon systems"><a href="#hammerfall"><small>01</small>Hammerfall</a><a href="#fixed"><small>02</small>Bow guns</a><a href="#rails"><small>03</small>Twin rails</a><a href="#missiles"><small>04</small>Missiles</a><a href="#beams"><small>05</small>Beams</a><a href="#arrays"><small>06</small>EM arrays</a><a href="#decoys"><small>07</small>Decoys</a><a href="#tracking"><small>08</small>Tracking</a><a href="#power"><small>09</small>Power and heat</a><a href="#crossing">Handover</a><a href="#film-ledger">Film ledger</a></nav>
     <div><article id="hammerfall" aria-labelledby="title-hammerfall">
     <div class="kicker"><span>01</span> Hammerfall <i></i> <a href="#contents">Index ↑</a></div>
     <h2 id="title-hammerfall">Hammerfall shield ram</h2>
@@ -125,7 +139,7 @@ dd{margin-top:4px;font:600 clamp(23px,2vw,32px)/1.14 var(--face)}
       <dl><div><dt>Upper pair</dt><dd>R1 · forward</dd></div><div><dt>Lower pair</dt><dd>R2 · aft</dd></div><div><dt>Moving barrels</dt><dd>8 on 4 pedestals</dd></div></dl>
     </div>
     <div class="notes"><p><strong>The R13 refit</strong> Moving each lower rail 1.30 m outboard and the B4 and B5 beam mounts inboard opened more forward bearings. In a level sweep at one-degree intervals, at least one lower rail cleared 350 of 360 bearings, up from 340. Both could cover 188, down from 196.</p><p><strong>Why the lower guns wait</strong> At 8.13 seconds in Guardian, a B5 beam turret crosses the lower rails’ path. Both R2 mounts hold while the upper guns remain available. The first lower gun fires on a fresh order at 9.29 seconds.</p></div>
-    <nav class="related" aria-label="Twin rails references"><a href="index.html#plans?sheet=battery&amp;part=R2S">Locate on plan ↗</a><a href="service.html#svcR2S">Service route ↗</a><a href="index.html#guardian">Watch the interlock ↗</a></nav>
+    <nav class="related" aria-label="Twin rails references"><a href="index.html#plans?sheet=battery&amp;part=R2S">Locate on plan ↗</a><a href="service.html#svcR2S">Service route ↗</a><a href="index.html#guardian">Watch the interlock ↗</a><a href="weapons.html#crossing">Track handover ↗</a></nav>
   </article>
 <article id="missiles" aria-labelledby="title-missiles">
     <div class="kicker"><span>04</span> Missiles <i></i> <a href="#contents">Index ↑</a></div>
@@ -159,7 +173,7 @@ dd{margin-top:4px;font:600 clamp(23px,2vw,32px)/1.14 var(--face)}
       <dl><div><dt>Emitters</dt><dd>24 on 12 mounts</dd></div><div><dt>Upper / lower</dt><dd>B1–B3 / B4–B6 on each side</dd></div><div><dt>Beam allocation</dt><dd>100 GW across the battery</dd></div></dl>
     </div>
     <div class="notes"><p><strong>Under the engines</strong> The last pair, B6, looks back beneath the torch housings. The exhaust and the scout can mask parts of that view. Both emitters turn together, while fixed tracking windows keep watching the contact.</p><p><strong>Behind Intrepid</strong> In the Guardian formation study, only one mount had a clear line at eight of the 2,522 sampled positions 120 m from the scout. Another 156 positions were off limits because of Intrepid. These counts describe the geometry of that formation.</p></div>
-    <nav class="related" aria-label="Beams references"><a href="index.html#plans?sheet=battery&amp;part=B6S">Locate on plan ↗</a><a href="service.html#svcB6S">Service route ↗</a><a href="index.html#picket-watch">Coverage study ↗</a></nav>
+    <nav class="related" aria-label="Beams references"><a href="index.html#plans?sheet=battery&amp;part=B6S">Locate on plan ↗</a><a href="service.html#svcB6S">Service route ↗</a><a href="index.html#picket-watch">Coverage study ↗</a><a href="weapons.html#crossing">Track handover ↗</a></nav>
   </article>
 <article id="arrays" aria-labelledby="title-arrays">
     <div class="kicker"><span>06</span> EM arrays <i></i> <a href="#contents">Index ↑</a></div>
@@ -227,7 +241,69 @@ dd{margin-top:4px;font:600 clamp(23px,2vw,32px)/1.14 var(--face)}
       <dl><div><dt>Ship shields</dt><dd>200 GW</dd></div><div><dt>EM arrays</dt><dd>110 GW</dd></div><div><dt>Beam battery</dt><dd>100 GW</dd></div><div><dt>All railguns</dt><dd>90 GW</dd></div></dl>
     </div>
     <div class="notes"><p><strong>One plant down</strong> Four converters supply 1,800 GW. Allow 40 GW for services and 1,200 GW for the torches. That leaves 60 GW spare at full defence. With one converter offline the same defence order cuts the torch feed to 810 GW. Hammerfall’s stored charge is separate.</p><p><strong>One minute at full draw</strong> The pulse banks cover short demands. Heat keeps accumulating. At 1,740 GW in the vacuum study, a minute adds 15.6 GJ to a 20 GJ store. Start with 8 GJ already aboard and the store fills in about 46 seconds.</p></div>
-    <nav class="related" aria-label="Power and heat references"><a href="service.html#svcthermalP">Service route ↗</a><a href="index.html#relief-drill">Heat exercise ↗</a></nav>
+    <nav class="related" aria-label="Power and heat references"><a href="service.html#svcthermalP">Service route ↗</a><a href="index.html#relief-drill">Heat exercise ↗</a><a href="weapons.html#film-ledger">Film ledger ↗</a></nav>
+  </article>
+      <article id="crossing" aria-labelledby="track-title">
+    <div class="kicker">R15 · Track exercise <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="track-title">Pass the contact</h2>
+    <p class="lead">At 170° the contact is ten degrees short of the stern. Alone, Vigilant can pass the track from R1P to R2P. Put Intrepid close to port and take R1P out for repair. Now the rail watch has to let it go.</p>
+    <p>Each strip runs clockwise from the bow. Tall amber bars mark holds. The upper strip shows rail coverage with R1P parked. The lower repeats the run for beams with B1P parked instead.</p>
+    <div class="notes passes">
+      <p><strong>Alone</strong><svg viewBox="-60 -4 432 80" aria-hidden="true" class="hold-plot">
+    <text x="-58" y="16">R1P</text><rect y="8" width="360" height="5" fill="#84d9d5"/><text x="-58" y="41">B1P</text><rect y="33" width="360" height="5" fill="#84d9d5"/>
+    <path d="M0 46V51M90 46V51M180 46V51M270 46V51M360 46V51" stroke="currentColor"/>
+    <text y="69">0°</text><text x="90" y="69" text-anchor="middle">90°</text>
+    <text x="180" y="69" text-anchor="middle">180°</text><text x="270" y="69" text-anchor="middle">270°</text>
+    <text x="360" y="69" text-anchor="end">360°</text>
+  </svg>R1P and B1P hand a contact at the bow to R1S and B1S respectively. With either port mount parked, each family still has a line at every whole degree in the ship plane.</p>
+      <p><strong>Scout to port</strong><svg viewBox="-60 -4 432 80" aria-hidden="true" class="hold-plot">
+    <text x="-58" y="16">R1P</text><rect y="8" width="360" height="5" fill="#84d9d5"/><rect x="164" y="4" width="10" height="13" fill="var(--amber)"/><rect x="215" y="4" width="92" height="13" fill="var(--amber)"/><text x="-58" y="41">B1P</text><rect y="33" width="360" height="5" fill="#84d9d5"/><rect x="230" y="29" width="58" height="13" fill="var(--amber)"/>
+    <path d="M0 46V51M90 46V51M180 46V51M270 46V51M360 46V51" stroke="currentColor"/>
+    <text y="69">0°</text><text x="90" y="69" text-anchor="middle">90°</text>
+    <text x="180" y="69" text-anchor="middle">180°</text><text x="270" y="69" text-anchor="middle">270°</text>
+    <text x="360" y="69" text-anchor="end">360°</text>
+  </svg>Take R1P out and the rails lose 164–173° and 215–306°. The beam watch holds at 230–287° with or without B1P. The scout already masks B1P.</p>
+      <p><strong>Scout to starboard</strong><svg viewBox="-60 -4 432 80" aria-hidden="true" class="hold-plot">
+    <text x="-58" y="16">R1P</text><rect y="8" width="360" height="5" fill="#84d9d5"/><rect x="59" y="4" width="87" height="13" fill="var(--amber)"/><text x="-58" y="41">B1P</text><rect y="33" width="360" height="5" fill="#84d9d5"/><rect x="73" y="29" width="58" height="13" fill="var(--amber)"/>
+    <path d="M0 46V51M90 46V51M180 46V51M270 46V51M360 46V51" stroke="currentColor"/>
+    <text y="69">0°</text><text x="90" y="69" text-anchor="middle">90°</text>
+    <text x="180" y="69" text-anchor="middle">180°</text><text x="270" y="69" text-anchor="middle">270°</text>
+    <text x="360" y="69" text-anchor="end">360°</text>
+  </svg>With R1P offline, hold rails from 59° to 145°. With B1P out, B4P takes the bow. The beam hold remains 73–130°.</p>
+      <p><strong>Guardian spacing</strong><svg viewBox="-60 -4 432 80" aria-hidden="true" class="hold-plot">
+    <text x="-58" y="16">R1P</text><rect y="8" width="360" height="5" fill="#84d9d5"/><rect x="197" y="4" width="10" height="13" fill="var(--amber)"/><text x="-58" y="41">B1P</text><rect y="33" width="360" height="5" fill="#84d9d5"/><rect x="198" y="29" width="9" height="13" fill="var(--amber)"/>
+    <path d="M0 46V51M90 46V51M180 46V51M270 46V51M360 46V51" stroke="currentColor"/>
+    <text y="69">0°</text><text x="90" y="69" text-anchor="middle">90°</text>
+    <text x="180" y="69" text-anchor="middle">180°</text><text x="270" y="69" text-anchor="middle">270°</text>
+    <text x="360" y="69" text-anchor="end">360°</text>
+  </svg>Park B1P and B5P takes the line at 207°, just clear of the scout. Hold beams at 198–206° and rails at 197–206°. Neither single loss widens these gaps.</p>
+    </div>
+    <p>In Mission, open the coverage exercise and move the contact around the ship. Each sample aims one bore at a time at 1,110 m. Other mounts are trained, the nominated casualty is parked and the ship’s covers and pickets are stowed. Every line allows for hull and mount clearance and a 54 m sphere around the scout. Takeovers name the first clear mount in register order. Traverse time, plume, terrain, slewing between samples and weapons effects remain outside the projection.</p>
+    <details class="trial"><summary>Landing drill · clearance and gear holds</summary>
+      <p>Run the contact clockwise. Extend the gear and train the battery together from bow to stern, then reverse both strokes on the way back. At each whole degree, test a line past the moving neighbours. The landing order keeps every mount inhibited throughout this simulated crossing.</p>
+      <div class="sheet" tabindex="0" role="region" aria-label="Landing drill bearings by mount"><table>
+        <thead><tr><th scope="col">Mount</th><th scope="col">Clear</th><th scope="col">Blocked</th><th scope="col">Held by order</th></tr></thead>
+        <tbody><tr><th scope="row">R2P</th><td>293</td><td>67</td><td>360</td></tr><tr><th scope="row">R2S</th><td>291</td><td>69</td><td>360</td></tr><tr><th scope="row">Either R2</th><td>357</td><td>3</td><td>360</td></tr><tr><th scope="row">B6P</th><td>305</td><td>55</td><td>360</td></tr><tr><th scope="row">B6S</th><td>303</td><td>57</td><td>360</td></tr><tr><th scope="row">Either B6</th><td>360</td><td>0</td><td>360</td></tr></tbody>
+      </table></div>
+      <p>R2 loses 163°, 196° and 197° in this pass. Repeat every bearing at nine positions along the stroke and 349 keep a rail line at all nine. Eleven depend on timing. B6 keeps a line at every sample. These are lines past the ship. The separate test of the moving metal leaves at least 100 mm to the gear at every rotation.</p>
+    </details>
+    <nav class="related" aria-label="Crossing exercise"><a href="duty.html#same-watch">Compare both watches ↗</a><a href="../index.html#bearing">Inspect the bearing ↗</a></nav>
+  </article>
+      <article id="film-ledger" aria-labelledby="ledger-title">
+    <div class="kicker">Guardian · R13 <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="ledger-title">Twenty seconds on the bus</h2>
+    <p class="lead">The lower guns wait. Varga sees the first rail leave from above the hull, then a second. At 9.29 seconds R2S finally gets its line. What does the delay buy the engineers?</p>
+    <p>Run all four converters at the R13 watch allocation throughout the film. Reserve 1,200 GW for thrust and 40 for services. Shields take 200, the arrays 110, the beam battery 100 and the rails 90. That leaves 60 GW of 1,800. Start with 8 GJ already in the heat store. The vacuum estimate adds 260 MW of heat beyond cooling and leaves 6.80 GJ free after the last frame.</p>
+    <details class="trial"><summary>Check all eighteen release cues</summary>
+      <p>Times start at frame 1, at 24 frames a second. Read each beam from first light through contact, four frames. Allow one frame for each cell or rail release as a comparison window. That window does not establish pulse length. All energy columns are in GJ.</p>
+      <div class="sheet" tabindex="0" role="region" aria-label="Projected allocation and heat margin at each film cue"><table>
+        <thead><tr><th scope="col">Cue</th><th scope="col">Frame</th><th scope="col">Time (s)</th><th scope="col">Feed</th><th scope="col">Bus spare</th><th scope="col">Heat room</th></tr></thead><tbody><tr><th scope="row">Cell</th><td>98</td><td>4.04</td><td>—</td><td>2.50</td><td>10.94</td></tr><tr><th scope="row">Cell</th><td>103</td><td>4.25</td><td>—</td><td>2.50</td><td>10.88</td></tr><tr><th scope="row">Cell</th><td>108</td><td>4.46</td><td>—</td><td>2.50</td><td>10.83</td></tr><tr><th scope="row">Cell</th><td>113</td><td>4.67</td><td>—</td><td>2.50</td><td>10.78</td></tr><tr><th scope="row">B3P</th><td>158</td><td>6.54</td><td>16.67</td><td>10.00</td><td>10.26</td></tr><tr><th scope="row">B3S</th><td>164</td><td>6.79</td><td>16.67</td><td>10.00</td><td>10.19</td></tr><tr><th scope="row">B1P</th><td>170</td><td>7.04</td><td>16.67</td><td>10.00</td><td>10.13</td></tr><tr><th scope="row">B1S</th><td>176</td><td>7.29</td><td>16.67</td><td>10.00</td><td>10.06</td></tr><tr><th scope="row">R1S</th><td>201</td><td>8.33</td><td>3.75</td><td>2.50</td><td>9.82</td></tr><tr><th scope="row">R1P</th><td>210</td><td>8.71</td><td>3.75</td><td>2.50</td><td>9.72</td></tr><tr><th scope="row">R2S</th><td>224</td><td>9.29</td><td>3.75</td><td>2.50</td><td>9.57</td></tr><tr><th scope="row">R2P</th><td>232</td><td>9.63</td><td>3.75</td><td>2.50</td><td>9.49</td></tr><tr><th scope="row">R2S</th><td>241</td><td>10.00</td><td>3.75</td><td>2.50</td><td>9.39</td></tr><tr><th scope="row">R2P</th><td>250</td><td>10.38</td><td>3.75</td><td>2.50</td><td>9.29</td></tr><tr><th scope="row">R1S</th><td>263</td><td>10.92</td><td>3.75</td><td>2.50</td><td>9.15</td></tr><tr><th scope="row">R1P</th><td>273</td><td>11.33</td><td>3.75</td><td>2.50</td><td>9.04</td></tr><tr><th scope="row">Bow S</th><td>282</td><td>11.71</td><td>3.75</td><td>2.50</td><td>8.94</td></tr><tr><th scope="row">Bow P</th><td>291</td><td>12.08</td><td>3.75</td><td>2.50</td><td>8.85</td></tr></tbody>
+      </table></div>
+      <p><strong>Feed</strong> gives the entire family allocation during the window. No dedicated launcher allocation is recorded. <strong>Bus spare</strong> is the most the remaining 60 GW could add in that interval, assuming the connections can carry it. <strong>Heat room</strong> is the space left in a 20 GJ store at the end of that window under the continuous allocation.</p>
+      <p>For R2S at frame 224 the rail feed can supply 3.75 GJ in one frame. Even diverting every spare watt adds only 2.50 GJ. Any excess over 6.25 GJ must already be in the pulse banks, and a shorter pulse has less time to draw on the bus. Hammerfall’s 14.4 TWh belongs to the sled.</p>
+    </details>
+    <p><strong>Engineering verdict.</strong> The scheduled allocation fits the bus. The heat estimate fits if the store starts below 14.80 GJ. The film records neither bank capacity and recharge nor the peak draw, energy and retained heat of individual shots. Actual burst margins remain unknown. A launch cue alone cannot clear a repeat salvo.</p>
+    <nav class="related" aria-label="Guardian references"><a href="index.html#guardian">Watch Guardian ↗</a><a href="../index.html#pulse">Pulse banks ↗</a></nav>
   </article>
       <p class="end"><strong>Reading the figures</strong> This register gives the installation, load and power. It leaves weapon ranges, rates of fire, impact energies and interception probabilities open. Guardian shows one scripted encounter.</p>
     </div>

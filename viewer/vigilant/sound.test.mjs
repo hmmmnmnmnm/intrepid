@@ -121,7 +121,7 @@ test('Bridge channel selection, receive level and sidetone operate independently
 })
 
 test('one lazy audio graph, no duplicate key sounds, no engine replay after mute',async()=>{
-  const {s,set}=setup()
+  const {s,set,command}=setup()
   const sources=[],events={}
   const param=()=>({setTargetAtTime(to){this.value=to}})
   class AudioContext{
@@ -156,5 +156,20 @@ test('one lazy audio graph, no duplicate key sounds, no engine replay after mute
   audio.change('sound',true)
   assert.equal(engine.value,0)
   assert.equal(sources.length,17)
+  // Mother sounds the occupied-route warning once, including a rejected
+  // request which never moves the armrest or starts the engine sound.
+  set('engine')
+  s.climbing={slot:2}
+  assert.equal(s.os.drive.setting,0)
+  assert.match(command('bridge:captain.thrust.MORE:1'),/After ladder/)
+  audio.update()
+  audio.update()
+  assert.equal(sources.length,18)
+  assert.equal(sources.at(-1).loop,false)
+  audio.change('sound',false)
+  assert.match(command('thrust:10'),/After ladder/)
+  audio.update()
+  audio.change('sound',true)
+  assert.equal(sources.length,18)
   audio.dispose()
 })

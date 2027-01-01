@@ -15,7 +15,7 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
  const {update,pick}=bindMachinery(scene,spec,list=>{links=list})
  // A repacked asset must leave no empty controls, torn faces or vertices
  // that would receive conflicting poses. Test the actual shipping GLB.
- assert.equal(links.length,519,'review SCS mechanical coverage after a refit')
+ assert.equal(links.length,822+Number(!!spec.sampleValve),'review SCS mechanical coverage after a refit')
  const covered=new Map()
  for(const link of links){
    assert.ok(link.groups.length,'missing geometry at '+[link.x,link.y,link.z].join(','))
@@ -38,7 +38,14 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
    }
  })
  const hit=(system,[x,y,z])=>pick({x,y,z},{system})
- for(const a of spec.access)assert.equal(hit('stations',a.target),'service:'+a.id)
+ for(const a of spec.access){
+   const [x,y,z]=spec.hull.find(f=>f.station===a.id).accessPoint
+   const dx=Math.sign(a.target[0]-x),dz=Math.sign(a.target[2]-z)
+   const point=(u,h,w)=>[x+dx*w+dz*u,y+h,z+dz*w-dx*u]
+   assert.equal(hit('stations',point(0,.006,.119)),'service:'+a.id)
+   for(const u of [-.15,-.038,.038,.15])assert.equal(hit('stations',point(u,.006,.12)),'panel:'+a.id)
+   assert.equal(hit('stations',a.target),'panel:'+a.id)
+ }
  const d1=spec.deck,d2=spec.levels.service.deck,d3=spec.levels.upper.deck
  assert.equal(hit('deck',[-.122,d1+1.51,71.816]),'engine')
  assert.equal(hit('deck',[.09,d1+1.51,71.816]),'panel:drive')
@@ -46,16 +53,32 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
  assert.equal(hit('serviceDeck',[1.545,d2+.44,50.733]),'feed:B1S')
  assert.equal(hit('serviceDeck',[-1.79,d2+.72,61.846]),'air')
  assert.equal(hit('serviceDeck',[1.79,d2+.72,61.846]),'recovery')
+ const [sx,sy,sz]=spec.sampleValve.hub
+ assert.equal(hit('serviceDeck',[sx,sy+.07,sz]),'sample')
+ assert.notEqual(hit('serviceDeck',[sx+.07,sy,sz]),'sample')
+ for(const side of ['P','S']){
+   const {center:[x,y,z],stroke}=spec.levels.service.cartridges[side]
+   const tag=Object.values(spec.groups).find(g=>g.cartridge===side)
+   for(const ds of [0,stroke])assert.equal(pick({x,y,z:z+ds},tag),'filter:'+side)
+ }
  assert.equal(hit('upper',[-.849,d3+1.28,45]),'feed:B6P')
- assert.equal(hit('upper',[.787,d3+1,47.5]),'service:svcforwardS')
+ assert.equal(hit('upper',[.787,d3+1,47.5]),'panel:svcforwardS')
  const pose=Object.fromEntries(Object.keys(spec.gates).map(k=>[k,0]))
- const os={isolated:{},alert:'',air:true,supply:true,recovery:true,propellant:1200,heat:20,
+ const os={isolated:{},alert:'',air:true,supply:true,sample:true,recovery:true,propellant:1200,heat:20,
    airReserve:100,jobs:{ROLLER:0},processor:false,
    drive:{run:true,g:0},loops:{P:true,S:true},plants:{FP:true,AP:true,AS:true,FS:true},
    fixtures:{tapP:0,tapS:0},mix:{tapP:'mix',tapS:'mix'},feeds:{B1S:true}}
  const s={os,pose,order:{isolate:false},environment:'earth',eva:{suit:0,pressure:101,locked:false},
    mode:'cutaway',position:[0,0,69]}
  update(s)
+ const handle=links.find(a=>a.x===sx&&a.z===sz)
+ assert.equal(handle.last,0)
+ os.sample=false;update(s)
+ assert.equal(handle.last,1)
+ assert.equal(hit('serviceDeck',[sx+.07,sy,sz]),'sample')
+ assert.notEqual(hit('serviceDeck',[sx,sy+.07,sz]),'sample')
+ os.sample=true;update(s)
+ assert.equal(handle.last,0)
  // Verify registration over the baked numbers on every original bezel.
  const meters=[]
  for(const root of scene.children){
@@ -65,7 +88,44 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
    const ink=root.children.find(m=>m.material?.name==='Deck | ink').geometry.attributes.position
    const {position:p,uv}=mesh.geometry.attributes
    assert.ok(uv.array.every(Number.isFinite))
-   for(let i=0;i<p.count;i+=25){
+   const deck=spec.groups[root.name].system==='deck'
+   const dials=p.count-(deck?8*4:0)
+   assert.equal(dials%25,0,'every dial has 25 vertices')
+   if(deck){
+     let i=dials
+     for(const d of [-1,1])for(const station of [41.06,54.41,58.92]){
+       for(const v of [-1,1])for(const u of [-1,1]){
+         assert.ok(Math.abs(p.getX(i)-d*.872)<.001)
+         assert.ok(Math.abs(p.getY(i)-d1-1.433-v*.041)<.001)
+         assert.ok(Math.abs(p.getZ(i)-station-d*u*.338)<.001)
+         assert.ok(uv.getY(i)>1/11&&uv.getY(i)<2/11&&uv.getX(i)>.2,'legend outside dial atlas cells')
+         i++
+       }
+     }
+     for(const d of [-1,1])for(const v of [-1,1])for(const u of [-1,1]){
+       assert.ok(Math.abs(p.getX(i)-d*3.766)<.001)
+       assert.ok(Math.abs(p.getY(i)-d1-1.238-v*.044)<.001)
+       assert.ok(Math.abs(p.getZ(i)-33.98-d*u*.192)<.001)
+       assert.ok(uv.getY(i)<1/11,'B1 legend uses its own row')
+       i++
+     }
+   }
+   if(spec.groups[root.name].system==='serviceDeck'){
+     const labels=new Set()
+     for(let i=0;i<ink.count;i++){
+       if(Math.abs(ink.getY(i)-d2-.232)>.022)continue
+       const z=ink.getZ(i)
+       if(z<50.62||z>50.66)continue
+       assert.ok(z>50.645,'feed label obscured by pipe')
+       const x=ink.getX(i)
+       const station=Math.round((Math.abs(x)-1.79)/1.176)
+       const offset=x-Math.sign(x)*(1.79+station*1.176)
+       assert.ok(Math.abs(Math.abs(offset)-.245)<.104)
+       labels.add([Math.sign(x),station,Math.sign(offset)].join('/'))
+     }
+     assert.equal(labels.size,20,'graphite and water labels on all ten feed stations')
+   }
+   for(let i=0;i<dials;i+=25){
      const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
      const dx=Math.round((z-p.getZ(i+1))/.079),dz=Math.round((p.getX(i+1)-x)/.079)
      let found=false
@@ -77,7 +137,7 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
    }
  }
  assert.equal(meters.length,4)
- assert.equal(meters.reduce((sum,m)=>sum+m.geometry.attributes.uv.count/25,0),49,'review the dial inventory')
+ assert.equal(meters.reduce((sum,m)=>sum+m.geometry.attributes.uv.count,0),49*25+8*4,'49 dials, six column keys and two paired B1 feed legends')
  const deck=meters.find(m=>spec.groups[m.parent.name].system==='deck')
  const scale=deck.geometry.attributes.uv
  const full=scale.array.slice()
@@ -121,6 +181,33 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
  update(s)
  assert.deepEqual(points(lever),open)
  assert.deepEqual(points(cold),coldStart)
+ // Check both phases of every diagnostic pull on the packed model:
+ // no link advances before the legend parks, both return without drift.
+ const drawers=spec.hull.map(f=>{
+   const [x,y,z]=f.accessPoint,a=spec.access.find(a=>a.id===f.station)
+   const dx=Math.sign(a.target[0]-x),dz=Math.sign(a.target[2]-z)
+   const at=w=>links.find(l=>Math.hypot(l.x-x-dx*w+dz*.15,l.y-y+.156,l.z-z-dz*w-dx*.15)<.0001)
+   const cover=at(.088),link=at(.068)
+   return {cover,link,dx,dz,initialCover:points(cover),initialLink:points(link)}
+ })
+ os.service={tags:{}}
+ for(const f of spec.hull){os.service.tags[f.station]={stroke:1};os.isolated[f.station]=true}
+ update(s)
+ for(const {cover,link,initialCover,initialLink} of drawers){
+   assert.deepEqual(points(link),initialLink)
+   assert(points(cover).every((p,i)=>Math.abs(p[1]-initialCover[i][1]+.07)<1e-6))
+ }
+ for(const t of Object.values(os.service.tags))t.stroke=2
+ update(s)
+ for(const {link,dx,dz,initialLink} of drawers){
+   assert(points(link).every(([x,,z],i)=>Math.hypot(x-initialLink[i][0]-.05*dx,z-initialLink[i][2]-.05*dz)<1e-5))
+ }
+ os.service.tags={};os.isolated={}
+ update(s)
+ for(const {cover,link,initialCover,initialLink} of drawers){
+   assert.deepEqual(points(cover),initialCover)
+   assert.deepEqual(points(link),initialLink)
+ }
  const versions=()=>[...Array.from(covered.keys(),p=>p.version),...meters.map(m=>m.geometry.attributes.uv.version)]
  const before=versions()
  for(let i=0;i<20;i++)update(s)

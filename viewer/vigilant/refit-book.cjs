@@ -189,7 +189,7 @@ th{font:600 13.5pt/1 C;color:var(--gold);letter-spacing:.55pt;text-transform:upp
 .paths a{display:flex;align-items:center;justify-content:space-between;border-top:.3mm solid var(--line);padding:2mm 0;color:var(--sea);font:700 12.5pt/1.15 B}
 .paths i{font:600 12pt/1 C;color:var(--gold);font-style:normal}
 `;
-function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,diagrams,stops}){
+function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,diagrams,stops,studies}){
  const pages=[null,null],seen=new Set();
  let volume='01',chapter='The escort',slug='SHIP';
  function section(code,title,id){volume=code;chapter=title;slug=id}
@@ -288,7 +288,7 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  photos('From a quiet watch to quarters',
  'command|Bridge|Bell flies with a stick and throttle. Tan controls thrust and voice on the left armrest and the tactical plot on the right.',
  'watch|Bridge · Tactical overview|Sen and Costa take the port wing. Bell and Varga sit to starboard. Okoro checks the next leg beneath the common plot on the after bulkhead.',
- 'flightHall|Port cabin passage|Follow this passage forward to the isolation panel on B1P. The galley opens behind the bunks.',
+ 'flightHall|Port cabin passage|Follow this passage forward to the isolation panel for Bed B1P. The galley opens behind the bunks.',
  'watchHall|Starboard cabin passage|Keep the turn into the medical bay clear. The B1S panel lies farther forward.');
  photos('A protected watch',
  'throne|The captain’s station|The guarded HOLD / RELEASE keys follow Hold order and Resume order in Mission → Command. Each engagement needs separate clearance. The exercise fires no weapons.',
@@ -326,14 +326,14 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  'stores|Overhead cassettes|Sen saves the noisy inventory for the short interval when all three watches are awake.');
  photos('A casualty at the converter aisle',
  'aidPlan|Opposite ends|The Relief bridge sits to port. The casualty station faces it across the width of the converter aisle.',
- 'trauma|Casualty station|Stop at the starboard alcove for immediate care before attempting the longer move forward.',
+ 'trauma|Casualty station|Hold at the starboard alcove. A compact chair can make the turns forward. A rigid litter cannot.',
  'aidRoute|Clearing the turn|A walking casualty can pass through the 840 mm seal in the Bridge passage. Turn starboard at the crew junction for the medical bay.',
  'medical|Medical bay|When Okoro attends a patient, Bell takes her track and Tan keeps the con. One couch must serve the ship.');
  photos('When the spine closes',
  'seal|Isolation|Two leaves at stations 52.76 and 60.66 separate the middle passage from the crossings.',
  'bedSlice|Outside the liner|The deck runs between the flooded bed and the recessed feet of the after converter.',
  'bypassP|Port route|Open both seals fully. The straight run clears 840 mm between the rails with 2 m of headroom.',
- 'backuphelm|Relief bridge|Park takes thrust, steering, navigation and voice. Adeyemi covers tracking and local defence at 08. Long-range release stays on the Bridge.');
+ 'backuphelm|Relief bridge|Park and Adeyemi must both reach 01-P07 and acknowledge. 07 takes flight, 08 local defence. Long-range release stays locked.');
  plan('rescue','D1   /   The after crossing','Before the drive lock','The central pair of rooms serve people entering or leaving the ship. Two separate locker galleries take the repair and signals parties around the outside of the narrow beds.',
  'Bow up. The lift is at station 64.42 and the transfer ring at 68.61. The after ladder at 71.24 joins the crew deck to both upper passages.',
  'afterPlan|The last pressure rooms|Two offices extend aft beside the field plant. Reach each through its own gallery.',
@@ -365,7 +365,7 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  'jtkeelS|After entrance|Take the field door for the starter and the stern crossover. The adjacent torch door opens outboard.');
  photos('Climbing through the ship',
  'junction|D1 at the forward seal|Both cabins and the two ladder wells meet beside the entrance to the forward spine.',
- 'ladderP|Nineteen rungs|From the main crossing it is 2.55 m up to the service landing and another 1.88 m to the upper deck.',
+ 'ladderP|Nineteen rungs|From the crew junction it is 2.55 m up to the service landing and another 1.88 m to the upper deck.',
  'junctionLow|D2 at the first crossing|The plant connections are at either end. Keep the central route clear for the crew returning aft.',
  'aftLadder|One way up aft|The after well stands directly above the drive lock. Its top opens beside the last strike indicators.');
  photos('Checking a suspect reading',
@@ -376,7 +376,7 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  photos('Air, water and waste',
  'life|Beside the cabins|The forward life-support racks sit outboard of the sleepers. Each bank has a short run to its cabin.',
  'airPlant|Return air|Five pairs of canisters fit in the port after gallery. The filters collect lint and dust from the work spaces.',
- 'reclaim|Recovery circuit|Starboard canisters treat the return. The water waits for test clearance before going back into service.',
+ 'reclaim|Recovery circuit|Starboard canisters treat the return. Check the sample and release the treated return to an open branch.',
  'diagnostics|Environmental desk|Check local airflow against the cabin reading. A closed pressure door changes which spaces can share air.');
 
  section('04','The upper deck','D3');
@@ -386,7 +386,7 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  'companion|The upper landing|Both ladder wells share one space. The opening behind the wells leads aft to the long-range indicators.');
  photos('Five places at the table',
  'offwatch|The port rooms|A watch of three stays on duty while the others eat, exercise and rest in shifts.',
- 'mess|Mess|Five meals come up from the port galley. The next person through takes the used dishes down.',
+ 'mess|Mess|Five sealed meals come up from the galley. Serve three hot, then two. Repeat for the second sitting.',
  'board|Interrupted game|Magnetic pieces hold their squares between watches. A lid closes over the game for dinner.',
  'pantry|Hot lockers|Two compartments take late plates and the third holds tea. Wet work stays beside the crew water circuit below.');
  photos('Keeping time off watch',
@@ -403,17 +403,17 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  'droneline|Three fixtures|A new unit moves from frame to tracks to control electronics. A field repair can start at the affected stage.',
  'chassis|Go or no go|After track fitting, use the end stops to check whether the chassis will clear a service opening.',
  'parts|Finite spares|The shop makes covers and frames. Drives, imagers and controllers still have to come from the bins.',
- 'droneTest|Acceptance rollers|Test steering with the rollers braked. Assign a serial before sending the replacement down to the ready rack.');
+ 'droneTest|Acceptance rollers|Correct port slip and repeat the loaded reverse. Issue D8-07, charge, then lower its case through the starboard well.');
 
  section('05','Guard and battery','GUARD');
  plan('battery','Fixed and trainable mounts','Two faces projected','The port and starboard guns fire along the ship’s axis. The circular positions are training pivots. Upper twins have a solid edge, lower twins a broken edge. Diamonds locate tracking windows.',
  'R marks a twin rail mount and B a twin beam mount. Six violet bars identify electronic array faces. The symbols mark centres. The plot gives no guarantee of clearance to fire.',
- 'battery|Low Guard|The upper and lower mounts share the work around the broad shoulders. Each twin trains on a common pedestal.',
+ 'battery|Low Guard|During gear travel the R2 pair clears 357 of 360 projected bearings and B6 all 360. Landing holds both pairs throughout.',
  'breech|Behind the fixed bore|The breeches finish at station 30.55, just ahead of the forward pair of propulsion beds.');
  photos('Who has the shot?',
- 'railtrain|Rail pair|A clear track at the forward pedestal can still put the survey ship across the line of fire.',
- 'beamguard|Beam pair|The after mount follows the target around the quarter. Confirm the scout’s projected climb before release.',
- 'tracker|Outboard eyes|Fixed tracking windows feed the local picture independently of the turning mounts.',
+ 'railtrain|Rail pair|At 170° in the 1,110 m drill R2P can relieve R1P when alone. With the scout close to port, hold the rails.',
+ 'beamguard|Beam pair|With B1P isolated at Guardian spacing, hold from 198° through 206°. B5P takes the level track at 207°.',
+ 'tracker|Outboard eyes|Fixed windows can see a contact through a firing hold. Keep the scout’s 54 m sphere clear in the drill.',
  'emfaces|Electronic cover|The six faces share 110 GW under the full defence order. They draw on the same bus as the torches.');
  photos('Hammerfall and the open bow',
  'receiver|Receiver|The central frame between the cabin passages carries the guides and recovery machinery.',
@@ -456,7 +456,7 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  photos('Following a power order',
  'engineering|Plant watch|One crossing serves the four faces. Turn between the forward and after plants to compare outputs.',
  'aftPlant|Remaining fuel|The local panel separates installed mass from usable material. One converter can come off line independently.',
- 'pulse|Pulse bank|The forward capacitors handle a short demand. Charging them again draws on the same power bus.',
+ 'pulse|Pulse bank|Guardian’s R13 allocation leaves 60 GW spare. The film gives no bank charge, shot energy or peak draw.',
  'inlet|Cold feed|A transverse manifold meters the cold line into the torch just aft of the heat plant.');
  photos('Arrival velocity',
  'drivewatch|The drive lock|The last pressure seal stands near the foot of the after ladder. Close the transfer route before a jump.',
@@ -465,7 +465,7 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  'nozzle|Braking|A jump preserves velocity. Allow conventional flight at each end and leave a way home before committing to the leg.');
  plan('heat','The heat clock','A minute at full order','At 1,740 GW the ship retains about 828 MW as heat. At 1,600 K the skin rejects about 568 MW. The difference adds 15.6 GJ in a minute. Starting with 8 GJ in a 20 GJ store leaves roughly 46 seconds.',
  'The centre strips separate the pipes in elevation. The return sits above the primary at the same station. The side projections show the stores beside the temperature lifts.',
- 'thermal|Temporary storage|Four cylinders per side sit over the shield gear. The temperature lift occupies the outboard strip.',
+ 'thermal|Guardian · R13|Starting at 8 GJ, the 20 s film projection leaves 6.80 GJ free. Individual burst heat remains unknown.',
  'control|Before another burn|Quiet watch can shed 15.6 GJ in about 39 seconds in the vacuum study. Read the actual margin before committing again.');
  photos('A collection pass',
  'jovian|Upper atmosphere|Use a collection pass to extend the reaction supply. It cannot replenish diamond or replace an expended round.',
@@ -512,14 +512,26 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  'support|Picket cradle|The crew can service the guides and restraints. A lost observation craft needs a replacement from the yard.');
  add('An overdue courier','brief','<aside>'+plate('pickets|Independent patrol|The destroyer can stay with a casualty while a remote craft guards the next arrival.')+story('The last chart',order.independent[0],order.independent[1])+'</aside><aside>'+
  story('One source or two?',order.independent[2],'Place a second receiver on a different bearing. Keep one listener on any survivor and call the nearest tug or medical boat before moving the destroyer.')+
- story('When does relief become urgent?','Allow thirty days each way at 450 c and sixteen days in system. The 76-day patrol leaves twenty spare days for ten. The far end is about 36.96 light-years away.')+
- story('An extra fortnight','The extension at 22 GW costs about 296 g of diamond and leaves sixty person-days of provisions. A fourteen-day rescue leaves forty-six. A passenger, a second search or a delayed berth changes the decision.')+'</aside>','Planning exercise   /   Independent patrol');
+ story('When does relief become urgent?','Allow thirty days each way at 450 c and sixteen days in system. The 76-day patrol leaves twenty days of food for ten. The far end is about 36.96 light-years away.')+
+ story('An extra fortnight','The extension at 22 GW costs about 296 g of diamond and leaves sixty person-days of provisions. A fourteen-day rescue leaves forty-six. Book fresh water and waste service on day 45.')+'</aside>','Planning exercise   /   Independent patrol');
  add('Six hours of light','brief','<aside>'+plate('escort|With Intrepid|Qiao controls the survey. Tan accepts a sector, a rendezvous and the conditions for breaking away.')+story('The issued briefing',order.order41[0],order.order41[1])+'</aside><aside>'+
  story('If Vigilant is assigned','Before separation exchange clocks, tracks, planned burns, the last safe lift time and a second meeting point. Agree who will keep listening if the first relay fails.')+
  story('Two paths home','Leave one picket where it can hear the survey party across the ridge. Put the other on the return route. The same twelve seconds of wind on both circuits prove only that both receivers work.')+
  story('If a courier calls','Compare the two survival clocks. Before moving Vigilant, have the scout put a probe or quadcopter on the party and confirm both voices. Record who accepted the watch and when.')+
  story('Open questions','Order 41 leaves the cause of the repeated wind and the fate of the two researchers unresolved. Vigilant’s watch order covers the escort exercise.')+'</aside>','Order 41   /   Kestrel-4');
 
+ add('Two days without recovery','brief','<aside>'+plate('reclaim|Starboard return|Close the inlet, draw the cartridge and clear the sample before admitting treated water to storage.')+
+ story('The ledger','Ten people and a survivor can fill a 150 L grey tank in under two days. Ration at six litres per person-day during a 48-hour outage. Start the drill with room for 122.1 L of grey water. Use the Crew projection to check actual headroom before closing the line.')+'</aside><aside>'+
+ story('The port call','For the 90-day plan take water on day 45 and land the sealed waste. Both potable branches together hold 600 L. Never include the flooded graphite beds in the drinking supply.')+
+ story('On the apron','Open both couplings fully. Select Top up beds and service water tanks. Confirm 1,200 t and 600 L. Shut both lines before exchanging a cartridge.')+
+ story('One unit at a time','Stop the selected converter, open its door and fit the cartridge. Prove the door shut before restarting. Confirm closure of all six covers before departure.')+
+ story('Back on watch','A valve can strand fuel without lightening the ship. Check each bed, open a stocked pair of feeds, acknowledge the trip and order thrust again.')+'</aside>','Service order   /   Caldera 09');
+ add('The worker holds the tag','brief','<aside>'+plate('svcR1P|Rail R1P|Read the gauge, press ISO and check the numbered tag. Confirm that the other drives can still train.')+
+ story('At the panel','Withdraw the test link only after isolation. The cover parks below the gauge. Reseat the link before clearing the tag here. A remote request cannot release the circuit.')+'</aside><aside>'+
+ story('At the fitting','The printed index gives the panel position and a separate hull reference. Open the Service index for access at the fitting, part handling and jobs reserved for the yard. An inspection of a passive anchor cannot shut down a powered circuit.')+
+ story('At the crossing','Check the amber door corners before pressing I. A closed port converter landing blocks both routes into Relief. A lowered lift or vented lock cuts D1 off from the after ladder. The upper two levels remain connected.')+
+ story('Before thrust','Check in the workers from the ladders and tubes. Changing cameras leaves their report on the board. The emergency override covers one named risk for one burn. EVA and docking inhibits remain in force.')+
+ story('At the armament desk','Defence TEST and Mission share a drill ledger. A refused order spends nothing. Check the covers and the authority before trying again.')+'</aside>','Work order   /   Systems');
  section('09','The watchbook','LOG');
  for(const [i,a] of incidents.entries()){
    const pic=i?'alongside|Recovery exercise|The interval depends on the climb, the clear sectors and each ship’s route out.':'picketOut|A second bearing|Costa gives each receiver a column in the log. One reply heard twice still counts as one person.';
@@ -541,7 +553,7 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  function survey(title,ids){
    const at=pages.length+1;
    const content=ids.map((id,i)=>{
-     const view=keys.get(id);
+     const view=keys.get(id)||studies.get(id);
      if(!view)throw Error('Missing survey '+id);
      return plate([id,view.title,view.body].join('|'),i+1);
    }).join('');
@@ -559,7 +571,7 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
    '<tr><td>Field</td><td>62.53 m</td><td>Jump drive, starter and stern</td></tr></table></div><aside>'+
    story('Forward landing','Climb three steps to the rail tubes. Each runs above a cabin passage and the B1 isolation station. Cross over the bed for the outer rail.')+
    story('At the galleries','Follow the feed taps at the first gallery to find the array tube. At the second gallery, go outboard for the torch or turn aft for the jump drive.')+
-   story('Find a door','In the viewer, press V and search for Jeffries tubes. Choose an entrance to see the door from the service deck. Press I to operate it.')+
+   story('Find a door','Press J and search for Jeffries tubes. Check the escape route and the door marked in amber before pressing I.')+
    story('Follow a route','Press J to find a fitting. Choose Inspect to see it up close or Start at ladder to follow the gold line. The camera lowers as you enter a tube.')+'</aside>','Service routes   /   D2');
  survey('Jeffries tubes · Rail and array',['jtbowP','jtbowS','jtwaistP','jtwaistS']);
  survey('Jeffries tubes · Torch and field',['jtwingP','jtwingS','jtkeelP','jtkeelS']);
@@ -638,6 +650,9 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
    const page=await browser.newPage({offline:true,viewport:{width:1600,height:1140}});
    page.on('pageerror',e=>console.error(e.message));
    const meta=await extract(page);
+   const {byId}=await import('./views.js');
+   // The directory retains the specialist tube shots outside the main tour.
+   meta.studies=new Map([...byId].map(([id,v])=>[id,{title:v.title,body:v.text}]));
    const html=compose(meta);
    const source=path.join(tmp,'book.html');
    fs.writeFileSync(source,html);

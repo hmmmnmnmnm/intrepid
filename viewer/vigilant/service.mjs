@@ -48,7 +48,8 @@ function card(a){
  '<figure><a href="'+view+'"><img width="1440" height="810" loading="lazy" src="stills/'+inspectShot(a)+'.jpg" alt="'+title+' in the 3D viewer"></a>'+
  '<figcaption>'+station+'</figcaption></figure>'+
  '<section><a class="code" href="#'+a.id+'">'+esc(a.id)+' <span> / </span> '+esc(a.kind)+'</a>'+
- '<h2>'+title+'</h2><p>'+esc(a.task||a.purpose)+'</p><dl>'+
+ '<h2>'+title+'</h2><p>'+(a.work?'<strong>D2 panel</strong> · ':'')+esc(a.task||a.purpose)+'</p><dl>'+
+ (a.work?row('Test link',esc(a.work.handling))+row('At fitting',esc(a.work.fitting))+row('Yard',esc(a.work.yard))+row('Separation',esc(a.work.separation)):'')+
  row('Approach',a.route&&esc(a.route))+row('Hull reference',hullReference(a))+row('Thresholds',doors)+row('Services',a.feeds?.map(esc).join(' · '))+
  row('Equipment',a.equipment?.map(esc).join(' · '))+row('Local doors',nearby)+row('Connections',via)+
  '</dl><div class="go"><a href="'+view+'">Inspect in 3D ↗</a>'+hardware+(r.distance?'<a href="../index.html#'+a.view+'?from='+a.id+'">Start at ladder ↗</a>':'')+'</div></section>'+
@@ -161,7 +162,7 @@ export function service(){
  '<nav><a href="index.html#plans">Deck plans</a><a href="gallery.html">Gallery</a><a href="service.html" aria-current="page">Service index</a></nav><a class="entry" href="../index.html#serviceDeck">3D viewer ↗</a></div></header>'+
  '<main class="frame register"><div class="introduction"><div><p class="folio"><span></span>Vigilant R15 <i></i> Survey Command</p><h1>Service index</h1>'+
  '<div class="counts"><b>'+spec.compartments.length+'</b> spaces &nbsp; / &nbsp; <b>'+spec.access.length+'</b> equipment stops</div></div>'+
- '<div><p>Choose a stop to inspect it in 3D or follow the gold line from the nearest ladder. Search for <a href="../index.html#routes">Jeffries tubes</a> to find routes through the eight service doors. In the viewer, press <strong>I</strong> for doors and <strong>J</strong> for Access. Stations run aft from the bow. Hull heights refer to the muzzle axis. Routes assume the doors can open and the boarding lift is aboard.</p>'+
+ '<div><p>Choose a stop to inspect it in 3D or follow the gold line from the nearest ladder. Search for <a href="../index.html#routes">Jeffries tubes</a> to find routes through the eight service doors. In the viewer, press <strong>I</strong> for doors and <strong>J</strong> for Access. Stations run aft from the bow. Hull heights refer to the muzzle axis. Routes assume the doors can open and the boarding lift is aboard.</p><p>The route ends at the panel. Use ISO to hold a tag and select the gauge to open Service. The viewer models the local test link. Fitting and yard notes describe work at the remote end of the lines.</p>'+
  '<div class="key"><span>← Bow</span><span><i></i>Ladder</span><span><i class="end"></i>Stop</span><span>Port above</span></div></div></div>'+
  '<div class="find"><input type="search" placeholder="Find a room, fitting, feed or door" aria-label="Search service index" autocomplete="off">'+
  '<select aria-label="Deck" id="zone"><option value="">All decks</option>'+Object.entries(deckTitles).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select>'+

@@ -1,3 +1,5 @@
+import {driveStop,stopHit} from './drive-stop.js'
+import {fullStock} from './plant.js'
 import * as T from 'three'
 import {bindSuitRacks} from './eva-visual.js'
 
@@ -20,27 +22,40 @@ function parts(){
  const index=new Map(),links=[]
  function link(system,materials,[x,y,z],[w,h,l],read,move,rotate,skipAxle=false){
    const link={x,y,z,w,h,l,read,move,rotate,skipAxle,groups:[]}
-   links.push(link)
+   if(read)links.push(link)
    for(const material of materials.split(' ')){
      const key=system+material
      if(!index.has(key))index.set(key,[])
      const bins=index.get(key)
      for(let i=Math.floor(z-l);i<=z+l;i++)(bins[i]??=[]).push(link)
    }
+   return link
  }
  function scan(system,mesh){
-   const bins=index.get(system+mesh.material.name.replace(/^Deck *\| */,'').split('.')[0])
+   const material=mesh.material.name.replace(/^Deck *\| */,'').split('.')[0]
+   const bins=index.get(system+material)
    if(!bins)return
    const {position:p,normal:n}=mesh.geometry.attributes
    const found=new Map()
    for(let i=0;i<p.count;i++){
-     const z=p.getZ(i),bin=bins[Math.floor(z)]
+     let z=p.getZ(i)
+     const bin=bins[Math.floor(z)]
      if(!bin)continue
-     const x=p.getX(i),y=p.getY(i)
+     let x=p.getX(i),y=p.getY(i)
      for(let k=0;k<bin.length;k++){
        const a=bin[k]
        if(!near(x,a.x,a.w)||!near(z,a.z,a.l)||!near(y,a.y,a.h))continue
        if(a.skipAxle&&near(y,a.y,.002))continue
+       if(a.advance)p.setZ(i,z+a.advance)
+       // A one-millimetre printed legend can quantize into the face.
+       // Restore its offset once, before caching the reversible stroke.
+       if(a.print?.material===material){
+         const {dx,dz,offset}=a.print
+         if(dx)x=a.x+dx*offset
+         else z=a.z+dz*offset
+         p.setXYZ(i,x,y,z)
+       }
+       if(!a.read)continue
        if(!found.has(a)){
          const group={p,n,indices:[],base:[],turned:[]}
          found.set(a,group);a.groups.push(group)
@@ -91,7 +106,18 @@ function drawers(spec,link,dial){
    const dx=Math.sign(u-x),dz=Math.sign(w-z),side=id.slice(-1)
    const point=(a,b,c)=>[x+dx*c+dz*a,y+b,z+dz*c-dx*a]
    const extent=(a,b,c)=>dx?[c,b,a]:[a,b,c]
-   const off=s=>!!(s.os.isolated[station]||station==='svcaftP'&&s.order.isolate)
+   const off=s=>kind!=='anchor'&&!!(s.os.isolated[station]||station==='svcaftP'&&s.order.isolate)
+   link('stations','amber',point(.02,.064,.116),extent(.012,.008,.014),s=>!s.os.isolated[station])
+   link('stations','seam',point(0,.015,.12),extent(.032,.019,.003),null).print={material:'seam',dx,dz,offset:.002}
+   // The lower legend is a captive shutter. First park it on the lower
+   // runners, then draw the diagnostic link out to the stop.
+   const stroke=s=>s.os.service?.tags[station]?.stroke||0
+   const cover=link('stations','rib ink steel',point(-.15,-.156,.088),extent(.12,.020,.014),
+     s=>Math.min(1,stroke(s)),(a,b,c)=>[a,b-.07,c])
+   cover.print={material:'ink',dx,dz,offset:.007}
+   const pull=link('stations','panel ochre rubber',point(-.15,-.156,.068),extent(.084,.014,.014),
+     s=>Math.max(0,stroke(s)-1),(a,b,c)=>[a+dx*.05,b,c+dz*.05])
+   cover.shutter=pull.shutter=station
    if(kind==='fuel'||kind==='scoop'){
      const read=kind==='fuel'?s=>s.pose[id]:s=>+s.os.processor
      dial('stations',point(-.15,-.023,.101),dx,dz,s=>off(s)?0:read(s))
@@ -132,10 +158,13 @@ function controls(spec,link,dial){
  const floor=spec.deck,d2=spec.levels.service.deck,d3=spec.levels.upper.deck
  const turnX=(x,y,z)=>[x,-z,y]
  const turnZ=(x,y,z)=>[-y,x,z]
+ const stock=(o,id)=>(o.stock?.[id]??fullStock[id])/fullStock[id]
+ const valve=spec.sampleValve
+ if(valve)link(valve.system,valve.materials.join(' '),valve.hub,valve.extent,s=>!s.os.sample,turnZ,turnZ)
  const pressure=s=>s.eva.pressure/101
  const transfer=[s=>s.pose.lift,s=>1-s.pose.liftIn,s=>s.pose.station,pressure,s=>+(s.environment==='warp')]
- // The brake is set when the D8 test roller is stopped.
- dial('upper',[6.78,d3+1.426,35.318],0,-1,s=>+!s.os.jobs.ROLLER)
+ // The stand shows a free brake only during unloaded calibration.
+ dial('upper',[6.78,d3+1.426,35.318],0,-1,s=>+(!s.os.jobs.ROLLER||s.os.crew?.d8.loaded))
  for(const [d,side] of sides){
    const loop=s=>s.os.loops[side]
    dial('deck',[2.753*d,floor+1.301,36.473+d*.132],d,0,s=>s.os.airReserve/100)
@@ -168,6 +197,9 @@ function controls(spec,link,dial){
      // Matched 90° water and graphite paddles. The telescoping rubber
      // grips retract 36 mm each at the open stop for centre clearance.
      for(const k of [-1,1]){
+       // The 122 mm pipe crosses its own label at S50.634. Seat both
+       // the plate and lettering 25 mm further aft to clear the stem.
+       link('serviceDeck','seam ink',[x+.245*k,d2+.232,50.607],[.104,.041,.024],null).advance=.025
        const turn=(x,y,z)=>[k*y,-k*x,z]
        const move=(x,y,z)=>turn(x,y<-.1?-.1+(y+.1)*.785:y,z)
        const hub=[x+.245*k,d2+.613,50.733]
@@ -178,7 +210,7 @@ function controls(spec,link,dial){
      link('serviceDeck','amber aqua',[x,d2+.844,50.555],[.37,.007,.014],s=>!open(s))
      // Filter pair differential, status strip and lever drop together
      // when its return manifold is taken out of service.
-     const closed=s=>!(d<0?s.os.air:s.os.recovery)
+     const closed=s=>!(d<0?s.os.air:s.os.recovery&&s.os.sample!==false)
      if(!(i%2))dial('serviceDeck',[x+.132,d2+.906,62.45],0,-1,s=>+!closed(s))
      link('serviceDeck','ochre lime',[x,d2+.716,61.846],[.022,.081,.027],closed,turnZ,turnZ)
      link('serviceDeck','lime aqua',[x,d2+1.254,61.871],[.12,.023,.011],closed)
@@ -195,17 +227,17 @@ function controls(spec,link,dial){
      const closed=s=>!s.os.feeds['B1'+side]
      link('deck','paint',[d*3.724,floor+1.238,33.98+k*.3],[.02,.019,.067],closed,turnX,turnX)
      for(let j=0;j<10;j++)link('deck','aqua amber',[d*3.789,floor+1.407+j*.023,33.98+k*.3],
-       [.011,.008,.14],s=>closed(s)||s.os.propellant<=j*120)
+       [.011,.008,.14],s=>stock(s.os,'B1'+side)<=j/10)
    }
    for(const [n,z] of axial){
      link('deck','lime',[d*.874,floor+1.199,z],[.009,.013,.312],s=>!s.os.feeds['B'+n+side])
      for(const k of [-1,1])link('deck','water oxide',[d*.836,floor+1.424,z+k*.416],[.013,.188,.02],
-       s=>1-Math.round(s.os.propellant/12)/100,(a,b,c)=>[a,-.1855,c])
+       s=>1-Math.round(stock(s.os,'B'+n+side)*100)/100,(a,b,c)=>[a,-.1855,c])
    }
    link('upper','aqua amber',[d*.849,d3+1.281,45],[.012,.115,.358],s=>!s.os.feeds['B6'+side])
    for(const [bank,z] of magazines){
      link('upper','lime',[d*.787,d3+1.011,z],[.011,.006,.64],
-       s=>!!(s.pose[bank]||s.os.isolated['svc'+bank+side]||bank==='aft'&&d<0&&s.order.isolate))
+       s=>!!((s.pose['svc'+bank+side]??s.pose[bank])||s.os.isolated['svc'+bank+side]||bank==='aft'&&d<0&&s.order.isolate))
    }
    for(const [k,z,q] of desks){
      const off=s=>!(k==='H'?loop(s):s.os.plants[k+side])
@@ -216,19 +248,21 @@ function controls(spec,link,dial){
    }
    alarms(d).forEach((x,i)=>{
      link('deck','lime',[x*d+.082,floor+1.144,50.134],[.06,.154,.01],
-       s=>i===2?!s.os.supply:i===3?!loop(s):i===0?!!s.os.alert:!s.os.air)
+       s=>i===2?!s.os.supply||s.os.branches?.[side]===false:i===3?!loop(s):i===0?!!s.os.alert:!s.os.air)
    })
    link('deck','aqua',[d*.585-.094,floor+1.448,71.783],[.025,.091,.008],s=>!s.os.drive.run)
  }
 }
 
 export function bindMachinery(hull,spec,audit){
- const rig=parts(),meters=gauges(),panels=drawers(spec,rig.link,meters.dial),motors=[]
+ const rig=parts(),meters=gauges(spec.deck),panels=drawers(spec,rig.link,meters.dial),motors=[]
  controls(spec,rig.link,meters.dial)
  let display,os
  for(const obj of hull.children){
    const tag=spec.groups[obj.name]
-   if(!tag||tag.screen||tag.gate||tag.suit||tag.plug)continue
+   // A3 cartridges travel as individual objects. Their serviceDeck tag
+   // controls visibility, while the fixed bulkhead owns every meter.
+   if(!tag||tag.screen||tag.gate||tag.suit||tag.plug||tag.cartridge)continue
    obj.traverse(mesh=>{
      if(!mesh.isMesh)return
      rig.scan(tag.system,mesh)
@@ -254,15 +288,25 @@ export function bindMachinery(hull,spec,audit){
  }
  function pick({x,y,z},tag){
    if(tag?.gate||tag?.suit||tag?.screen)return ''
+   if(tag?.cartridge)return 'filter:'+tag.cartridge
    const u=Math.abs(x),side=x<0?'P':'S',d=x<0?-1:1
    if(tag?.system==='stations'){
      for(const p of panels){
-       const a=x-p.x,b=z-p.z
-       if(Math.abs(a*p.dz-b*p.dx)<.4&&Math.abs(a*p.dx+b*p.dz)<.123&&near(y,p.y,.325))return 'service:'+p.station
+       const a=x-p.x,b=z-p.z,left=Math.abs(a*p.dz-b*p.dx),depth=a*p.dx+b*p.dz
+       if(left>=.4||Math.abs(depth)>.127||!near(y,p.y,.325))continue
+       // A hit on the guard, the instrument or the terminal opens the
+       // instrument record. Only the exposed face of ISO can change state.
+       const paddle=left<=.0326&&near(y,p.y+.006,.0401)&&depth>=.118
+       return (paddle?'service:':'panel:')+p.station
      }
    }
    if(tag?.system==='serviceDeck'){
      const h=y-spec.levels.service.deck
+     const valve=spec.sampleValve
+     if(valve){
+       const [u,v,w]=valve.hub,[a,b,c]=valve.extent,closed=os?.sample===false
+       if(near(x,u,closed?b:a)&&near(y,v,closed?a:b)&&near(z,w,c))return valve.command
+     }
      if(near(u,.8,.13)&&near(h,1,.365))for(const [n,s] of beds)if(near(z,s,.79))return 'feed:B'+n+side
      for(let i=0;i<5;i++)if(near(u,gallery(i),.53)){
        if(near(z,50.59,.225)&&near(h,.8,.69))return 'feed:B'+(i+1)+side
@@ -272,7 +316,7 @@ export function bindMachinery(hull,spec,audit){
    }
    if(tag?.system==='upper'&&near(u,.805,.085)){
      if(near(y,spec.levels.upper.deck+1.281,.24)&&near(z,45,.53))return 'feed:B6'+side
-     if(near(y,spec.levels.upper.deck+1,.4))for(const [bank,s] of magazines)if(near(z,s,.79))return 'service:svc'+bank+side
+     if(near(y,spec.levels.upper.deck+1,.4))for(const [bank,s] of magazines)if(near(z,s,.79))return 'panel:svc'+bank+side
    }
    if(tag?.system==='deck'){
      const h=y-spec.deck
@@ -282,6 +326,7 @@ export function bindMachinery(hull,spec,audit){
      }
      if(near(u,3.8,.13)&&near(z,33.98,.72)&&near(h,1.37,.8))return 'feed:B1'+side
      if(near(u,.88,.105)&&near(h,1.37,.525))for(const [n,s] of axial)if(near(z,s,.58))return 'feed:B'+n+side
+     if(stopHit(x,h,z))return 'stop'
      if(near(z,71.816,.035)&&near(h,1.51,.092)&&u<=.226)return x<-.042?'engine':'panel:drive'
      if(near(z,71.814,.073)&&near(h,1.433,.33)&&near(u,.585,.2))return 'panel:drive'
      if(near(u,11,1.03)&&near(h,1.135,.776)){
@@ -317,9 +362,9 @@ export function bindMachinery(hull,spec,audit){
 function gaugeAtlas(){
  if(typeof document==='undefined')return null
  const canvas=document.createElement('canvas')
- canvas.width=704;canvas.height=640
+ canvas.width=704;canvas.height=704
  const c=canvas.getContext('2d')
- c.fillStyle='#07141d';c.fillRect(0,0,704,640)
+ c.fillStyle='#07141d';c.fillRect(0,0,704,704)
  c.textAlign='center'
  for(let n=0;n<=100;n++){
    const x=n%11*64+32,y=Math.floor(n/11)*64+32
@@ -331,11 +376,18 @@ function gaugeAtlas(){
    c.fillStyle='#e6f7ff';c.font='bold 20px monospace';c.fillText(n,x,y+6)
    c.fillStyle='#aac5d6';c.font='bold 9px monospace';c.fillText('% FS',x,y+19)
  }
+ // The last row ends at dial 100. Use its spare space for the common
+ // legend between the live graphite and water columns on the D1 spine.
+ c.font='bold 37px monospace'
+ c.fillStyle='#ffbd83';c.fillText('◀ GRAPHITE',266,621)
+ c.fillStyle='#90e6ff';c.fillText('WATER ▶',571,621)
+ // A paired control on each B1 face drives both quarter-turn handles.
+ c.fillStyle='#ffcc6c';c.font='bold 45px monospace';c.fillText('◀ LINKED ▶',352,689)
  const atlas=new T.CanvasTexture(canvas)
  atlas.colorSpace=T.SRGBColorSpace
  return atlas
 }
-function gauges(){
+function gauges(floor){
  const groups=new Map(),material=new T.MeshBasicMaterial({map:gaugeAtlas(),toneMapped:false})
  const circle=[[0,0]]
  for(let i=0;i<24;i++)circle.push([Math.cos(i*Math.PI/12),Math.sin(i*Math.PI/12)])
@@ -352,9 +404,32 @@ function gauges(){
      for(const [u,v] of circle)pos.push(a.x+a.dz*u*a.r,a.y+v*a.r,a.z-a.dx*u*a.r)
      for(let i=0;i<24;i++)idx.push(a.base,a.base+i+1,a.base+(i+1)%24+1)
    }
+   // These six faces share the meter atlas and draw call. Orient each
+   // from the reader's side so graphite always meets the amber column.
+   const first=pos.length/3
+   if(system==='deck')for(const [d] of sides)for(const [,z] of axial){
+     const i=pos.length/3
+     for(const v of [-1,1])for(const u of [-1,1])
+       pos.push(d*.872,floor+1.433+v*.041,z+d*u*.338)
+     idx.push(i,i+1,i+3,i,i+3,i+2)
+   }
+   // Place the linkage legend between the B1 hubs, clear of both strokes.
+   const linked=pos.length/3
+   if(system==='deck')for(const [d] of sides){
+     const i=pos.length/3
+     for(const v of [-1,1])for(const u of [-1,1])
+       pos.push(d*3.766,floor+1.238+v*.044,33.98+d*u*.192)
+     idx.push(i,i+1,i+3,i,i+3,i+2)
+   }
    geo.setIndex(idx)
    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
    group.uv=new T.BufferAttribute(new Float32Array(pos.length/3*2),2)
+   for(let i=first;i<pos.length/3;i++){
+     const corner=(i-first)%4
+     const x=i<linked?(corner%2?662:150):(corner%2?498:206)
+     const y=i<linked?576:640
+     group.uv.setXY(i,x/704,1-(y+(corner<2?61:3))/704)
+   }
    geo.setAttribute('uv',group.uv)
    group.mesh=new T.Mesh(geo,material)
    group.mesh.name='Full-scale meters'
@@ -363,17 +438,19 @@ function gauges(){
  }
  function update(state){
    const cut=state.mode==='cutaway',walk=state.mode==='walk'
-   for(const {mesh,uv,list} of groups.values()){
+   for(const [system,{mesh,uv,list}] of groups){
      if(!mesh)continue
-     mesh.visible=mesh.parent.visible&&(cut||walk&&list.some(a=>
-       Math.abs(state.position[0]-a.x)<5&&Math.abs(state.position[2]-a.z)<5))
+     mesh.visible=mesh.parent.visible&&(cut||walk&&(list.some(a=>
+       Math.abs(state.position[0]-a.x)<5&&Math.abs(state.position[2]-a.z)<5)||
+       system==='deck'&&near(state.position[2],33.98,4)||
+       system==='deck'&&Math.abs(state.position[0])<3&&axial.some(([,z])=>near(state.position[2],z,6))))
      if(!mesh.visible)continue
      for(const a of list){
        const n=Math.round(100*Math.min(1,Math.max(0,a.read(state))))
        if(a.last===n)continue
        a.last=n
        const x=n%11+.5,y=Math.floor(n/11)+.5
-       circle.forEach(([u,v],i)=>uv.setXY(a.base+i,(x+.47*u)/11,1-(y-.47*v)/10))
+       circle.forEach(([u,v],i)=>uv.setXY(a.base+i,(x+.47*u)/11,1-(y-.47*v)/11))
        uv.needsUpdate=true
      }
    }
@@ -395,11 +472,13 @@ function drivePanel(root,spec){
  const screen=new T.Mesh(box,new T.MeshBasicMaterial({map,toneMapped:false}))
  screen.rotation.y=Math.PI
  screen.position.set(0,spec.deck+1.51,71.841)
+ const stop=driveStop(root,spec.deck)
  screen.name='Local torch control'
  root.add(screen)
  let previousRun,previousThrust
  return state=>{
    screen.visible=state.mode==='cutaway'||state.mode==='walk'&&state.zone==='deck'&&state.position[2]>61
+   stop(screen.visible,state.os?.drive.run)
    if(!state.os||!root.visible||!screen.visible)return
    const {run,thrust}=state.os.drive,level=thrust>0&&thrust<.1?-1:Math.round(thrust*10)
    if(run===previousRun&&level===previousThrust)return

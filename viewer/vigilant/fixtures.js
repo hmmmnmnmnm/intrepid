@@ -1,5 +1,6 @@
 // Fixture IDs are stable across views. Dimensions below are R15 export metres,
 // measured from the sole of each deck. The small fittings share merged meshes.
+import {supplied,treating} from './water.js'
 import * as T from 'three'
 import spec from './ship.json' with {type:'json'}
 
@@ -78,13 +79,13 @@ export function fixtureHit({x,y,z},tags){
 }
 
 const dim='#1f3240',aqua='#96f5eb',gold='#ffc063',dark='#06131e'
-const live=o=>o.power>0&&o.supply&&o.water>=.3
-const ready=o=>live(o)&&o.waste<=149.7
+const live=(o,id)=>o.power>0&&supplied(o,id)&&o.water>=.3
+const ready=(o,id)=>live(o,id)&&o.waste<=149.7
 const seconds=(o,id)=>Math.ceil(o.fixtures[id]-1e-8)
 function vacuum(o,id){
  if(o.fixtures[id]>0)return (o.rinse[id]?'RINSE':'FLUSH')+'  '+seconds(o,id)+' s'
  if(o.cassette>29.7+1e-8)return 'FULL'
- return live(o)?'READY':'OFF'
+ return live(o,id)?'READY':'OFF'
 }
 const heat=(o,id)=>o.paused[id]?'HOLD':o.fixtures[id]>0?'HEAT':'STOP'
 
@@ -108,21 +109,21 @@ function annunciators(level){
      face(x,1.493,35.588,'s',.427,.095,o=>'VACUUM  /  '+vacuum(o,toilet),aqua)
      face(x,1.446,35.589,'s',.341,.012,o=>o.fixtures[toilet]?gold:vacuum(o,toilet)==='READY'?aqua:dim)
      face(x,.999,35.718,'s',.44,.088,o=>'CASSETTE  /  '+o.cassette.toFixed(1)+' L',aqua)
-     face(x,1.727,37.104,'-s',.458,.062,o=>'H2O      '+(!ready(o)?'OFF':({cold:'12',mix:'38',warm:'42'})[o.mix[id]]+' °C'),aqua)
+     face(x,1.727,37.104,'-s',.458,.062,o=>'H2O      '+(!ready(o,id)?'OFF':({cold:'12',mix:'38',warm:'42'})[o.mix[id]]+' °C'),aqua)
      for(const [i,temp] of ['cold','mix','warm'].entries()){
-       face(x+.164*(1-i),1.234,37.104,'-s',.097,.012,o=>ready(o)&&o.mix[id]===temp?aqua:dim)
+       face(x+.164*(1-i),1.234,37.104,'-s',.097,.012,o=>ready(o,id)&&o.mix[id]===temp?aqua:dim)
      }
-     face(x,1.957,37.31,'s',.385,.048,o=>o.recovery?'RETURN  /  '+Math.ceil(o.waste)+' L':'RETURN  /  OFF',aqua)
+     face(x,1.957,37.31,'s',.385,.048,o=>treating(o)?'RETURN  /  '+Math.ceil(o.waste)+' L':'RETURN  /  OFF',aqua)
    }
    face(-7.003,1.28,38.097,'x',.403,.144,o=>!o.power?'OFF':o.fixtures.ovenG?heat(o,'ovenG')+'  '+seconds(o,'ovenG')+' s':'READY',gold)
-   face(-7.411,1.396,39.259,'x',.251,.081,o=>ready(o)?o.water.toFixed(1)+' L':'OFF',aqua)
+   face(-7.411,1.396,39.259,'x',.251,.081,o=>ready(o,'tapG')?o.water.toFixed(1)+' L':'OFF',aqua)
    face(-6.86,.553,39.217,'x',.161,.014,o=>o.fixtures.washer?aqua:dim)
    for(const [i,key] of ['HEAT','HOLD','STOP'].entries()){
      face(-7.001,1.096,38.239-i*.141,'x',.081,.011,o=>o.power&&heat(o,'ovenG')===key?gold:dim)
    }
  }else{
    face(-7.573,1.284,43.175,'-s',.385,.095,o=>'VACUUM  /  '+vacuum(o,'toiletR'),aqua)
-   face(-7.125,1.653,36.102,'s',.502,.09,o=>!live(o)?'TEA   /   OFF':'TEA   /   '+o.teaMl+' ml'+(o.fixtures.tea?'   POUR':''),gold)
+   face(-7.125,1.653,36.102,'s',.502,.09,o=>!live(o,'tea')?'TEA   /   OFF':'TEA   /   '+o.teaMl+' ml'+(o.fixtures.tea?'   POUR':''),gold)
    for(const [x,id] of [[-6.312,'ovenA'],[-5.499,'ovenB']]){
      for(const [i,key] of ['STOP','HEAT','HOLD','RELEASE'].entries()){
        face(x+(i-1.5)*.142,1.18,36.129,'s',.084,.014,o=>o.power&&heat(o,id)===key?gold:dim)

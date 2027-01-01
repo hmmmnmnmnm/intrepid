@@ -33,3 +33,9 @@
 @media(max-width:560px){.iv .scs-flight{top:calc(2 * (var(--top) + var(--gap)));bottom:auto;width:max-content;max-width:100%}}
 @media(max-height:520px){.iv #r-scs{top:0;max-height:100%}}
 @media(max-width:385px){#r-scs .iv-scroll{padding-inline:9px}#r-scs dd{font-size:12px}.scs-line button{font-size:12px}}
+#r-scs .scs-drill{border-top:1px solid var(--line);padding-bottom:2px}
+#r-scs .scs-drill summary{padding:12px 0;cursor:pointer;color:var(--silver);font-size:14px;font-weight:600}
+#r-scs .scs-drill summary small{float:right;font:550 11px/1.5 var(--mono);text-transform:uppercase}
+#r-scs .scs-drill h3 small{font-size:10px}
+#r-scs .scs-drill[open] summary{color:#94e6d2}
+#r-scs .scs-drill .scs-line button{min-width:0}

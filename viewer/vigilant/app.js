@@ -1,3 +1,4 @@
+import {restoreConn,relief,flightAuthority} from './command-watch.js'
 import {bridgeFlight} from './bridge.js'
 import {bridgePointer} from './bridge-pointer.js'
 import {frameControls} from './bridge-focus.js'
@@ -14,12 +15,14 @@ import bank from '../sound/intrepid.mp3'
 import {deckTitles} from './terminology.js'
 import {route} from './views.js'
 import {systems,height,inside,liftRect,smooth,eyeHeight,inTube} from './systems.js'
+import {carryMeal} from './crew.js'
+import {decks,planClimb,advanceClimb,trackParty,inHoist,entryHold,passageOrder} from './safe-passage.js'
 import {departure,roomPosition} from './inspection.js'
 import {createSCS} from './scs.js'
 import {createEva} from './eva.js'
 import {fixtures} from './fixtures.js'
 import {stage} from './stage.js'
-import {applyPosture,readOrder,writeOrder,readiness,stow,sledStep,missing,rememberLoss,officerFor} from './orders.js'
+import {applyPosture,cycleCovers,readOrder,writeOrder,readiness,stow,sledStep,missing,rememberLoss,officerFor} from './orders.js'
 import spec from './ship.json' with {type:'json'}
 
 const canvas=document.querySelector('#scene'),abort=new AbortController()
@@ -77,6 +80,7 @@ function sync(){
  s.atBattle=x>=-15.54&&x<=-12.79&&z>=49.95&&z<=52.26
  s.atWatch=live()&&s.zone==='deck'&&!s.ghost&&((z>=43.65&&z<=49.70&&Math.abs(x)<=3.9)||s.atBattle)
  s.crouched=live()&&!s.ghost&&inTube(spec.levels[s.zone],x,z)
+ trackParty(s)
  s.gateFocus=sys.focus();s.missionFocus=!!s.gateFocus
 }
 function refreshUI(keepPanel=false){
@@ -98,7 +102,7 @@ function fitLens(){
  // inside the same tube or chair and widen the lens only on narrow screens.
  const plot=s.id==='plot'&&!s.chase
  const seated=s.seat&&!s.chase
- let base=narrow()?.fov??s.view.fov
+ let base=(camera.aspect<1?s.start?.portrait:null)??s.start?.fov??narrow()?.fov??s.view.fov
  if(s.seat)base=s.chase?76:(narrow()?.fov??s.seat.fov)
  if(plot)base=s.view.fov
  const closeUp=seated||(s.view.access&&!s.start)
@@ -160,15 +164,24 @@ function choose(id,options={}){
  if(s.eva.locked)return ui.notify('Complete the EVA cycle before changing views')
  const link=options.outside&&outside(options.outside)
  const external=link?.id===id?link:null
- const v=external||route(id),start=departure(options.from,v)||roomPosition(options.room,v)
+ const v=external||route(id),start=departure(options.from,v,s)||roomPosition(options.room,v)
+ if(options.from&&!start&&departure(options.from,v))return ui.notify('No usable ladder · see Access / Safety')
+ const shot=start||v
+ if(v.mode==='walk'&&shot.eye){
+   const [x,,z]=shot.eye,zone=shot.zone||'deck'
+   if(inHoist(s,zone,x,z))return ui.notify('Starboard hoist occupied · use the port ladder')
+   if(zone==='service'&&entryHold(s,x,z))return ui.notify(entryHold(s,x,z))
+ }
  const env=options.shared?linkLocation(v,options.env):viewLocation(v,options.env||s.environment)
  const blocked=scs.permitted(env)
  if(blocked)return ui.notify(blocked)
+ if(s.climbing){s.climbing.detached=true;s.climbing.paused=true}
+ if(s.passage.party)s.passage.party.detached=true
  s.outside=external?options.outside:''
  if(v.id==='escort'&&s.order.station==='solo')s.order.station='starboard'
  keys.clear();pointer=null;flight.release();s.os.bridge.pulse=null;document.exitPointerLock?.()
  Object.assign(s,{start,view:v,id:v.id,mode:v.mode,seat:null,chase:false,ghost:false,zone:start?.zone||v.zone||'deck',
-   climbing:null,descent:0,down:false,inTube:false,tank:validTank.has(options.tank)?options.tank:'',section:v.section??1.05,
+   descent:0,down:false,inTube:false,tank:validTank.has(options.tank)?options.tank:'',section:v.section??1.05,
    focus:v.focus||({dock:'dock',dockshaft:'dock',jovian:'scoops',scoops:'scoops',gear:'gear',collar:'station'}[v.id])||v.open?.[0]||''})
  if(v.seat||['command','watch','backuphelm'].includes(v.id))s.seat=chairs.find(a=>a.id===(v.seat||options.seat))||null
  s.controls=options.controls||''
@@ -179,7 +192,7 @@ function choose(id,options={}){
  s.landing=false
  // Explicit presets restore their documented service pose, normal camera changes preserve the doors.
  configure(env,!!options.reset||!!start||!!v.open||v.id==='ride',open,{
-   keepMission:!options.reset,restoring:!!options.open
+   keepMission:!options.reset,restoring:!!options.open,camera:!options.open
  })
  if(touchdown){s.landing=true;g.gear.progress=0;sys.tick(0)}
  if(s.zone==='car')camera.position.y=spec.deck+1.62-height(g.lift.progress)
@@ -197,7 +210,7 @@ function restore(hash=location.hash){
  if(reason){history.replaceState({},'',handledHash);return ui.notify(reason)}
  flight.reset()
  handledHash=location.hash
- s.order=readOrder(p)
+ s.order=restoreConn(s,readOrder(p))
  if(s.order.lost)rememberLoss(true)
  s.order.lost=missing()||s.order.lost
  choose(id||'orbit',{outside:p.get('outside'),shared:true,reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env'),tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),controls:p.get('controls'),chase:p.get('chase')==='1'})
@@ -229,7 +242,7 @@ function operate(action){
  const reason=evaActions.has(id)?eva.command(id,value):scs.command(action)
  if(reason)return ui.notify(reason)
  if(!s.os.drive.run)flight.release()
- if(id==='jump')ui.close()
+ if(id==='jump'||id==='relief')ui.close()
  if(id==='shore'||id==='reload')ui.notify(id==='shore'?'Propellant and water replenished':'Cartridge replaced · '+value)
  sync();sys.tick(0);scs.tick(0);ui.update();updateHash()
  ui.feedback(action)
@@ -273,30 +286,42 @@ function act(type,value){
        choose('hammerfall',{keepPanel:true})
      }
      return gate(value)
-   case 'posture':
-     if(!applyPosture(s,sys,value))return
-     return choose(s.order.station==='solo'?'orbit':'escort',{keepPanel:true})
+   case 'posture':{
+     const result=applyPosture(s,sys,value)
+     if(!result)return ui.notify('Mission equipment is stowed for this location')
+     choose(s.order.station==='solo'?'orbit':'escort',{keepPanel:true})
+     if(result.refused.length)ui.notify('Partial posture · '+result.refused.join(' · '))
+     return
+   }
    case 'station':
      if(s.missionStowed)return
      s.order.station=value
      return choose(value==='solo'?'orbit':'escort',{keepPanel:true})
    case 'crew':
+     if(+value<10&&(s.watch.repair||s.watch.casualty))return ui.notify('End the medical drill before reducing the watch')
+     if(+value<8&&(s.watch.park||s.watch.adeyemi))return ui.notify('Stand down both Relief seats first')
+     const officer=officerFor(+value,s.order.officer)
+     if(officer!==s.order.officer)scs.command('conn:'+officer)
      s.order.crew=Number(value)
-     s.order.officer=officerFor(s.order.crew,s.order.officer)
      break
-   case 'officer':s.order.officer=officerFor(s.order.crew,value);break
+   case 'officer':return operate('conn:'+value)
    case 'dash':s.order.dash=value;break
-   case 'bankIsolation':s.order.isolate=!s.order.isolate;break
-   case 'hold':case 'survivor':case 'outage':case 'legacy':s.order[type]=!s.order[type];break
-   case 'exercise':
-     if(value==='clear')s.order.used=0
-     else s.order.used=Math.min(96,s.order.used+4)
+   case 'bankIsolation':{
+     const port=g.aft.members.find(m=>m.side==='P')
+     if(!s.order.isolate&&(port.open||port.progress))return ui.notify('Close aft port before drill isolation')
+     s.order.isolate=!s.order.isolate
      break
+   }
+   case 'hold':
+     if(relief(s))return ui.notify('Relief holds local defence only')
+     s.order.hold=!s.order.hold;break
+   case 'survivor':case 'outage':case 'legacy':s.order[type]=!s.order[type];break
+   case 'exercise':return operate('exercise:'+value)
    case 'load':case 'mixed':case 'heat':s.order[type]=value;break
    case 'sled':sledStep(s.order,g.sled,value,s.landed||s.environment==='dock'&&g.station.progress===1);break
    case 'stow':stow(sys);break
    case 'resetOrder':
-     s.order={...readOrder(),lost:s.order.lost||missing()}
+     s.order=restoreConn(s,{...readOrder(),lost:s.order.lost||missing()})
      sys.resetMission()
      if(s.view.formation)return choose('orbit',{keepPanel:true})
      break
@@ -327,14 +352,33 @@ function act(type,value){
      if(s.seat)return choose(s.seat.id.startsWith('battle')?'backuphelm':s.id==='watch'?'watch':'command')
      return act('seat',s.atBattle?'battleHelm':s.id==='watch'?'operations':'captain')
    case 'chase':if(s.seat&&!moored(s.environment)){s.chase=!s.chase;frameView();refreshUI()}return
-   case 'steer':if(s.os.drive.run)flight.hold(...value);return
+   case 'steer':if(s.os.drive.run&&flightAuthority(s))flight.hold(...value);return
+   case 'passage':{
+     const reason=passageOrder(s,sys,value)
+     if(reason)return ui.notify(reason)
+     if(value==='retrieve'&&s.zone==='service'&&s.crouched)choose('serviceFore')
+     sys.tick(0);scs.tick(0);ui.update();updateHash()
+     return
+   }
+   case 'climbControl':
+     if(!s.climbing)return
+     if(value==='reverse'){s.climbing.dir*=-1;s.climbing.paused=false}
+     else s.climbing.paused=!s.climbing.paused
+     ui.update()
+     return
    case 'climb':
+     if(s.climbing){
+       if(s.climbing.detached)return ui.notify('Ladder occupied · resume in Access / Safety')
+       const dir=decks.indexOf(s.climbing.to)>decks.indexOf(s.climbing.from)?'up':'down'
+       return act('climbControl',value===dir?'hold':'reverse')
+     }
      if(s.rungs){
-       const [u,t]=s.rungs,dir=value==='up'?1:-1
-       const zone=['deck','service','upper'],to=zone[zone.indexOf(s.zone)+dir]
-       if(!to||s.climbing)return
-       const level=spec.levels[to]
-       s.climbing={t:0,to,slot:spec.ladders.indexOf(s.rungs),level:Math.min(zone.indexOf(s.zone),zone.indexOf(to)),start:camera.position.clone(),x:u,z:t,y:eyeHeight(level||spec,u,t)}
+       const to=decks[decks.indexOf(s.zone)+(value==='up'?1:-1)]
+       if(!to)return
+       const c=planClimb(s,sys,spec.ladders.indexOf(s.rungs),to)
+       if(c.reason)return ui.notify(c.reason)
+       s.climbing=c
+       ui.notify('Repeat to hold · opposite key to reverse')
        return
      }
      if(s.atLadder){
@@ -353,8 +397,8 @@ function act(type,value){
    case 'lift':return gate('lift')
    case 'doors':{
      if(s.missionStowed)return ui.notify('Stowed for this location')
-     const open=!(g.forward.open&&g.aft.open&&g.strike.open)
-     for(const id of ['forward','aft','strike'])sys.request(id,open)
+     const refused=cycleCovers(s,sys)
+     if(refused.length)ui.notify(refused.join(' · '))
      break
    }
    case 'isolate':
@@ -365,6 +409,8 @@ function act(type,value){
    case 'tank':s.tank=value;break
    case 'ghost':
      if(!live()||s.seat||s.inTube)return
+     if(s.climbing&&!s.climbing.detached)return ui.notify('Finish the climb first')
+     if(s.passage.party)s.passage.party.detached=true
      if(s.ghost)return choose(s.id)
      s.ghost=true;refreshUI();return
    case 'lock':return canvas.requestPointerLock?.()
@@ -393,23 +439,24 @@ function walk(dx,dz){
  }
 }
 const direction=new Vector3(),right=new Vector3()
+function advanceWorker(dt){
+ const c=s.climbing,arrived=advanceClimb(c,dt)
+ if(!c.detached)camera.position.fromArray(c.at)
+ if(!arrived)return
+ s.climbing=null
+ if(arrived===c.to)carryMeal(s,c.from,c.to)
+ if(c.detached){s.message='Ladder clear · '+deckTitles[arrived];return}
+ s.zone=arrived;s.start=null
+ camera.rotation.set(-.1,c.z>70?0:Math.PI,0)
+ s.view=route(({deck:c.z>70?'drivewatch':'junction',upper:c.z>70?'escapeTop':'companion',service:c.z>70?'aftLadder':'serviceFore'})[arrived])
+ s.id=s.view.id
+ s.message=deckTitles[arrived]+(arrived==='service'?' · low overhead':'')
+ refreshUI()
+}
 function move(dt,paused){
  if(eva.update(dt,keys,stick))return
- if(s.climbing){
-   const c=s.climbing
-   c.t=Math.min(1,c.t+dt/1.25)
-   // Line up with the well before moving vertically.
-   const a=smooth(c.t/.28),b=smooth((c.t-.28)/.72)
-   camera.position.set(MathUtils.lerp(c.start.x,c.x,a),MathUtils.lerp(c.start.y,c.y,b),MathUtils.lerp(c.start.z,c.z,a))
-   if(c.t===1){
-     s.zone=c.to;s.climbing=null;s.start=null
-     // Turn away from the rungs to face the newly reached passage.
-     camera.rotation.set(-.1,c.z>70?0:Math.PI,0)
-     s.view=route(({deck:c.z>70?'drivewatch':'junction',upper:c.z>70?'escapeTop':'companion',service:c.z>70?'aftLadder':'serviceFore'})[c.to])
-     s.id=s.view.id
-     s.message=deckTitles[c.to]+(c.to==='service'?' · low overhead':'')
-     refreshUI()
-   }
+ if(s.climbing&&!s.climbing.detached){
+   advanceWorker(dt)
    return
  }
  if(s.inTube){
@@ -540,6 +587,7 @@ function loop(time){
    if(margin)camera.setViewOffset(w,h,margin/2,0,w,h)
    else camera.clearViewOffset()
  }
+ if(s.climbing?.detached)advanceWorker(dt)
  if(s.mode==='walk')move(dt,paused)
  sync();sys.tick(dt);scs.tick(dt);sound.update()
  if(time-refresh>95){ui.update();updateHash();refresh=time}

@@ -1,6 +1,8 @@
+import {transfer,flightAuthority,flightLock,relief} from './command-watch.js'
 // Commands from the fitted hardware use the same governor, isolations,
 // mission orders and mechanical requests as the rest of the ship.
 import {bridgeControls} from './bridge-layout.js'
+import {exerciseRefusal} from './ordnance.js'
 import {bridgeState,stations} from './orders.js'
 
 export const byControl=new Map(bridgeControls.map(c=>[c.id,c]))
@@ -48,7 +50,7 @@ function available(o,bank){
 }
 function targets(s){
  const b=s.os.bridge,bank=filter(b),scan=contact(s)
- if(!available(s.os,bank))return 'NO SIGNAL'
+ if(scan==='NO SIGNAL'||bank!=='All'&&!available(s.os,bank))return 'NO SIGNAL'
  const km=pick(b,'sensor.left.SCALE',range)*b.gain
  return scan==='CLEAR'||Number(scan.split(' ')[2])<=km?scan:'OUT OF RANGE'
 }
@@ -61,10 +63,13 @@ function directed(s){
  if(arc!=='All'&&arc!==bearing)return 'OUTSIDE ARC'
  return Number(track.split(' ')[2])<=pick(b,'operations.left.RANGE',range)?track:'OUT OF RANGE'
 }
-function note(b,line){
+export function report(o,info){
+ const b=o.bridge,line=formatTime(o.time)+' '+info
  b.cursor={}
  b.log.unshift(line)
  if(b.log.length>12)b.log.pop()
+ b.record[b.voice]=line
+ if(b.voice==='ALL')for(const k of Object.keys(channels))b.record[k]=line
 }
 function resetPulse(b){b.pulse=null}
 export function bridgeStateInit(){
@@ -115,7 +120,7 @@ export function bridgeField(s,seat,page=s.os?.bridge?.pages[seat]){
   case 'MAP':{
    const p=tactical(b)
    return p==='Power'?o.power+' / '+o.capacity+' GW':p==='Cells'?bridgeState(order,pose,o).ready+' ready':
-    p==='Bow'?bridgeState(order,pose,o).shield:p==='Battery'?'Training · '+passage(s,'battery'):
+    p==='Bow'?bridgeState(order,pose,o).shield:p==='Battery'?bridgeState(order,pose,o).trained+' / 16 trained':
     p==='Common'?'Common plot · '+stations[order.station].name:p+' picket · '+passage(s,'picket'+p[0])
   }
   case 'LOG':return report()
@@ -123,7 +128,7 @@ export function bridgeField(s,seat,page=s.os?.bridge?.pages[seat]){
   case 'PLANT':return o.units+' online · '+o.rods.toFixed(3)+' kg diamond'
   case 'HEAT':return 'Heat '+o.heat.toFixed(1)+'% · '+Math.round(o.surplus)+' MW spare'
   case 'BUS':return 'Margin '+(o.capacity-o.power)+' GW · '+supply(b)+' '+setting(supply(b))
-  case 'FLOW':return bed(b)+' · '+['P','S'].map(k=>k+' '+(o.feeds[bed(b)+k]?'open':'closed')).join(' · ')+' · '+d.flow.toFixed(2)+' kg/s'
+  case 'FLOW':return 'Bed '+bed(b)+' · '+['P','S'].map(k=>k+' '+o.stock[bed(b)+k].toFixed(2)+' t '+(o.feeds[bed(b)+k]?'open':'closed')).join(' · ')+' · '+d.flow.toFixed(2)+' kg/s'
   case 'LOAD':return 'Drive '+d.power+' · Defence '+o.defence+' · Aux '+(o.power-d.power-o.defence)+' GW'
   case 'TEMP':return 'Loop '+b.loop+' '+setting('H'+b.loop)+' · '+o.area+' m²'
   case 'ALERT':return o.alert||'Mother · limits clear'
@@ -134,9 +139,15 @@ export function bridgeField(s,seat,page=s.os?.bridge?.pages[seat]){
   case 'SCOPE':return 'Scope · '+pick(b,'sensor.left.SCALE',range)+' km · '+targets(s)
   case 'TRACK':return 'Drill · '+(linked()?directed(s):'LOCAL ONLY')
   case 'ARC':return sector(b)+' · '+pick(b,'operations.left.RANGE',range)+' km · '+(linked()?'linked':'local')
-  case 'GUARD':return 'Battery '+passage(s,'battery')+' · '+o.defence+' GW'
-  case 'CELLS':return b.bank+' covers '+passage(s,b.bank)+' · '+bridgeState(order,pose,o).ready+' ready'
-  case 'TEST':return 'Exercise · '+order.used+' used · '+bridgeState(order,pose,o).ready+' ready'
+  case 'GUARD':return bridgeState(order,pose,o).trained+' / 16 trained · '+o.defence+' GW'
+  case 'CELLS':{
+    const cells=bridgeState(order,pose,o).cells.filter(c=>c.bank===b.bank)
+    return b.bank+' · '+cells.map(c=>c.side+' '+(c.inhibited?'isolated':c.loaded+' / '+c.stroke+'%')).join(' · ')
+  }
+  case 'TEST':{
+    const status=bridgeState(order,pose,o)
+    return 'Drill · '+order.used+' used · '+(exerciseRefusal(s,status)||status.exposed+' exposed')
+  }
   case 'RANGE':return 'Range · '+pick(b,'captain.left.RANGE',scales)+' m/div'
  }
  return ''
@@ -150,16 +161,11 @@ export function bridgeCommand(s,change,sys,flight,id,dir=1){
  const delta=dir<0?-1:1
  let page=label,error=''
  function setDial(k,n){b.dials[k]=Math.max(-3,Math.min(3,n))}
- function operate(k){error=change(k)}
+ function operate(k){error=change(k,seat)}
  function gate(k,to){
    if(!sys?.request(k,to))error=s.gateIndex[k]?.blocked||'Actuator unavailable'
  }
- function send(info){
-   const line=formatTime(o.time)+' '+info
-   note(b,line)
-   b.record[b.voice]=line
-   if(b.voice==='ALL')for(const k of Object.keys(channels))b.record[k]=line
- }
+ const send=info=>report(o,info)
  function stop(){resetPulse(b);flight?.release()}
  function pulse(axis,n){
    if(!o.drive.run||s.landed||s.environment==='dock'){error='Helm offline';return}
@@ -196,6 +202,7 @@ export function bridgeCommand(s,change,sys,flight,id,dir=1){
      operate('thrust:'+throttle[index])
    }
  }else if(seat==='pilot'){
+   if(relief(s)&&['STICK','BANK','YAW','HOLD','RCS'].includes(label))return flightLock(s,seat)
    switch(label){
     case 'THUMB':b.axis=step(['pitch','yaw','bank'],b.axis,delta);page='AXES';break
     case 'TRIM':if(area==='starboard')setDial('pilot.left.TRIM',0);break
@@ -218,7 +225,13 @@ export function bridgeCommand(s,change,sys,flight,id,dir=1){
     case 'ESCORT':
       if(s.missionStowed)return 'Formation unavailable here'
       order.station=step(Object.keys(stations),order.station,delta);break
-    case 'CONN':order.officer=step(order.crew===8?['Tan','Relief']:['Tan','Okoro','Relief'],order.officer,delta);break
+    case 'CONN':{
+      const officers=['Tan']
+      if(order.crew!==8&&!s.watch.repair&&!s.watch.casualty)officers.push('Okoro')
+      if(order.crew>=8)officers.push('Relief')
+      error=transfer(s,step(officers,order.officer,delta),flight)
+      break
+    }
     case 'ORDERS':send(order.posture+' · '+order.station);break
     case 'WING':{
       const extend=!s.gateIndex.picketP.open&&!s.gateIndex.picketS.open
@@ -267,7 +280,7 @@ export function bridgeCommand(s,change,sys,flight,id,dir=1){
     case 'PORT':case 'STBD':gate('picket'+label[0]);page='WING';break
     case 'LINK':b.defence=!b.defence;break
     case 'CELLS':b.bank=step(['forward','aft','strike'],b.bank,delta);break
-    case 'TEST':if(order.used>=96)return 'Reset the exercise in Mission';order.used=Math.min(96,order.used+4);break
+    case 'TEST':operate('exercise:use');break
     case 'ACK':b.ack=b.defence&&b.relay&&b.link?directed(s):'LOCAL · '+contact(s);send('Defence '+b.ack);break
    }
  }
@@ -281,16 +294,17 @@ export function bridgeCommand(s,change,sys,flight,id,dir=1){
 const noKeys=new Set()
 export function bridgeFlight(s,flight,dt,keys,stick,paused){
  const b=s.os.bridge
- if(paused||!s.os.drive.run||s.environment==='dock'||s.landed||!s.seat||!b.rcs||b.hold){
+ if(paused||!s.os.drive.run||s.environment==='dock'||s.landed||!s.seat||!flightAuthority(s)||!b.rcs||b.hold){
    resetPulse(b);flight.release();return
  }
- if(s.seat.id!=='pilot')resetPulse(b)
+ if(!['pilot','battleHelm'].includes(s.seat.id))resetPulse(b)
+ const factor=relief(s)?1:gain(b)
  if(b.pulse){
-   const t=Math.min(dt*gain(b),b.pulse.seconds)
+   const t=Math.min(dt*factor,b.pulse.seconds)
    flight.hold(b.pulse.code,true)
    flight.update(t,noKeys,0,0)
    flight.hold(b.pulse.code,false)
    b.pulse.seconds-=t
    if(b.pulse.seconds<1e-6)resetPulse(b)
- }else flight.update(dt*gain(b),keys,...stick)
+ }else flight.update(dt*factor,keys,...stick)
 }

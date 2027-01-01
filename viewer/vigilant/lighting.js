@@ -8,6 +8,10 @@ const defaultRGB=warm=>warm?[1,.66,.38]:[.68,.86,1]
 // Normalize the long throw from the upper deck's single central fixture
 // and the smaller task wells at the back of the crew quarters.
 const ceilingGain={
+  // The B7 turn, seals and crossing have only one ceiling strip each.
+  // Give the blue jambs and return pipes definition without adding lights.
+  '01-C02':.34,'01-C03':.37,'01-C04':.29,'01-C05':.35,'01-P13':.38,
+  '01-P06':.30,'01-S06':.30,'01-P09':.31,'01-S09':.31,
   '01-P02':.25,'01-S02':.25, '01-P03':.30,'01-S03':.30,
   '01-P05':.58,'01-S05':.56, '01-P07':.37,'01-S07':.31,
   '01-C09':.36,

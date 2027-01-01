@@ -40,6 +40,7 @@ export function searchAliases(catalog){
    berth:'sleep cabin',board:'game mess',quiet:'headset music'
  }
  for(const [id,hint] of Object.entries(hints))terms.get(id)?.push(hint)
+ for(const [id,name] of Object.entries(tubeNames))terms.get(indexed(id))?.push(id,name)
  for(const [alias,id] of Object.entries(aliases))terms.get(indexed(id))?.push(alias)
  for(const room of directory){
    if(room.rect)terms.get(room.view)?.push(room.id,room.title,room.purpose,...room.equipment||[])

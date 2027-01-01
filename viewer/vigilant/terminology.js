@@ -6,7 +6,7 @@ export const deckTitles={deck:'D1 · Crew deck',service:'D2 · Service deck',upp
 const names={
  command:'Bridge',watch:'Bridge · Tactical overview',backuphelm:'Relief bridge',bridgePass:'Bridge passage',
  flightHall:'Port cabin passage',watchHall:'Starboard cabin passage',
- b1Port:'B1P isolation station',b1Starboard:'B1S isolation station',
+ b1Port:'Bed B1P isolation station',b1Starboard:'Bed B1S isolation station',
  berth:'Port cabin',berths:'Starboard cabin',wash:'Port cabin ensuite',washS:'Starboard cabin ensuite',
  galley:'Galley',mess:'Mess',medical:'Medical bay',trauma:'Casualty station',
  suits:'Port EVA room',workshop:'Workshop',relayS:'Signals office',dcport:'Damage control',
@@ -35,11 +35,10 @@ export const gateTitle=id=>doors[id]||spec.gates[id].title
 const purposes={
  command:'Fly the ship, plot jumps and coordinate defence from six stations on one armoured Bridge. The captain authorises long-range release from the raised chair on the centreline.',
  backuphelm:'Two crew can take over steering, thrust, navigation, communications and local defence if the Bridge is cut off. The Relief bridge has no long-range release.',
- junction:'Cross between the cabin passages at the forward ladders. Keep the route to the medical bay clear for stretchers.',
+ junction:'Cross between the cabin passages at the forward ladders. Keep the route to the medical bay clear for the rescue chair.',
  sightGlass:'Check the B7 sight glasses and service risers at station 41. Follow the turn to port for the Bridge passage.',
- b1Port:'Check and isolate the sealed B1P tank from the forward end of the port cabin passage.',
- b1Starboard:'Check and isolate the sealed B1S tank from the forward end of the starboard cabin passage.',
- medical:'Receive patients from the casualty station. Park the autodoctor’s scanner against the outboard rail before transfer.',
+ b1Port:'Check and isolate the sealed tank at Bed B1P from the forward end of the port cabin passage.',
+ b1Starboard:'Check and isolate the sealed tank at Bed B1S from the forward end of the starboard cabin passage.',
  flightHall:'Reach the port cabin and galley from the forward ladders. Continue forward for the tank isolation station.',
  watchHall:'Reach the starboard cabin and medical bay from the forward ladders. Continue forward for the tank isolation station.'
 }
@@ -58,14 +57,14 @@ const descriptions={
  b1Starboard:'Use the starboard isolation panel to check the water and carbon feeds. The B1S tank stays sealed behind the outboard wall.',
  berth:'Three bunks share a cabin ensuite and individual lockers. The privacy shutters let through emergency alarms and calls by name.',
  berths:'Bunks four to six share the starboard cabin beside the medical bay. The cabin ensuite opens beside the ladder.',
- medical:'Bring a casualty through the starboard cabin door. The autodoctor’s scanner travels along the outboard rail, leaving the aisle clear.',
+ medical:'Stop the scan and draw the screen in Systems → Crew. The marked strip leaves both ends of the couch accessible from the inboard side.',
  drive:'The jump drive preserves velocity at transition. The coil sits between the field service racks. Recover both pickets and verify the tidal corridor before jumping.',
  plant:'Four 450 GW power plants flank the flooded beds. A sealed cross-aisle connects both pairs of converters.',
- routes:'Eight doors on the service deck lead to the Jeffries tubes. Follow the rail, array, torch or field run on either side. Press J to trace a route to a fitting.',
+ routes:'Step through the torch door, follow the raised rail run, then inspect a tracker in the array tube. Access → Inspection lists all eight doors. Press J to trace a route to a fitting.',
  foreHarness:'Follow the inboard run past the fixed breech to the shoulder. The raised grating clears the sealed forward tanks.',
  watchService:'Independent looms feed the six Bridge stations. Follow the gold trace along the starboard feeder to the forward display.',
  tankage:'Fourteen flooded beds carry 1,200 t. The two B6 beds carry 50 t each. The other twelve share 1,100 t in proportion to capacity.',
- spine:'The forward spine passes the B7 sight glasses and turns to port around the Bridge. Continue through the passage seal to the port converter aisle.'
+ spine:'Look forward between the paired B7 sight glasses to the crew seal. Here the passage turns to port around the Bridge, through a second seal to the converter aisle.'
 }
 export function labelView(view){
  const title=names[view.id]||tubeNames[view.id]||view.title
@@ -99,9 +98,9 @@ export const synonyms={
  drive:'jump coil jump field',plant:'four converters power plant',engineering:'converter watches power plant',
  topside:'refuge junction upper passage',airPlant:'air return air plant',reclaim:'waste recovery',galleryP:'port taps converter feeds',galleryS:'starboard taps starboard isolation',
  resupplyP:'patch lockers',resupplyS:'starboard locker gallery',droneline:'drone assembly robot',serviceRun:'bed inspection run service passage',
- water:'crew water potable drinking freshwater',scoops:'ventral intakes intake fuel scoops collectors methane gas shutters',
+ water:'crew water potable drinking freshwater',scoops:'ventral intakes intake fuel scoops methane collectors gas shutters',
  debris:'aft stabilisers',fitfinS:'starboard stabiliser',
- stern:'twin torch housings engine exhaust vector nozzle',ride:'ride the boarding lift',jtwingP:'torch access tube'
+ stern:'twin torch housings engine exhaust vector nozzle',ride:'ride the boarding lift apron lift',jtwingP:'torch access tube'
 }
 
 // Expand standalone abbreviations before matching substrings (e.g. "scoops").

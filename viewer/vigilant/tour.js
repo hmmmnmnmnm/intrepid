@@ -1,6 +1,9 @@
 import {tubeNames} from './terminology.js'
 import {byId,aliases} from './views.js'
 
+// Threshold, rail run, then a local tracker connection on the array run.
+// Inspection still offers all eight doors, including the five side trips.
+export const tubeTour=['jtwingS','jtbowS','jtwaistS']
 // One sequence for the picker, arrow keys, touch gestures and gallery.
 const groups={
  'Flight':'orbit ringplane stern fittorchS fitfinS flank moonpass bow hammerfall sledCheck withdrawal foreEyes underside scoops jovian escort alongside',
@@ -20,18 +23,20 @@ const groups={
  'Life support':'serviceFore airPlant reclaim aftLadder',
  'Service deck':'serviceRun galleryP galleryS',
  'Upper deck':'topside',
- 'Engineering':'engineering control diagnostics',
+ 'Engineering':'plant engineering control diagnostics',
  'Sections':'section bridgeSlice watchPlan citadel deckplan upperdeck serviceDeck quartersSlice rackSlice liftSlice exploded',
- 'Tankage':'plant tankage fuelCrown liner life',
+ 'Tankage':'tankage fuelCrown liner life',
  'Machinery':'breech receiver magazine sleeves pulse converter nozzle drive thermal winding',
- // Append the tube entrances and remaining rooms so prior numbers stay valid.
- 'Jeffries tubes':['routes',...Object.keys(tubeNames)].join(' '),
- 'Compartment details':'flightHall washS sightGlass aftPlant bypassS transferLock resupplyS escapeTop b1Port b1Starboard bridgePass'
+ // The original sequence still ends at 145, before the extended walk.
+ 'Jeffries tubes':['routes',...tubeTour].join(' '),
+ 'Compartment details':'flightHall b1Port washS sightGlass aftPlant bypassS transferLock resupplyS escapeTop b1Starboard bridgePass'
 }
 
 // Direct links, Access and the engineering overlays can open narrower studies.
 // Anchor their previous/next controls in the corresponding public subject.
 const studies={
+ 'routes':Object.keys(tubeNames).filter(id=>!tubeTour.includes(id)).join(' '),
+ 'engineering':'engineeringPanel',
  'watch':'watchService',
  'backuphelm':'seatBattleHelm seatBattleDefence',
  'section':'longitudinal transverse stack frames',

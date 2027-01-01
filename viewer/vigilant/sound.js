@@ -10,8 +10,8 @@ const soundKey='vigilant.sound.v1'
 function effects(ctx){
   const hz=16000,n=2*hz
   const samples=length=>ctx.createBuffer(1,length,hz)
-  const clips={water:samples(n),servo:samples(n),motor:samples(n),pump:samples(n),suit:samples(n),key:samples(1280)}
-  const [water,servo,motor,pump,suit,key]=Object.values(clips).map(b=>b.getChannelData(0))
+  const clips={water:samples(n),servo:samples(n),motor:samples(n),pump:samples(n),suit:samples(n),key:samples(1280),warning:samples(8800)}
+  const [water,servo,motor,pump,suit,key,warning]=Object.values(clips).map(b=>b.getChannelData(0))
   let low=0,mid=0,high=0
   for(let i=0;i<n;i++){
     const noise=Math.random()*2-1,t=i/hz,a=t*Math.PI*2
@@ -22,6 +22,11 @@ function effects(ctx){
     motor[i]=.095*Math.sin(120*a)+.052*hum+.21*air
     pump[i]=.053*Math.sin(88*a)+.48*low
     suit[i]=.45*mid*(.91+.09*Math.sin(a*.5))
+    if(i<warning.length){
+      // Two short general-circuit pulses. No loop and no stale replay on unmute.
+      const pulse=t%.28
+      if(pulse<.19)warning[i]=.44*Math.sin(810*a)*Math.min(1,pulse*90,(.19-pulse)*40)
+    }
     if(i<key.length)key[i]=(.44*noise+.2*Math.sin(a*932))*Math.exp(-t*88)*Math.min(1,t*700)
   }
   return clips
@@ -35,7 +40,7 @@ export function vigilantSound(state,bytes,doc,on){
   state.sound=!!Audio&&saved?.enabled!==false
   state.volume=Number.isFinite(saved?.volume)?Math.max(0,Math.min(1,saved.volume)):.54
 
-  let ctx,master,key,retired=false,next=0,timer
+  let ctx,master,key,warning,alarm=state.watch?.alarm,retired=false,next=0,timer
   let serial=state.os?.bridge?.serial||0
   const tracks=new Map()
   const audible=()=>state.sound&&!doc.hidden&&!state.loading&&!state.error
@@ -56,7 +61,12 @@ export function vigilantSound(state,bytes,doc,on){
     if(retired)return
     const b=state.os?.bridge
     if(b&&!audible())serial=b.serial
+    if(!audible())alarm=state.watch?.alarm
     if(!master)return
+    if(warning&&state.watch&&alarm!==state.watch.alarm){
+      alarm=state.watch.alarm
+      play(warning,false,.62)
+    }
     if(b&&key&&serial!==b.serial){
       serial=b.serial
       const radio=b.last.startsWith('captain.voice.')||b.last==='captain.right.COMMS'
@@ -86,8 +96,8 @@ export function vigilantSound(state,bytes,doc,on){
     if(retired)return
     for(const [id,cue] of Object.entries(cues))tracks.set(id,play(seamless(ctx,bank,cue),true,0))
     const clips=effects(ctx)
-    key=clips.key
-    for(const [id,clip] of Object.entries(clips))if(clip!==key)tracks.set(id,play(clip,true,0))
+    key=clips.key;warning=clips.warning
+    for(const [id,clip] of Object.entries(clips))if(clip!==key&&clip!==warning)tracks.set(id,play(clip,true,0))
     update(true)
   }
   function dispose(){

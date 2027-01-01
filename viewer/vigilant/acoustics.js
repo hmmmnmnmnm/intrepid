@@ -1,3 +1,4 @@
+import {treating} from './water.js'
 import spec from './ship.json' with {type:'json'}
 import {inAtmosphere} from '../environments.js'
 
@@ -72,12 +73,15 @@ function equipment(s,levels,x,z){
     if(id==='LIBRARY')levels.rack=(levels.rack||0)+.14*a
     else motor+=a*(id==='SPINDLE'?.67:.41)
   }
+  const lift=o.crew?.cargo
+  if(lift?.phase&&!lift.held&&lift.phase!=='Unloading')motor+=.55*near(x-1.8,z-37.96)
   levels.water=limit(water)
   levels.motor=limit(motor)
   levels.bay=(levels.bay||0)+suction
   const local=s.zone==='service'?near(x-4.2,z-61.9):0
-  levels.pump=.08*Number(o.supply)+(.09+.29*local)*Number(o.recovery)+
-    (o.recovery&&o.waste>0?.06+.23*local:0)+(o.drive.run?.08*o.beds/14:0)+.22*Number(o.processor)
+  const reclaim=treating(o)
+  levels.pump=.08*Number(o.supply&&(o.branches.P||o.branches.S))+(.09+.29*local)*Number(reclaim)+
+    (reclaim&&o.waste>0?.06+.23*local:0)+(o.drive.run?.08*o.beds/14:0)+.22*Number(o.processor)
 }
 
 // Do not sound a pending, interlocked or stationary actuator. The listener
@@ -94,7 +98,13 @@ function motion(s,outside,x,z){
     }else if(gate.kind==='lift'||gate.kind==='dock'||gate.kind==='station'){
       sum+=outside?.28:.64*near(x,z-(gate.kind==='lift'?64:68.6))
     }else if(gate.kind==='fitting'){
-      if(!outside&&s.zone==='deck')sum+=.36*near(x-(+gate.id.at(-1)<4?-6:6),z-37)
+      if(outside||s.zone!==(gate.zone||'deck')||gate.id==='cargoHoist')continue
+      if(gate.id==='printGuard')sum+=.36*near(x-5.6,z-36.5)
+      else if(gate.id==='latheGuard')sum+=.36*near(x-6.5,z-37.8)
+      else if(gate.id==='medicalScreen')sum+=.36*near(x-6.5,z-38)
+      else if(gate.id==='privacyWash')sum+=.36*near(x+7,z-42.5)
+      else if(s.zone==='upper')sum+=.36*near(x-(Number(gate.id.slice(7))<9?-6.85:6.85),z-41.6)
+      else sum+=.36*near(x-(+gate.id.at(-1)<4?-6:6),z-37)
     }else sum+=outside?.45:.19
   }
   return Math.min(.79,sum)

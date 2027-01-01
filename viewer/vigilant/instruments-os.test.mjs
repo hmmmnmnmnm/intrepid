@@ -45,6 +45,21 @@ test('both bridges and the plant report delivered power and thrust independently
   assert.equal(read('FEED 2').port,true)
 })
 
+test('aft starboard isolation and cooling margin agree on deck, at Engineering and at Relief',()=>{
+  const {state,set,read}=setup()
+  set('plant:AS')
+  const original=read('HS').surplus
+  for(const id of ['AS','systems','reliefFlight']){
+    assert.equal(read(id).capacity,1350)
+    assert.equal(read(id).power,state.os.power)
+  }
+  assert.deepEqual(read('AS').units,[true,true,true,false])
+  set('service:svccool2S')
+  assert.equal(state.os.area,1575)
+  assert.ok(read('HS').surplus<original)
+  for(const id of ['HS','systems','reliefFlight'])assert.equal(read(id).surplus,Math.round(state.os.surplus))
+})
+
 test('independent appliance timers, isolation, lock pressure and reduced crew reach the local screens',()=>{
   const {state,set,read,tick}=setup()
   set('ovenA')
@@ -65,7 +80,8 @@ test('independent appliance timers, isolation, lock pressure and reduced crew re
   assert.equal(read('DC DISPATCH').offline,1)
   set('service:svcB4S')
   assert.equal(read('battleDefence').beams,11)
-  assert.equal(read('operations').blocked,true)
+  assert.equal(read('operations').blocked,false)
+  assert.equal(read('operations').available,15)
   Object.assign(state.eva,{phase:'venting',pressure:39.6})
   assert.equal(read('BRIDGE DC').pressure,40)
   assert.equal(read('captain').phase,'VENTING')
@@ -85,9 +101,11 @@ test('Command and Defence count each isolated magazine once, regardless of cover
     assert.equal(read(key).ready,66)
   }
   state.order.used=96
+  state.order.spentByBank=[6,0,30,36,0,24]
   assert.equal(read('operations').ready,0)
   state.order.isolate=false
-  assert.equal(read('captain').isolated,66)
+  assert.equal(read('captain').isolated,36)
+  Object.assign(state,{mode:'walk',zone:'service',position:spec.access.find(a=>a.id==='svcaftP').eye})
   set('service:svcaftP')
   assert.equal(read('captain').ready,6)
 })

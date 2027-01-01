@@ -121,7 +121,10 @@ function testSystems(){
   assert(!request('forward',true))
   configure('berth',true,['liftIn','liftAft'])
   assert(g.gear.open && !g.scoops.open)
-  for(const id of ['fuelP','fuelS','reactP','reactS','reactP2','reactS2'])assert(request(id,true),id)
+  for(const id of ['fuelP','fuelS'])assert(request(id,true),id)
+  for(const id of ['reactP','reactS','reactP2','reactS2'])assert(!request(id,true),id)
+  assert.equal(configure('dock',true),false)
+  for(const id of ['fuelP','fuelS'])assert(request(id,false),id)
   assert(!request('sled',true))
   assert(request('lift',true))
   assert(!g.liftIn.open && !g.liftAft.open)
@@ -445,7 +448,7 @@ function guide(files,verify){
         assert.deepEqual([option.dataset.stop,option.dataset.view],bridgeLinks[option.value],option.value)
       if(option.dataset.stop)assert(entries.has(option.dataset.stop),option.dataset.stop)
     }
-    const labels={command:'Bridge',dogleg:'Bridge passage',stationP:'B1P isolation station',outP:'Relief bridge',outS:'Casualty station',
+    const labels={command:'Bridge',dogleg:'Bridge passage',stationP:'Bed B1P isolation station',outP:'Relief bridge',outS:'Casualty station',
       fitP:'Galley',fitS:'Medical bay',washP:'Port cabin ensuite',washS:'Starboard cabin ensuite',
       jump:'Jump drive',lift:'Boarding lift',...tubeNames}
     for(const option of list)if(labels[option.value])
@@ -471,7 +474,7 @@ function guide(files,verify){
     const fragment=url.hash.slice(1)
     if(href==='../../../index.html'||href==='../../../index.html#briefing')verify(href,'viewer/vigilant/guide/')
     else if(media.has(href)||href==='Vigilant-refit.pdf')asset(href)
-    else if(/^(gallery|watchbook|duty|service|weapons)\.html(?:#|$)/.test(href)){
+    else if(/^(gallery|watchbook|duty|service|weapons|design)\.html(?:#|$)/.test(href)){
       asset(href.split('#')[0])
       if(fragment&&href.startsWith('service.html'))assert(entries.has(fragment),href)
       if(fragment&&href.startsWith('weapons.html'))assert(weapons.some(w=>w.id===fragment),href)
@@ -491,7 +494,7 @@ function guide(files,verify){
       }
     }
   }
-  for(const name of ['duty','watchbook','service','gallery','weapons']){
+  for(const name of ['design','duty','watchbook','service','gallery','weapons']){
     const chapter=new Window({url:base+'guide/'+name+'.html',settings})
     const doc=chapter.document
     doc.write(text('guide/'+name+'.html'))
@@ -628,7 +631,8 @@ function checkViewControls(){
     search('svcB1P');assert(!rows.some(b=>!b.hidden))
     for(const query of ['Jeffries tubes','Jefferies']){
       search(query)
-      assert.deepEqual(rows.filter(b=>!b.hidden).map(b=>b.dataset.id),['routes',...Object.keys(tubeNames)])
+      assert.deepEqual(rows.filter(b=>!b.hidden).map(b=>b.dataset.id),['routes','jtwingS','jtbowS','jtwaistS'])
+      assert.deepEqual([...document.querySelectorAll('#r-inspection-views [data-view]')].map(b=>b.dataset.view).filter(id=>tubeNames[id]),Object.keys(tubeNames))
     }
     for(const [q,id] of [['Jeffries tubes','routes'],['Bridge','command'],['Ops','command'],['CIC','command'],['Relief bridge','backuphelm'],['Battle bridge','backuphelm'],['Reserve helm','backuphelm'],['Medical bay','medical'],['EVA','suits']]){
       search(q);key('Enter');assert.equal(active(),id,q)
@@ -693,12 +697,15 @@ export function checkVigilant(verify){
        'projection.js','ratings.js','sprint.js','watch.js','fonts/OFL.txt','fonts/barlow-Barlow-Bold.ttf',
        'fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf'].map(f=>'guide/'+f)])
   files.add('guide/gallery.html')
+  for(const asset of ['design.html','design.css','concept-02.png','model-05.png','endurance-10.png'])files.add('guide/'+asset)
+  files.add('guide/Vigilant-Design-Brief.pdf')
+  assert(readFileSync(local('guide/Vigilant-Design-Brief.pdf')).subarray(0,5).equals(Buffer.from('%PDF-')))
   files.add('guide/weapons.html')
   files.add('guide/service.html')
   files.add('guide/Vigilant-refit.pdf')
   assert(readFileSync(local('guide/Vigilant-refit.pdf')).subarray(0,5).equals(Buffer.from('%PDF-')))
   const album=text('guide/gallery.html')
-  assert.deepEqual(new Set(roomDetails.map(inspectShot)),new Set(['room01-C04','room01-C05']))
+  assert.deepEqual(new Set(roomDetails.map(inspectShot)),new Set(['room01-C04','room01-C05','room03-S09']))
   for(const a of roomDetails){
     const file='guide/stills/'+inspectShot(a)+'.jpg'
     const jpg=readFileSync(local(file))
