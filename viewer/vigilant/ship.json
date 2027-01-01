@@ -3034,7 +3034,7 @@
       ],
       "target": [
         -5.17,
-        -1.84,
+        -1.97,
         31.009999999999998
       ]
     },
@@ -3048,7 +3048,7 @@
       ],
       "target": [
         -9.11,
-        -1.84,
+        -1.97,
         31.009999999999998
       ]
     },
@@ -3062,7 +3062,7 @@
       ],
       "target": [
         -7.14,
-        -1.84,
+        -1.97,
         31.4
       ]
     },
@@ -3076,7 +3076,7 @@
       ],
       "target": [
         5.17,
-        -1.84,
+        -1.97,
         31.009999999999998
       ]
     },
@@ -3090,7 +3090,7 @@
       ],
       "target": [
         9.11,
-        -1.84,
+        -1.97,
         31.009999999999998
       ]
     },
@@ -3104,7 +3104,7 @@
       ],
       "target": [
         7.14,
-        -1.84,
+        -1.97,
         31.4
       ]
     }
@@ -49481,31 +49481,31 @@
       true
     ],
     [
-      -8.706,
-      -1.875,
+      -8.693,
+      -1.87,
       72.652,
-      7.0,
+      8.0,
       true
     ],
     [
-      -8.706,
-      -1.201,
+      -8.693,
+      -1.196,
       72.652,
-      7.0,
+      8.0,
       true
     ],
     [
-      -8.706,
-      -1.875,
+      -8.693,
+      -1.87,
       73.556,
-      7.0,
+      8.0,
       true
     ],
     [
-      -8.706,
-      -1.201,
+      -8.693,
+      -1.196,
       73.556,
-      7.0,
+      8.0,
       true
     ],
     [
@@ -49513,6 +49513,76 @@
       -1.016,
       65.545,
       10.0,
+      true
+    ],
+    [
+      -1.79,
+      0.547,
+      50.638,
+      2.3,
+      true
+    ],
+    [
+      -2.966,
+      0.547,
+      50.638,
+      2.3,
+      true
+    ],
+    [
+      -4.142,
+      0.547,
+      50.638,
+      2.3,
+      true
+    ],
+    [
+      -5.318,
+      0.547,
+      50.638,
+      2.3,
+      true
+    ],
+    [
+      -6.494,
+      0.547,
+      50.638,
+      2.3,
+      true
+    ],
+    [
+      1.79,
+      0.547,
+      50.638,
+      2.3,
+      true
+    ],
+    [
+      2.966,
+      0.547,
+      50.638,
+      2.3,
+      true
+    ],
+    [
+      4.142,
+      0.547,
+      50.638,
+      2.3,
+      true
+    ],
+    [
+      5.318,
+      0.547,
+      50.638,
+      2.3,
+      true
+    ],
+    [
+      6.494,
+      0.547,
+      50.638,
+      2.3,
       true
     ],
     [
@@ -51311,11 +51381,11 @@
       "room": "01-P12",
       "role": "task",
       "position": [
-        -8.706,
-        -1.875,
+        -8.693,
+        -1.87,
         72.652
       ],
-      "power": 7.0,
+      "power": 8.0,
       "color": [
         1.0,
         0.75,
@@ -51342,11 +51412,11 @@
       "room": "01-P12",
       "role": "task",
       "position": [
-        -8.706,
-        -1.201,
+        -8.693,
+        -1.196,
         72.652
       ],
-      "power": 7.0,
+      "power": 8.0,
       "color": [
         1.0,
         0.75,
@@ -51373,11 +51443,11 @@
       "room": "01-P12",
       "role": "task",
       "position": [
-        -8.706,
-        -1.875,
+        -8.693,
+        -1.87,
         73.556
       ],
-      "power": 7.0,
+      "power": 8.0,
       "color": [
         1.0,
         0.75,
@@ -51404,11 +51474,11 @@
       "room": "01-P12",
       "role": "task",
       "position": [
-        -8.706,
-        -1.201,
+        -8.693,
+        -1.196,
         73.556
       ],
-      "power": 7.0,
+      "power": 8.0,
       "color": [
         1.0,
         0.75,
@@ -51457,6 +51527,316 @@
       ],
       "size": [
         0.62,
+        0.064
+      ]
+    },
+    {
+      "id": "bed1P",
+      "zone": "service",
+      "room": "02-P01",
+      "role": "task",
+      "position": [
+        -1.79,
+        0.547,
+        50.638
+      ],
+      "power": 2.3,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.694,
+        0.064
+      ]
+    },
+    {
+      "id": "bed2P",
+      "zone": "service",
+      "room": "02-P01",
+      "role": "task",
+      "position": [
+        -2.966,
+        0.547,
+        50.638
+      ],
+      "power": 2.3,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.694,
+        0.064
+      ]
+    },
+    {
+      "id": "bed3P",
+      "zone": "service",
+      "room": "02-P01",
+      "role": "task",
+      "position": [
+        -4.142,
+        0.547,
+        50.638
+      ],
+      "power": 2.3,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.694,
+        0.064
+      ]
+    },
+    {
+      "id": "bed4P",
+      "zone": "service",
+      "room": "02-P01",
+      "role": "task",
+      "position": [
+        -5.318,
+        0.547,
+        50.638
+      ],
+      "power": 2.3,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.694,
+        0.064
+      ]
+    },
+    {
+      "id": "bed5P",
+      "zone": "service",
+      "room": "02-P01",
+      "role": "task",
+      "position": [
+        -6.494,
+        0.547,
+        50.638
+      ],
+      "power": 2.3,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.694,
+        0.064
+      ]
+    },
+    {
+      "id": "bed1S",
+      "zone": "service",
+      "room": "02-S01",
+      "role": "task",
+      "position": [
+        1.79,
+        0.547,
+        50.638
+      ],
+      "power": 2.3,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.694,
+        0.064
+      ]
+    },
+    {
+      "id": "bed2S",
+      "zone": "service",
+      "room": "02-S01",
+      "role": "task",
+      "position": [
+        2.966,
+        0.547,
+        50.638
+      ],
+      "power": 2.3,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.694,
+        0.064
+      ]
+    },
+    {
+      "id": "bed3S",
+      "zone": "service",
+      "room": "02-S01",
+      "role": "task",
+      "position": [
+        4.142,
+        0.547,
+        50.638
+      ],
+      "power": 2.3,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.694,
+        0.064
+      ]
+    },
+    {
+      "id": "bed4S",
+      "zone": "service",
+      "room": "02-S01",
+      "role": "task",
+      "position": [
+        5.318,
+        0.547,
+        50.638
+      ],
+      "power": 2.3,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.694,
+        0.064
+      ]
+    },
+    {
+      "id": "bed5S",
+      "zone": "service",
+      "room": "02-S01",
+      "role": "task",
+      "position": [
+        6.494,
+        0.547,
+        50.638
+      ],
+      "power": 2.3,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.694,
         0.064
       ]
     },
@@ -59254,7 +59634,7 @@
   "triangles": {
     "skin": 598806,
     "service": 464472,
-    "inside": 4241909
+    "inside": 5029095
   },
   "groups": {
     "skin_0": {
@@ -60835,25 +61215,29 @@
     },
     "inside_79": {
       "layer": "inside",
-      "system": "loops"
+      "system": "upper"
     },
     "inside_80": {
       "layer": "inside",
-      "system": "cells"
+      "system": "loops"
     },
     "inside_81": {
       "layer": "inside",
-      "system": "distribution"
+      "system": "cells"
     },
     "inside_82": {
       "layer": "inside",
-      "system": "ordnance"
+      "system": "distribution"
     },
     "inside_83": {
       "layer": "inside",
+      "system": "ordnance"
+    },
+    "inside_84": {
+      "layer": "inside",
       "system": "power"
     },
-    "liftIn_84": {
+    "liftIn_85": {
       "gate": "liftIn",
       "layer": "inside",
       "move": [
@@ -60867,7 +61251,7 @@
       ],
       "system": "deck"
     },
-    "liftIn_85": {
+    "liftIn_86": {
       "gate": "liftIn",
       "layer": "inside",
       "move": [
@@ -60881,22 +61265,8 @@
       ],
       "system": "deck"
     },
-    "inside_86": {
+    "inside_87": {
       "layer": "inside",
-      "system": "tubes"
-    },
-    "jtwaistP_87": {
-      "gate": "jtwaistP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          -0.55
-        ]
-      ],
       "system": "tubes"
     },
     "jtwaistP_88": {
@@ -60908,13 +61278,13 @@
           1,
           0,
           0,
-          0.55
+          -0.55
         ]
       ],
       "system": "tubes"
     },
-    "jtwaistS_89": {
-      "gate": "jtwaistS",
+    "jtwaistP_89": {
+      "gate": "jtwaistP",
       "layer": "inside",
       "move": [
         [
@@ -60922,7 +61292,7 @@
           1,
           0,
           0,
-          -0.55
+          0.55
         ]
       ],
       "system": "tubes"
@@ -60936,28 +61306,28 @@
           1,
           0,
           0,
-          0.55
+          -0.55
         ]
       ],
       "system": "tubes"
     },
-    "inside_91": {
-      "layer": "inside",
-      "system": "breech"
-    },
-    "northP_92": {
-      "gate": "northP",
+    "jtwaistS_91": {
+      "gate": "jtwaistS",
       "layer": "inside",
       "move": [
         [
           0,
           1,
-          -0.455,
           0,
-          0
+          0,
+          0.55
         ]
       ],
-      "system": "deck"
+      "system": "tubes"
+    },
+    "inside_92": {
+      "layer": "inside",
+      "system": "breech"
     },
     "northP_93": {
       "gate": "northP",
@@ -60966,21 +61336,21 @@
         [
           0,
           1,
-          0.455,
+          -0.455,
           0,
           0
         ]
       ],
       "system": "deck"
     },
-    "northS_94": {
-      "gate": "northS",
+    "northP_94": {
+      "gate": "northP",
       "layer": "inside",
       "move": [
         [
           0,
           1,
-          -0.455,
+          0.455,
           0,
           0
         ]
@@ -60994,21 +61364,21 @@
         [
           0,
           1,
-          0.455,
+          -0.455,
           0,
           0
         ]
       ],
       "system": "deck"
     },
-    "southP_96": {
-      "gate": "southP",
+    "northS_96": {
+      "gate": "northS",
       "layer": "inside",
       "move": [
         [
           0,
           1,
-          -0.455,
+          0.455,
           0,
           0
         ]
@@ -61022,21 +61392,21 @@
         [
           0,
           1,
-          0.455,
+          -0.455,
           0,
           0
         ]
       ],
       "system": "deck"
     },
-    "southS_98": {
-      "gate": "southS",
+    "southP_98": {
+      "gate": "southP",
       "layer": "inside",
       "move": [
         [
           0,
           1,
-          -0.455,
+          0.455,
           0,
           0
         ]
@@ -61050,6 +61420,20 @@
         [
           0,
           1,
+          -0.455,
+          0,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "southS_100": {
+      "gate": "southS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
           0.455,
           0,
           0
@@ -61057,23 +61441,9 @@
       ],
       "system": "deck"
     },
-    "inside_100": {
+    "inside_101": {
       "layer": "inside",
       "system": "bypass"
-    },
-    "cabinP_101": {
-      "gate": "cabinP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          -0.5650000000000001
-        ]
-      ],
-      "system": "deck"
     },
     "cabinP_102": {
       "gate": "cabinP",
@@ -61084,13 +61454,13 @@
           1,
           0,
           0,
-          0.5650000000000001
+          -0.5650000000000001
         ]
       ],
       "system": "deck"
     },
-    "cabinS_103": {
-      "gate": "cabinS",
+    "cabinP_103": {
+      "gate": "cabinP",
       "layer": "inside",
       "move": [
         [
@@ -61098,7 +61468,7 @@
           1,
           0,
           0,
-          -0.5650000000000001
+          0.5650000000000001
         ]
       ],
       "system": "deck"
@@ -61112,16 +61482,30 @@
           1,
           0,
           0,
+          -0.5650000000000001
+        ]
+      ],
+      "system": "deck"
+    },
+    "cabinS_105": {
+      "gate": "cabinS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
           0.5650000000000001
         ]
       ],
       "system": "deck"
     },
-    "inside_105": {
+    "inside_106": {
       "layer": "inside",
       "system": "relief"
     },
-    "watchP_106": {
+    "watchP_107": {
       "gate": "watchP",
       "layer": "inside",
       "move": [
@@ -61135,7 +61519,7 @@
       ],
       "system": "deck"
     },
-    "watchP_107": {
+    "watchP_108": {
       "gate": "watchP",
       "layer": "inside",
       "move": [
@@ -61149,83 +61533,69 @@
       ],
       "system": "deck"
     },
-    "inside_108": {
+    "inside_109": {
       "layer": "inside",
       "plug": "0,0,1",
       "system": "serviceDeck"
     },
-    "inside_109": {
+    "inside_110": {
       "layer": "inside",
       "plug": "0,1,1",
       "system": "upper"
     },
-    "inside_110": {
+    "inside_111": {
       "layer": "inside",
       "plug": "0,0,-1",
       "system": "serviceDeck"
     },
-    "inside_111": {
+    "inside_112": {
       "layer": "inside",
       "plug": "0,1,-1",
       "system": "upper"
     },
-    "inside_112": {
+    "inside_113": {
       "layer": "inside",
       "plug": "1,0,1",
       "system": "serviceDeck"
     },
-    "inside_113": {
+    "inside_114": {
       "layer": "inside",
       "plug": "1,1,1",
       "system": "upper"
     },
-    "inside_114": {
+    "inside_115": {
       "layer": "inside",
       "plug": "1,0,-1",
       "system": "serviceDeck"
     },
-    "inside_115": {
+    "inside_116": {
       "layer": "inside",
       "plug": "1,1,-1",
       "system": "upper"
     },
-    "inside_116": {
+    "inside_117": {
       "layer": "inside",
       "plug": "2,0,1",
       "system": "serviceDeck"
     },
-    "inside_117": {
+    "inside_118": {
       "layer": "inside",
       "plug": "2,1,1",
       "system": "upper"
     },
-    "inside_118": {
+    "inside_119": {
       "layer": "inside",
       "plug": "2,0,-1",
       "system": "serviceDeck"
     },
-    "inside_119": {
+    "inside_120": {
       "layer": "inside",
       "plug": "2,1,-1",
       "system": "upper"
     },
-    "inside_120": {
+    "inside_121": {
       "layer": "inside",
       "system": "intake"
-    },
-    "plantP_121": {
-      "gate": "plantP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          -0.63
-        ]
-      ],
-      "system": "deck"
     },
     "plantP_122": {
       "gate": "plantP",
@@ -61236,13 +61606,13 @@
           1,
           0,
           0,
-          0.63
+          -0.63
         ]
       ],
       "system": "deck"
     },
-    "plantS_123": {
-      "gate": "plantS",
+    "plantP_123": {
+      "gate": "plantP",
       "layer": "inside",
       "move": [
         [
@@ -61250,7 +61620,7 @@
           1,
           0,
           0,
-          -0.63
+          0.63
         ]
       ],
       "system": "deck"
@@ -61264,16 +61634,30 @@
           1,
           0,
           0,
+          -0.63
+        ]
+      ],
+      "system": "deck"
+    },
+    "plantS_125": {
+      "gate": "plantS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
           0.63
         ]
       ],
       "system": "deck"
     },
-    "inside_125": {
+    "inside_126": {
       "layer": "inside",
       "system": "repair"
     },
-    "fore_126": {
+    "fore_127": {
       "gate": "fore",
       "layer": "inside",
       "move": [
@@ -61287,7 +61671,7 @@
       ],
       "system": "deck"
     },
-    "fore_127": {
+    "fore_128": {
       "gate": "fore",
       "layer": "inside",
       "move": [
@@ -61300,10 +61684,6 @@
         ]
       ],
       "system": "deck"
-    },
-    "inside_128": {
-      "layer": "inside",
-      "system": "upper"
     },
     "shop_129": {
       "gate": "shop",
@@ -61610,153 +61990,193 @@
     },
     "inside_154": {
       "layer": "inside",
-      "screen": "panel/FEED 1",
-      "system": "serviceDeck"
+      "screen": "panel/AP",
+      "system": "deck"
     },
     "inside_155": {
       "layer": "inside",
-      "screen": "panel/FEED 2",
-      "system": "serviceDeck"
+      "screen": "panel/AS",
+      "system": "deck"
     },
     "inside_156": {
       "layer": "inside",
-      "screen": "panel/FEED 3",
-      "system": "serviceDeck"
+      "screen": "panel/DC DISPATCH",
+      "system": "repair"
     },
     "inside_157": {
       "layer": "inside",
-      "screen": "panel/FEED 4",
+      "screen": "panel/FEED 1",
       "system": "serviceDeck"
     },
     "inside_158": {
       "layer": "inside",
-      "screen": "panel/FEED 5",
+      "screen": "panel/FEED 2",
       "system": "serviceDeck"
     },
     "inside_159": {
       "layer": "inside",
-      "screen": "panel/LIBRARY",
-      "system": "upper"
+      "screen": "panel/FEED 3",
+      "system": "serviceDeck"
     },
     "inside_160": {
       "layer": "inside",
-      "screen": "panel/LOAD",
-      "system": "upper"
+      "screen": "panel/FEED 4",
+      "system": "serviceDeck"
     },
     "inside_161": {
       "layer": "inside",
-      "screen": "panel/LOOP P",
-      "system": "deck"
+      "screen": "panel/FEED 5",
+      "system": "serviceDeck"
     },
     "inside_162": {
       "layer": "inside",
-      "screen": "panel/RELIEF HELM",
+      "screen": "panel/FP",
       "system": "deck"
     },
     "inside_163": {
       "layer": "inside",
-      "screen": "panel/WATCH",
-      "system": "upper"
+      "screen": "panel/FS",
+      "system": "deck"
     },
     "inside_164": {
       "layer": "inside",
-      "screen": "panel/captain",
+      "screen": "panel/HP",
       "system": "deck"
     },
     "inside_165": {
       "layer": "inside",
-      "screen": "panel/navigation",
+      "screen": "panel/HS",
       "system": "deck"
     },
     "inside_166": {
       "layer": "inside",
-      "screen": "panel/operations",
-      "system": "deck"
+      "screen": "panel/LIBRARY",
+      "system": "upper"
     },
     "inside_167": {
       "layer": "inside",
-      "screen": "panel/pilot",
-      "system": "deck"
+      "screen": "panel/LOAD",
+      "system": "upper"
     },
     "inside_168": {
       "layer": "inside",
-      "screen": "panel/sensor",
+      "screen": "panel/LOOP P",
       "system": "deck"
     },
     "inside_169": {
       "layer": "inside",
-      "screen": "panel/systems",
+      "screen": "panel/RELIEF HELM",
       "system": "deck"
     },
-    "aftP_170": {
-      "gate": "aftP",
+    "inside_170": {
       "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          -0.55
-        ]
-      ],
+      "screen": "panel/SIGNALS",
+      "system": "signals"
+    },
+    "inside_171": {
+      "layer": "inside",
+      "screen": "panel/WATCH",
+      "system": "upper"
+    },
+    "inside_172": {
+      "layer": "inside",
+      "screen": "panel/captain",
       "system": "deck"
     },
-    "aftP_171": {
-      "gate": "aftP",
+    "inside_173": {
       "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          0.55
-        ]
-      ],
-      "system": "deck"
-    },
-    "aftS_172": {
-      "gate": "aftS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          -0.55
-        ]
-      ],
-      "system": "deck"
-    },
-    "aftS_173": {
-      "gate": "aftS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          0.55
-        ]
-      ],
+      "screen": "panel/navigation",
       "system": "deck"
     },
     "inside_174": {
       "layer": "inside",
-      "system": "stations"
+      "screen": "panel/operations",
+      "system": "deck"
     },
     "inside_175": {
       "layer": "inside",
-      "system": "drive"
+      "screen": "panel/pilot",
+      "system": "deck"
     },
     "inside_176": {
       "layer": "inside",
+      "screen": "panel/sensor",
+      "system": "deck"
+    },
+    "inside_177": {
+      "layer": "inside",
+      "screen": "panel/systems",
+      "system": "deck"
+    },
+    "aftP_178": {
+      "gate": "aftP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.55
+        ]
+      ],
+      "system": "deck"
+    },
+    "aftP_179": {
+      "gate": "aftP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.55
+        ]
+      ],
+      "system": "deck"
+    },
+    "aftS_180": {
+      "gate": "aftS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.55
+        ]
+      ],
+      "system": "deck"
+    },
+    "aftS_181": {
+      "gate": "aftS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.55
+        ]
+      ],
+      "system": "deck"
+    },
+    "inside_182": {
+      "layer": "inside",
+      "system": "stations"
+    },
+    "inside_183": {
+      "layer": "inside",
+      "system": "drive"
+    },
+    "inside_184": {
+      "layer": "inside",
       "system": "thrust"
     },
-    "rec_177": {
+    "rec_185": {
       "gate": "rec",
       "layer": "inside",
       "move": [
@@ -61770,7 +62190,7 @@
       ],
       "system": "upper"
     },
-    "rec_178": {
+    "rec_186": {
       "gate": "rec",
       "layer": "inside",
       "move": [
@@ -61784,7 +62204,7 @@
       ],
       "system": "upper"
     },
-    "watchS_179": {
+    "watchS_187": {
       "gate": "watchS",
       "layer": "inside",
       "move": [
@@ -61798,7 +62218,7 @@
       ],
       "system": "deck"
     },
-    "watchS_180": {
+    "watchS_188": {
       "gate": "watchS",
       "layer": "inside",
       "move": [
@@ -61812,21 +62232,21 @@
       ],
       "system": "deck"
     },
-    "inside_181": {
+    "inside_189": {
       "layer": "inside",
       "system": "consoles"
     },
-    "inside_182": {
+    "inside_190": {
       "layer": "inside",
       "screen": "forward",
       "system": "deck"
     },
-    "inside_183": {
+    "inside_191": {
       "layer": "inside",
       "screen": "aft",
       "system": "deck"
     },
-    "privacy1_184": {
+    "privacy1_192": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -61840,7 +62260,7 @@
       ],
       "system": "deck"
     },
-    "privacy1_185": {
+    "privacy1_193": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -61854,7 +62274,7 @@
       ],
       "system": "deck"
     },
-    "privacy1_186": {
+    "privacy1_194": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -61868,7 +62288,7 @@
       ],
       "system": "deck"
     },
-    "privacy1_187": {
+    "privacy1_195": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -61882,7 +62302,7 @@
       ],
       "system": "deck"
     },
-    "privacy1_188": {
+    "privacy1_196": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -61896,7 +62316,7 @@
       ],
       "system": "deck"
     },
-    "privacy1_189": {
+    "privacy1_197": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -61910,7 +62330,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_190": {
+    "privacy2_198": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -61924,7 +62344,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_191": {
+    "privacy2_199": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -61938,7 +62358,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_192": {
+    "privacy2_200": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -61952,7 +62372,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_193": {
+    "privacy2_201": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -61966,7 +62386,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_194": {
+    "privacy2_202": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -61980,7 +62400,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_195": {
+    "privacy2_203": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -61994,7 +62414,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_196": {
+    "privacy3_204": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62008,7 +62428,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_197": {
+    "privacy3_205": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62022,7 +62442,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_198": {
+    "privacy3_206": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62036,7 +62456,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_199": {
+    "privacy3_207": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62050,7 +62470,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_200": {
+    "privacy3_208": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62064,7 +62484,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_201": {
+    "privacy3_209": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62078,7 +62498,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_202": {
+    "privacy4_210": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62092,7 +62512,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_203": {
+    "privacy4_211": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62106,7 +62526,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_204": {
+    "privacy4_212": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62120,7 +62540,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_205": {
+    "privacy4_213": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62134,7 +62554,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_206": {
+    "privacy4_214": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62148,7 +62568,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_207": {
+    "privacy4_215": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62162,7 +62582,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_208": {
+    "privacy5_216": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62176,7 +62596,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_209": {
+    "privacy5_217": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62190,7 +62610,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_210": {
+    "privacy5_218": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62204,7 +62624,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_211": {
+    "privacy5_219": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62218,7 +62638,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_212": {
+    "privacy5_220": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62232,7 +62652,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_213": {
+    "privacy5_221": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62246,7 +62666,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_214": {
+    "privacy6_222": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62260,7 +62680,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_215": {
+    "privacy6_223": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62274,7 +62694,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_216": {
+    "privacy6_224": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62288,7 +62708,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_217": {
+    "privacy6_225": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62302,7 +62722,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_218": {
+    "privacy6_226": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62316,7 +62736,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_219": {
+    "privacy6_227": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62330,11 +62750,11 @@
       ],
       "system": "deck"
     },
-    "inside_220": {
+    "inside_228": {
       "layer": "inside",
       "system": "frames"
     },
-    "jtbowP_221": {
+    "jtbowP_229": {
       "gate": "jtbowP",
       "layer": "inside",
       "move": [
@@ -62348,7 +62768,7 @@
       ],
       "system": "tubes"
     },
-    "jtbowP_222": {
+    "jtbowP_230": {
       "gate": "jtbowP",
       "layer": "inside",
       "move": [
@@ -62362,7 +62782,7 @@
       ],
       "system": "tubes"
     },
-    "jtbowS_223": {
+    "jtbowS_231": {
       "gate": "jtbowS",
       "layer": "inside",
       "move": [
@@ -62376,7 +62796,7 @@
       ],
       "system": "tubes"
     },
-    "jtbowS_224": {
+    "jtbowS_232": {
       "gate": "jtbowS",
       "layer": "inside",
       "move": [
@@ -62390,7 +62810,7 @@
       ],
       "system": "tubes"
     },
-    "alcoveP_225": {
+    "alcoveP_233": {
       "gate": "alcoveP",
       "layer": "inside",
       "move": [
@@ -62404,7 +62824,7 @@
       ],
       "system": "deck"
     },
-    "alcoveP_226": {
+    "alcoveP_234": {
       "gate": "alcoveP",
       "layer": "inside",
       "move": [
@@ -62418,7 +62838,7 @@
       ],
       "system": "deck"
     },
-    "annexP_227": {
+    "annexP_235": {
       "gate": "annexP",
       "layer": "inside",
       "move": [
@@ -62432,7 +62852,7 @@
       ],
       "system": "deck"
     },
-    "annexP_228": {
+    "annexP_236": {
       "gate": "annexP",
       "layer": "inside",
       "move": [
@@ -62446,15 +62866,15 @@
       ],
       "system": "deck"
     },
-    "inside_229": {
+    "inside_237": {
       "layer": "inside",
       "system": "lockers"
     },
-    "inside_230": {
+    "inside_238": {
       "layer": "inside",
       "system": "signals"
     },
-    "officeS_231": {
+    "officeS_239": {
       "gate": "officeS",
       "layer": "inside",
       "move": [
@@ -62468,7 +62888,7 @@
       ],
       "system": "deck"
     },
-    "officeS_232": {
+    "officeS_240": {
       "gate": "officeS",
       "layer": "inside",
       "move": [
@@ -62482,7 +62902,7 @@
       ],
       "system": "deck"
     },
-    "annexS_233": {
+    "annexS_241": {
       "gate": "annexS",
       "layer": "inside",
       "move": [
@@ -62496,7 +62916,7 @@
       ],
       "system": "deck"
     },
-    "annexS_234": {
+    "annexS_242": {
       "gate": "annexS",
       "layer": "inside",
       "move": [
@@ -62510,11 +62930,11 @@
       ],
       "system": "deck"
     },
-    "inside_235": {
+    "inside_243": {
       "layer": "inside",
       "system": "yoke"
     },
-    "splitAft_236": {
+    "splitAft_244": {
       "gate": "splitAft",
       "layer": "inside",
       "move": [
@@ -62528,7 +62948,7 @@
       ],
       "system": "deck"
     },
-    "splitAft_237": {
+    "splitAft_245": {
       "gate": "splitAft",
       "layer": "inside",
       "move": [
@@ -62542,7 +62962,7 @@
       ],
       "system": "deck"
     },
-    "splitFore_238": {
+    "splitFore_246": {
       "gate": "splitFore",
       "layer": "inside",
       "move": [
@@ -62556,7 +62976,7 @@
       ],
       "system": "deck"
     },
-    "splitFore_239": {
+    "splitFore_247": {
       "gate": "splitFore",
       "layer": "inside",
       "move": [
@@ -62570,75 +62990,75 @@
       ],
       "system": "deck"
     },
-    "inside_240": {
+    "inside_248": {
       "layer": "inside",
       "system": "isolation"
     },
-    "B1P_241": {
+    "B1P_249": {
       "layer": "inside",
       "system": "beds",
       "tank": "B1P"
     },
-    "B1S_242": {
+    "B1S_250": {
       "layer": "inside",
       "system": "beds",
       "tank": "B1S"
     },
-    "B2P_243": {
+    "B2P_251": {
       "layer": "inside",
       "system": "beds",
       "tank": "B2P"
     },
-    "B2S_244": {
+    "B2S_252": {
       "layer": "inside",
       "system": "beds",
       "tank": "B2S"
     },
-    "B3P_245": {
+    "B3P_253": {
       "layer": "inside",
       "system": "beds",
       "tank": "B3P"
     },
-    "B3S_246": {
+    "B3S_254": {
       "layer": "inside",
       "system": "beds",
       "tank": "B3S"
     },
-    "B4P_247": {
+    "B4P_255": {
       "layer": "inside",
       "system": "beds",
       "tank": "B4P"
     },
-    "B4S_248": {
+    "B4S_256": {
       "layer": "inside",
       "system": "beds",
       "tank": "B4S"
     },
-    "B5P_249": {
+    "B5P_257": {
       "layer": "inside",
       "system": "beds",
       "tank": "B5P"
     },
-    "B5S_250": {
+    "B5S_258": {
       "layer": "inside",
       "system": "beds",
       "tank": "B5S"
     },
-    "WP_251": {
+    "WP_259": {
       "layer": "inside",
       "system": "beds",
       "tank": "WP"
     },
-    "WS_252": {
+    "WS_260": {
       "layer": "inside",
       "system": "beds",
       "tank": "WS"
     },
-    "inside_253": {
+    "inside_261": {
       "layer": "inside",
       "system": "harness"
     },
-    "jtwingP_254": {
+    "jtwingP_262": {
       "gate": "jtwingP",
       "layer": "inside",
       "move": [
@@ -62652,7 +63072,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingP_255": {
+    "jtwingP_263": {
       "gate": "jtwingP",
       "layer": "inside",
       "move": [
@@ -62666,7 +63086,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingP_256": {
+    "jtwingP_264": {
       "gate": "jtwingP",
       "layer": "inside",
       "move": [
@@ -62680,7 +63100,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingP_257": {
+    "jtwingP_265": {
       "gate": "jtwingP",
       "layer": "inside",
       "move": [
@@ -62694,7 +63114,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingP_258": {
+    "jtwingP_266": {
       "gate": "jtwingP",
       "layer": "inside",
       "move": [
@@ -62708,7 +63128,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingS_259": {
+    "jtwingS_267": {
       "gate": "jtwingS",
       "layer": "inside",
       "move": [
@@ -62722,7 +63142,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingS_260": {
+    "jtwingS_268": {
       "gate": "jtwingS",
       "layer": "inside",
       "move": [
@@ -62736,7 +63156,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingS_261": {
+    "jtwingS_269": {
       "gate": "jtwingS",
       "layer": "inside",
       "move": [
@@ -62750,7 +63170,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingS_262": {
+    "jtwingS_270": {
       "gate": "jtwingS",
       "layer": "inside",
       "move": [
@@ -62764,7 +63184,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingS_263": {
+    "jtwingS_271": {
       "gate": "jtwingS",
       "layer": "inside",
       "move": [
@@ -62778,7 +63198,7 @@
       ],
       "system": "tubes"
     },
-    "liftAft_264": {
+    "liftAft_272": {
       "gate": "liftAft",
       "layer": "inside",
       "move": [
@@ -62792,7 +63212,7 @@
       ],
       "system": "deck"
     },
-    "liftAft_265": {
+    "liftAft_273": {
       "gate": "liftAft",
       "layer": "inside",
       "move": [
@@ -62806,11 +63226,11 @@
       ],
       "system": "deck"
     },
-    "inside_266": {
+    "inside_274": {
       "layer": "inside",
       "system": "ladders"
     },
-    "washP_267": {
+    "washP_275": {
       "gate": "washP",
       "layer": "inside",
       "move": [
@@ -62824,7 +63244,7 @@
       ],
       "system": "deck"
     },
-    "washP_268": {
+    "washP_276": {
       "gate": "washP",
       "layer": "inside",
       "move": [
@@ -62838,7 +63258,7 @@
       ],
       "system": "deck"
     },
-    "washS_269": {
+    "washS_277": {
       "gate": "washS",
       "layer": "inside",
       "move": [
@@ -62852,7 +63272,7 @@
       ],
       "system": "deck"
     },
-    "washS_270": {
+    "washS_278": {
       "gate": "washS",
       "layer": "inside",
       "move": [
@@ -62866,7 +63286,7 @@
       ],
       "system": "deck"
     },
-    "workS_271": {
+    "workS_279": {
       "gate": "workS",
       "layer": "inside",
       "move": [
@@ -62880,7 +63300,7 @@
       ],
       "system": "deck"
     },
-    "workS_272": {
+    "workS_280": {
       "gate": "workS",
       "layer": "inside",
       "move": [
@@ -62894,7 +63314,7 @@
       ],
       "system": "deck"
     },
-    "battery_273": {
+    "battery_281": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -62914,7 +63334,7 @@
         ]
       ]
     },
-    "battery_274": {
+    "battery_282": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -62948,7 +63368,7 @@
         ]
       ]
     },
-    "battery_275": {
+    "battery_283": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -62968,7 +63388,7 @@
         ]
       ]
     },
-    "battery_276": {
+    "battery_284": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -63002,7 +63422,7 @@
         ]
       ]
     },
-    "battery_277": {
+    "battery_285": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -63022,7 +63442,7 @@
         ]
       ]
     },
-    "battery_278": {
+    "battery_286": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -63056,7 +63476,7 @@
         ]
       ]
     },
-    "battery_279": {
+    "battery_287": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -63076,7 +63496,7 @@
         ]
       ]
     },
-    "battery_280": {
+    "battery_288": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -63110,7 +63530,7 @@
         ]
       ]
     },
-    "strike_281": {
+    "strike_289": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63130,7 +63550,7 @@
         ]
       ]
     },
-    "strike_282": {
+    "strike_290": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63150,7 +63570,7 @@
         ]
       ]
     },
-    "strike_283": {
+    "strike_291": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63170,7 +63590,7 @@
         ]
       ]
     },
-    "strike_284": {
+    "strike_292": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63190,7 +63610,7 @@
         ]
       ]
     },
-    "strike_285": {
+    "strike_293": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63210,7 +63630,7 @@
         ]
       ]
     },
-    "strike_286": {
+    "strike_294": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63273,5 +63693,5 @@
       96.0
     ]
   ],
-  "objects": 4315
+  "objects": 4338
 }

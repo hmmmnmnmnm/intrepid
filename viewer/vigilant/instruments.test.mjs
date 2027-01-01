@@ -50,3 +50,14 @@ test('dock inspection face, camera and feed remain forward of the port strike dr
   assert.equal(spec.conduits.find(c=>c.id==='dock').path[0][2],s)
   assert(station('strikeP').accessPoint[2]-s>.795)
 })
+
+test('repair and signals desks follow independent door and picket strokes',()=>{
+  const state={order:{station:'port'},pose:{picketP:1,picketS:.46,splitFore:0,splitAft:.998}}
+  assert.deepEqual(reading('DC DISPATCH',state),{seals:[0,99]})
+  assert.deepEqual(reading('SIGNALS',state),{station:'port',pickets:[100,46]})
+})
+
+test('all six plant displays use the same load order and heat study as engineering',()=>{
+  const state={order:{load:'full',heat:95}}
+  for(const id of ['FP','FS','AP','AS','HP','HS'])assert.deepEqual(reading(id,state),reading('systems',state))
+})

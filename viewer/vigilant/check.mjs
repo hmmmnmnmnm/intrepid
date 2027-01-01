@@ -1,4 +1,4 @@
-import {tour,validList} from './tour.js'
+import {catalog,indexed} from './tour.js'
 import {outside} from './hardware.js'
 // Check the deployed R13 at a subpath, with no network or graphics driver.
 import assert from 'node:assert/strict'
@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto'
 import {readFileSync, statSync, existsSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {runInNewContext} from 'node:vm'
+import {fileURLToPath} from 'node:url'
 import spec from './ship.json' with {type:'json'}
 import {presets, aliases, byId, accessById, allViews, route} from './views.js'
 import {directory,entries,trail,thresholds,hullReference,inspectLink,inspectShot,roomDetails,roomPosition} from './inspection.js'
@@ -221,8 +222,7 @@ function testRoute(fragment){
   const view=route(id)
   assert.equal(view.id,aliases[id]||id)
   for(const [key,value] of new URLSearchParams(params)){
-    if(key==='list')assert(validList(value,id),fragment)
-    else if(key==='outside')assert.equal(outside(value)?.id,id,fragment)
+    if(key==='outside')assert.equal(outside(value)?.id,id,fragment)
     else if(key==='env')assert(value==='dock'||environments.some(e=>e.id===value),fragment)
     else if(key==='room')assert(roomPosition(value,view),fragment)
     else if(key==='from')assert.equal(entries.get(value)?.view,id,fragment)
@@ -249,7 +249,7 @@ function cameras(){
     for(const [x,z] of spec.ladders)assert(sys.canWalk(x,z),zone+' ladder '+x)
   }
   for(const id of [...Object.keys(aliases),'orbit','escort','scoops','dock','lift','landed','command','section','deckplan'])testRoute(id)
-  for(const id of tour)testRoute(id+'?list=tour')
+  for(const v of catalog)testRoute(v.id)
   for(const {id} of spec.access)testRoute(outside(id).id+'?outside='+id)
   for(const v of allViews){
     assert(v.title && v.group && v.text,v.id)
@@ -477,8 +477,7 @@ function guide(files,verify){
       for(const v of spec.access.filter(a=>a.kind==='Ordnance'))assert(weaponForView(v.id),v.id)
     }
     if(name==='gallery'){
-      const groups=[...new Set(allViews.map(v=>v.group))]
-      const views=groups.flatMap(group=>allViews.filter(v=>v.group===group))
+      const views=catalog
       const cards=Array.from(doc.querySelectorAll('article[data-group]'))
       assert.equal(cards.length,views.length)
       for(const [i,v] of views.entries()){
@@ -514,6 +513,78 @@ function guide(files,verify){
   window.close()
 }
 
+// Exercise the actual control without a GPU. Only the camera driver is
+// stubbed, so footer numbering, active rows and inspection links stay linked.
+function checkViewControls(){
+  const bundle=createRequire(import.meta.url)('esbuild').buildSync({
+    entryPoints:[fileURLToPath(new URL('interface.js',import.meta.url))],bundle:true,
+    write:false,format:'iife',globalName:'viewer',target:'es2022',
+    loader:{'.css':'empty','.webp':'dataurl','.jpg':'binary'},define:{__SCOUT_PAGE_REV__:'"test"'}
+  })
+  const window=new Window({url:'https://example.invalid/viewer/vigilant/'})
+  const {document,location}=window
+  function Option(title,id){
+    const el=document.createElement('option')
+    el.textContent=title;el.value=id
+    return el
+  }
+  const {controls}=runInNewContext(bundle.outputFiles[0].text+'\nviewer',{window,document,location,Option,btoa,atob,clearTimeout,URLSearchParams})
+  document.body.innerHTML='<canvas tabindex="0"></canvas><div id="ui"></div>'
+  const find=s=>document.querySelector(s)
+  const state={position:[0,0,0],pose:{},zone:'deck',heading:0}
+  systems(state).configure('earth',true)
+  const on=(el,event,fn)=>el.addEventListener(event,fn)
+  function show(id){
+    const view=route(id)
+    Object.assign(state,{id,view,mode:view.mode,zone:view.zone||'deck',position:view.eye,section:view.section})
+    ui.current()
+  }
+  const ui=controls(find('#ui'),find('canvas'),state,on,(key,id)=>{if(key==='view')show(id)})
+  const rows=[...document.querySelectorAll('#iv-list [data-id]')]
+  const active=()=>find('#iv-list [aria-current=true]').dataset.id
+  const key=name=>document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:name,bubbles:true,cancelable:true}))
+  try{
+    show('orbit');ui.ready()
+    assert.deepEqual(rows.map(b=>b.dataset.id),catalog.map(v=>v.id))
+    assert.equal(find('.iv-category b').textContent,'Flight')
+    assert.equal(find('.iv-category span').textContent,'01 / '+rows.length)
+    assert.equal(find('#iv-picker select, #iv-list i, #iv-picker .r-lists'),null)
+    assert(!rows.some(b=>accessById.has(b.dataset.id)))
+    assert.equal(find('.iv-prev').dataset.hint,rows.at(-1).querySelector('span').textContent)
+    find('.iv-prev').click();assert.equal(active(),rows.at(-1).dataset.id)
+    find('.iv-next').click();assert.equal(active(),'orbit')
+    find('[data-mode=orbit]').click()
+    assert.equal(document.activeElement,rows[0])
+    key('Escape');assert(find('#iv-picker').hidden)
+    show('dcport')
+    find('[data-mode=orbit]').click();assert.equal(active(),'orbit')
+    find('[data-mode=walk]').click();assert.equal(active(),'dcport')
+    find('[data-mode=orbit]').click();assert.equal(active(),'orbit')
+    const chooser=find('.iv-choose')
+    const touch=(type,x)=>chooser.dispatchEvent(new window.PointerEvent(type,{pointerType:'touch',pointerId:1,clientX:x,button:0,bubbles:true}))
+    touch('pointerdown',120);touch('pointerup',56)
+    chooser.dispatchEvent(new window.MouseEvent('click',{detail:1,bubbles:true}))
+    assert.equal(active(),rows[1].dataset.id)
+    assert(find('#iv-picker').hidden)
+    key('1');assert.equal(active(),'orbit')
+    key('v');assert.equal(document.activeElement,rows[0])
+    key('ArrowUp');assert.equal(document.activeElement,rows.at(-1))
+    key('/')
+    const input=find('#iv-picker input')
+    assert.equal(document.activeElement,input)
+    const search=q=>{input.value=q;input.dispatchEvent(new window.Event('input'))}
+    search('svcB1P');assert(!rows.some(b=>!b.hidden))
+    search('EVA');key('Enter');assert.equal(active(),'suits')
+    assert.equal(document.activeElement,find('canvas'))
+    show('svcB1P')
+    assert.equal(find('.iv-title').textContent,route('svcB1P').title)
+    assert.equal(active(),indexed('svcB1P'))
+    const parent=rows.findIndex(b=>b.dataset.id===active())
+    assert(parent>=0)
+    key(']');assert.equal(active(),rows[(parent+1)%rows.length].dataset.id)
+  }finally{ui.dispose();window.close()}
+}
+
 export function checkVigilant(verify){
   assert.equal(spec.revision,'R13')
   assert.equal(spec.name,'Vigilant')
@@ -543,7 +614,9 @@ export function checkVigilant(verify){
   for(const v of allViews){
     const shot='stills/'+v.id+'.jpg'
     files.add('guide/'+shot)
-    assert(album.includes('href="../index.html#'+v.id+'"')&&album.includes('src="'+shot+'"'),v.id)
+    const listed=catalog.some(row=>row.id===v.id)
+    assert.equal(album.includes('href="../index.html#'+v.id+'"'),listed,v.id)
+    assert.equal(album.includes('src="'+shot+'"'),listed,v.id)
     const jpg=readFileSync(local('guide/'+shot))
     assert(jpg.readUInt16BE()===0xffd8&&jpg.readUInt16BE(jpg.length-2)===0xffd9&&jpg.length>5500,v.id)
   }
@@ -561,6 +634,7 @@ export function checkVigilant(verify){
   model(raw[0],true)
   model(raw[1],false)
   cameras()
+  checkViewControls()
   testSystems()
   serviceRoutes()
   guide(files,verify)
@@ -580,10 +654,10 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   assert.equal(picker.querySelector('summary').textContent.trim(),'Choose ship')
   assert.deepEqual([...picker.querySelectorAll('strong')].map(el=>el.textContent),['Intrepid','Vigilant'])
   assert.deepEqual(links.map(a=>a.getAttribute('href')),
-    [viewerUrl+'orbit',escort+'landed?list=tour',escort+'escort'])
+    [viewerUrl+'orbit',escort+'orbit',escort+'escort'])
   const scout=text('viewer/index.html'), escortPage=text('viewer/vigilant/index.html')
   assert.deepEqual([...document.querySelectorAll('.hero .fleet-links a')].map(a=>a.getAttribute('href')),
-    [escort+'landed?list=tour',guide+'#orders',escort+'escort'])
+    [escort+'orbit',guide+'#orders',escort+'escort'])
   assert.equal($('#trailer .next-reel').getAttribute('href'),guide+'#guardian')
   assert(!scout.includes('Vigilant.glb'))
   const menu='viewer/vigilant/ships.js', style='viewer/vigilant/ships.css'
@@ -624,7 +698,7 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   assert(!find('.fleet-menu').open)
   port.location.hash='orbitalpair?shut=lab'
   find('.fleet-choose').click()
-  assert.equal(find('.fleet-row:not([aria-current])').getAttribute('href'),'vigilant/#landed?list=tour')
+  assert.equal(find('.fleet-row:not([aria-current])').getAttribute('href'),'vigilant/#orbit')
   port.close()
   assert(escortPage.includes('fleet-choose') && escortPage.includes('Choose a ship'))
   assert(escortPage.includes('guide/index.html#orders'))

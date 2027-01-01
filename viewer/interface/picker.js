@@ -2,8 +2,8 @@ import { icon } from './markup.js'
 import { createPreview } from './deck.js'
 import { nextRow, normalize, reveal as revealButton } from './navigation.js'
 
-const keys = ['orbit', 'stern', 'deckplan', 'bridge', 'lounge', 'hold', 'magazine']
-const aliases = new Map([
+const defaultKeys = ['orbit', 'stern', 'deckplan', 'bridge', 'lounge', 'hold', 'magazine']
+const defaultAliases = new Map([
   ['captain', 'captain cabin port'],
   ['guest', 'office guest cabin port bunks folding berths'],
   ['crew', 'crew1 cabin starboard single berth'],
@@ -72,7 +72,7 @@ function bestMatch(visible, query, words) {
   return best
 }
 
-export function createPicker({ picker, presets, chart, on, select }) {
+export function createPicker({ picker, presets, chart, on, select, keys = defaultKeys, aliases = defaultAliases }) {
   const doc = picker.ownerDocument
   const list = picker.querySelector('.iv-scroll')
   const search = picker.querySelector('input')

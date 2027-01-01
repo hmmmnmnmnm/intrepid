@@ -11,7 +11,8 @@ const defaultRGB=warm=>warm?[1,.66,.38]:[.68,.86,1]
 const ceilingGain={
   '01-P02':.25,'01-S02':.25, '01-P03':.30,'01-S03':.30,
   '01-P05':.58,'01-S05':.56, '01-P07':.31,'01-S07':.31,
-  '01-P10':.078,'01-P12':.25,
+  '01-P10':.078,'01-P12':.205,
+  '02-P01':.176,'02-S01':.176,'01-S12':.31,
   '03-P01':.32,'03-P02':.31,'03-S01':.39,'03-S02':.36
 }
 
@@ -33,11 +34,13 @@ export function lightLayout(spec){
     const task=f.role==='task',tube=f.room==='tube',eva=f.room==='01-P10'
     // Luminous rectangles are in linear RGB. Roll off the near-field
     // response by the emitter's width to protect the helmet and chrome.
-    const gain=task ? (eva ? .111 : .32) : tube ? .215 : ceilingGain[f.room]||.223
+    const gain=task ? (eva ? .111 : f.id.startsWith('d8') ? .225 : .32) : tube ? .215 : ceilingGain[f.room]||.223
     // Alternate warm and cool work pools. Retain a neutral overhead at
     // the forward consoles to separate the flight displays from the seats.
     let color=f.color
-    if(task&&!eva)color=[1,.59,.30]
+    if(task&&!eva)color=[1,.64,.36]
+    else if(f.room==='01-P12'&&f.position[2]>74)color=[.62,.81,1]
+    else if(f.room==='01-S12'||f.room==='03-P02')color=[1,.77,.54]
     else if(f.room==='03-S01')color=[1,.83,.625]
     else if(['01-P02','01-S02'].includes(f.room)&&f.position[2]>33.5)color=[1,.685,.415]
     else if(!task&&color[0]===1)color=[1,.68,.416]

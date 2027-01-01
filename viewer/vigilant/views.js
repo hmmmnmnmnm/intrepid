@@ -30,8 +30,7 @@ const list=[
 const used=new Set()
 export const presets=list.filter(v=>!used.has(v.id)&&used.add(v.id)).map(v=>({...v,...cameras[v.id]}))
 export const byId=new Map(presets.map(v=>[v.id,v]))
-// Keep a separate lookup for inspection stops. Both indexes and the plate
-// renderer use allViews so every stop has a stable, illustrated destination.
+// Service routes have stable addresses, separate from the public catalogue.
 export const accessById=new Map((spec.access||[]).map(a=>[a.id,{
  id:a.id,title:panelName(a),group:a.kind,mode:'walk',zone:a.zone||'service',
  eye:a.eye,target:a.target,fov:a.fov||78,open:a.open,

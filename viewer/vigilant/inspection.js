@@ -24,7 +24,7 @@ export function trail(a){
 // These two rooms share a survey camera with an adjoining passage. Keep
 // the survey preset intact for V, and enter the exact room on inspection.
 const roomViews={
- '01-C04':{view:'seal',look:[.26,-3.1],open:[]},
+ '01-C04':{view:'seal',look:[.07,-2.18],open:[]},
  '01-C05':{view:'afterCross',look:[-3.1,.03],open:['aftP','aftS']}
 }
 export const inspectLink=a=>a.view+(roomViews[a.id]?.view===a.view?'?room='+a.id:'')

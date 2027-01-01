@@ -1,15 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {chapters,tour,catalog,lists,labels,section,validList,nextId,collection,related} from './tour.js'
-import {allViews,byId,accessById,route} from './views.js'
+import {catalog,indexed} from './tour.js'
+import {shortcuts,searchAliases} from './view-picker.js'
+import {allViews,aliases,byId,accessById,route} from './views.js'
 import {cameras,portrait} from './framing.js'
 import {entries,fittings,hullReference} from './inspection.js'
 import {panelName,panelAddress} from './panel-name.js'
 import {outside} from './hardware.js'
+import {systems} from './systems.js'
 import {eyeHeight} from './routes.js'
 import spec from './ship.json' with {type:'json'}
 
-const query=(id,params='')=>collection(id,new URLSearchParams(params))
+const publicIds=new Set(catalog.map(v=>v.id))
 const delta=(a,b)=>a.map((v,i)=>v-b[i])
 const distance=(a,b)=>Math.hypot(...delta(a,b))
 function checkFrame(v,id){
@@ -20,76 +22,66 @@ function checkFrame(v,id){
   if(v.focus)assert.ok(spec.gates[v.focus],id+' / '+v.focus)
 }
 
-test('the five chapters run from the apron through the ship to patrol',()=>{
-  assert.deepEqual(chapters.map(([,ids])=>ids.split(' ').length),[3,3,6,2,4])
-  assert.deepEqual(tour,[
-    'landed','gear','quartersSlice','galley','board','quiet',
-    'fabrication','dcport','suits','jtwingP','galleryP','drive',
-    'command','seatPilot','battery','picketOut','withdrawal','escort'
-  ])
-  assert.deepEqual(lists.tour,tour)
-  for(const id of tour){
-    assert.ok(byId.has(id),id)
-    assert.equal(section(route(id)),'tour',id)
-    assert.ok(related(id).length,id)
-  }
-})
-
-test('each view belongs to one collection, with circular navigation in every list',()=>{
-  const ids=allViews.map(v=>v.id)
-  assert.equal(new Set(ids).size,ids.length)
-  assert.deepEqual(lists.all,catalog.map(v=>v.id))
-  assert.deepEqual(new Set(lists.all),new Set(ids))
-  const members=['tour','explore','plans','access'].flatMap(name=>lists[name])
-  assert.deepEqual(members.sort(),ids.sort())
-  for(const [name,list] of Object.entries(lists)){
-    assert.ok(labels[name]&&list.length,name)
-    assert.equal(new Set(list).size,list.length,name)
-    list.forEach((id,i)=>{
-      assert.ok(validList(name,id),id)
-      if(name!=='all')assert.equal(section(route(id)),name,id)
-      assert.equal(nextId(name,id,1),list[(i+1)%list.length],id)
-      assert.equal(nextId(name,id,-1),list[(i+list.length-1)%list.length],id)
-    })
-  }
-  assert.equal(nextId('tour','svcgear3S',1),nextId('all','svcgear3S',1))
-})
-
-test('unspecified landing, deep links, and inspection links choose the correct sequence',()=>{
-  assert.equal(query(''),'tour')
-  assert.equal(query('suits'),'all')
-  assert.equal(query('suits','list=tour'),'tour')
-  assert.equal(query('seatPilot','list=tour&seat=pilot'),'tour')
-  assert.equal(query('seatPilot','list=tour&seat=captain'),'all')
-  assert.equal(query('gear','list=tour&outside=svcgear3P'),'all')
-  assert.equal(query('suits','list=tour&room=01-P10'),'all')
-  assert.equal(query('svcgear3S','list=access&from=svcgear3S'),'all')
-  assert.equal(query('svcgear3S','list=access'),'access')
-  assert.equal(query('suits','list=plans'),'all')
-  assert.equal(query('unknown','list=tour'),'all')
-  for(const name of ['unknown','constructor','__proto__'])assert.equal(query('suits','list='+name),'all')
-})
-
-test('related details link both ways without duplicate stops or self links',()=>{
-  for(const id of lists.all){
-    const neighbors=related(id)
-    assert.equal(new Set(neighbors).size,neighbors.length,id)
-    for(const next of neighbors){
-      assert.notEqual(next,id)
-      assert.ok(validList('all',next)&&related(next).includes(id),id+' → '+next)
+test('one grouped sequence starts in Flight with the orbit view',()=>{
+  assert.equal(catalog[0].id,'orbit')
+  assert.equal(catalog[0].group,'Flight')
+  assert.equal(publicIds.size,catalog.length)
+  const groups=new Set()
+  let previous
+  for(const view of catalog){
+    const {id,group}=view
+    assert.ok(group&&byId.has(id)&&!accessById.has(id),id)
+    assert.deepEqual(view,{...route(id),group},id)
+    assert.equal(indexed(id),id)
+    checkFrame(view,id)
+    if(group!==previous){
+      assert.ok(!groups.has(group),'split group '+group)
+      groups.add(group)
+      previous=group
     }
   }
-  assert.deepEqual(related('suits'),['manifold','rescuePacks','transferLock'])
-  assert.ok(related('gear').includes('svcgear3S'))
-  for(const [id,a] of fittings){
-    const peers=[...fittings].filter(([key,f])=>key!==id&&f.kind===a.kind)
-    for(const [key] of peers)assert.ok(related(id).includes(key),id+' → '+key)
-  }
-  assert.deepEqual(related('unknown'),[])
 })
 
-test('the directory and picker identify each D2 panel independently of its hull fitting',()=>{
-  assert.equal(fittings.size,101)
+test('deep links preserve the original camera and use its visible neighbour context',()=>{
+  assert.equal(new Set(allViews.map(v=>v.id)).size,allViews.length)
+  for(const view of allViews){
+    const {id}=view,anchor=indexed(id)
+    assert.equal(route(id),view,id)
+    assert.ok(publicIds.has(anchor),id)
+    assert.equal(indexed(anchor),anchor,id)
+    // An omitted assignment falls back to orbit. Only the flank shares this view.
+    if(anchor==='orbit')assert.ok(id==='orbit'||id==='flank',id)
+  }
+  for(const [id,anchor] of Object.entries({
+    rescuePacks:'suits',manifold:'suits',watch:'command',seatSensor:'seatPilot',
+    bench:'workshop',svcgear3S:'gear',svcB1P:'battery'
+  })){
+    assert.equal(indexed(id),anchor,id)
+    assert.ok(!publicIds.has(id),id)
+  }
+  for(const [alias,id] of Object.entries(aliases)){
+    assert.equal(route(alias),route(id),alias)
+    assert.equal(indexed(alias),indexed(id),alias)
+  }
+  for(const name of ['unknown','constructor','__proto__',''])assert.equal(indexed(name),'orbit')
+})
+
+test('keyboard shortcuts and search terms target only the visible views',()=>{
+  assert.equal(new Set(shortcuts).size,shortcuts.length)
+  for(const id of shortcuts)assert.ok(publicIds.has(id),id)
+  const terms=searchAliases(catalog)
+  assert.deepEqual([...terms.keys()],[...publicIds])
+  assert.match(terms.get('suits'),/\bspacesuit\b/i)
+  assert.match(terms.get('suits'),/01-P10/)
+  assert.match(terms.get('dcport'),/\bD8\b/i)
+  for(const [alias,id] of Object.entries(aliases))
+    assert.ok(terms.get(indexed(id)).split(' ').includes(alias),alias)
+  const keywords=[...terms.values()].join(' ').toLowerCase()
+  for(const id of accessById.keys())assert.ok(!keywords.includes(id.toLowerCase()),id)
+})
+
+test('the directory and direct links identify each D2 panel independently of its hull fitting',()=>{
+  assert.equal(fittings.size,spec.access.length)
   assert.equal(accessById.size,fittings.size)
   const titles=new Set()
   for(const a of spec.access){
@@ -99,7 +91,7 @@ test('the directory and picker identify each D2 panel independently of its hull 
     assert.equal(entry.title,panelName(a),id)
     assert.equal(v.title,entry.title,id)
     assert.match(v.title,/\b(controls|panel)\b/,id)
-    assert.equal(section(v),'access',id)
+    assert.ok(v.access&&!publicIds.has(id),id)
     assert.equal(v.zone,'service',id)
     assert.deepEqual(v.eye,a.eye,id)
     assert.deepEqual(v.target,a.target,id)
@@ -145,9 +137,9 @@ test('every service link uses an exterior preset without changing its regular ca
   for(const id of ['suits','01-P10','svcunknown',''])assert.equal(outside(id),undefined)
 })
 
-test('six deployed pads frame their own wells in landscape and portrait',()=>{
+test('each deployed pad frames its own well in landscape and portrait',()=>{
   const pads=[...fittings].filter(([,f])=>f.kind==='gear')
-  assert.equal(pads.length,6)
+  assert.equal(pads.length,spec.feet.length*2)
   for(const [id,f] of pads){
     const v=outside(id),[x,,z]=f.p
     assert.equal(v.id,'gear')
@@ -168,6 +160,9 @@ test('six deployed pads frame their own wells in landscape and portrait',()=>{
 })
 
 test('framing overrides preserve walkable eye positions and keep EVA close-ups in the bay',()=>{
+  const state={mode:'walk',pose:{},position:[0,0,0],zone:'deck'}
+  const sys=systems(state)
+  sys.configure('earth',true)
   for(const id of new Set([...Object.keys(cameras),...Object.keys(portrait)])){
     const view=byId.get(id)
     assert.ok(view,id)
@@ -175,6 +170,9 @@ test('framing overrides preserve walkable eye positions and keep EVA close-ups i
     for(const v of [view,{...view,...portrait[id]}]){
       checkFrame(v,id)
       if(v.mode!=='walk'||v.seat)continue
+      state.zone=v.zone||'deck'
+      if(!['apron','car'].includes(v.zone))assert.ok(sys.canWalk(v.eye[0],v.eye[2]),id)
+      if(['apron','car'].includes(v.zone))continue
       const level=spec.levels[v.zone]||spec,[x,y,z]=v.eye
       const contains=([a,b,c,d])=>a<=x&&x<=c&&b<=z&&z<=d
       assert.ok(level.walk.some(contains)&&!level.blocks.some(contains),id)

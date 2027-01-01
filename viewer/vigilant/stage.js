@@ -80,7 +80,7 @@ export async function stage(canvas,state,camera,progress){
  // Only walk uses the HDR contact and diffusion pass. The section camera,
  // navigation feeds and low-memory path render straight to their targets.
  let optics
- const useOptics=()=>hdr&&(state.high||(!matchMedia('(pointer: coarse)').matches&&size.x*size.y<=2600000))
+ const useOptics=()=>hdr&&(state.high||(!matchMedia('(pointer: coarse)').matches&&size.x*size.y<=4608000))
  if(hdr)scene.environment=makeEnvironment()
  const key=new T.DirectionalLight(0xffefd9,4),fill=new T.HemisphereLight(0xe7f0ff,0xb0cbee,1),rim=new T.DirectionalLight(0xc4ddff,2)
  key.target.position.set(0,0,48);rim.target=key.target
@@ -138,6 +138,7 @@ export async function stage(canvas,state,camera,progress){
        const {min,max}=geom.boundingBox,uv=new Float32Array(pos.count*2)
        // Each FEED mesh contains two separate readouts, one on either side
        // of the centreline. Give each its own left-to-right texture span.
+       const reversed=['panel/DC DISPATCH','panel/SIGNALS','panel/AP','panel/AS'].includes(tags.screen)
        const paired=tags.screen.startsWith('panel/FEED ')&&min.x<0&&max.x>0
        let left=max.x,right=min.x
        if(paired)for(let i=0;i<pos.count;i++){
@@ -148,7 +149,8 @@ export async function stage(canvas,state,camera,progress){
        for(let i=0;i<pos.count;i++){
           const x=pos.getX(i)
           const x0=paired&&x>0?left:min.x,x1=paired&&x<0?right:max.x
-          uv[i*2]=(x-x0)/(x1-x0)
+          const u=(x-x0)/(x1-x0)
+          uv[i*2]=reversed?1-u:u
           uv[i*2+1]=(pos.getY(i)-min.y)/(max.y-min.y)
        }
        geom.setAttribute('uv',new T.BufferAttribute(uv,2))
@@ -206,14 +208,14 @@ export async function stage(canvas,state,camera,progress){
    if(sig!==prev){
      prev=sig;renderer.shadowMap.needsUpdate=true
      key.castShadow=!(inside||cut)
-     key.intensity=inside?.19:cut?2.23:profile?.power||(state.landed?3.2:4.42)
+     key.intensity=inside?.19:cut?2.75:profile?.power||(state.landed?3.2:4.42)
      key.color.fromArray(profile?.key||[1,.89,.79])
      key.position.copy(key.target.position).addScaledVector(profile?.sun||v(-.63,.69,.55).normalize(),97)
      rim.position.copy(key.target.position).add(v(62,35,54))
-     rim.intensity=inside?.17:cut?1.1:profile?.bounce||2.35
-     fill.intensity=inside?.32:cut?1.39:state.landed?1.95:profile?.fill||1.32
+     rim.intensity=inside?.17:cut?1.45:profile?.bounce||2.35
+     fill.intensity=inside?.32:cut?1.12:state.landed?1.95:profile?.fill||1.32
      lamp.intensity=inside?.12:state.landed?5.2:0
-     scene.environmentIntensity=inside?.195:profile?.probe||(cut?.61:state.landed?.73:.42)
+     scene.environmentIntensity=inside?.238:profile?.probe||(cut?.61:state.landed?.73:.42)
      renderer.toneMappingExposure=inside?1.01:profile?.exposure||(cut?.99:state.landed?1.01:.86)
      renderer.localClippingEnabled=exploded
      renderer.clippingPlanes=cut&&!exploded?[cutPlane]:[]
@@ -309,7 +311,7 @@ export async function stage(canvas,state,camera,progress){
    if(inside){
      if(state.seat)lamp.intensity=.15
      else if(state.zone==='service')lamp.intensity=state.view.access&&!state.start ? .34 : .24
-     else lamp.intensity=room==='01-P10' ? .12 : .28
+     else lamp.intensity=room==='01-P10' ? .12 : .176
    }
    lamp.position.copy(camera.position)
    const flying=!state.landed&&!cut&&state.environment!=='dock'&&(state.seat||state.manoeuvred)

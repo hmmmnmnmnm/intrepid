@@ -16,7 +16,12 @@ const stations={
   sensor:['05','SENSORS','TRACKING WINDOWS','PASSIVE'],
   operations:['06','DEFENCE','MAGAZINE REGISTER','SAFE'],
   'RELIEF HELM':['P','RELIEF HELM','INERTIAL','LOCAL'],
+  SIGNALS:['R1','SIGNALS','RELAY','PICKETS'],
+  'DC DISPATCH':['D8','HULL INTEGRITY','D1','MONITOR'],
   'LOOP P':['P','DAMAGE CONTROL','LOOP P','D1'],
+  FP:['FP','CONVERTER','FWD PORT'], AP:['AP','CONVERTER','AFT PORT'],
+  FS:['FS','CONVERTER','FWD STARBOARD'], AS:['AS','CONVERTER','AFT STARBOARD'],
+  HP:['HP','THERMAL LOOP','PORT'], HS:['HS','THERMAL LOOP','STARBOARD'],
   WATCH:['03','MESS','RELIEF ORDER','SHIP TIME'],
   LIBRARY:['03','LISTENING DESK','ARCHIVE','LOCAL'],
   LOAD:['03','ERGOMETER','INTERVALS','PROGRAM'],
@@ -37,7 +42,7 @@ const beds=[[40.13,44.84,7.02,4.60],[45.08,49.95,7.02,4.60],[52.26,56.56,7.02,4.
 const net=beds.map(([a,b,w,h])=>(b-a-.16)*(w-.16)*(h-.16))
 const load=net.map(v=>560*v/net.reduce((a,b)=>a+b))
 
-// Only the six desks and the relief repeater need to refresh. Keep quantized
+// Refresh live stations when the measured state changes. Keep quantized
 // travel distinct from the end stops, including the last fraction of a stroke.
 function travel(progress=0){
   return progress===0?0:progress===1?100:Math.max(1,Math.min(99,Math.round(progress*100)))
@@ -49,8 +54,10 @@ export function reading(key,{order={},pose={},instruments={},environment='earth'
   switch(key){
     case 'pilot':case 'RELIEF HELM':return {heading,pitch,bank,environment}
     case 'navigation':return {environment,heading}
-    case 'captain':return {station,pickets:pickets.map(position)}
+    case 'SIGNALS':case 'captain':return {station,pickets:pickets.map(position)}
+    case 'FP':case 'FS':case 'AP':case 'AS':case 'HP':case 'HS':
     case 'systems':return {load,heat}
+    case 'DC DISPATCH':return {seals:['splitFore','splitAft'].map(position)}
     case 'sensor':return {pickets:pickets.map(position)}
     case 'operations':return {covers:Object.keys(banks).map(position),battery:position('battery')}
     default:return null
@@ -144,7 +151,7 @@ function draw(canvas,key,feed,data){
     stroke([[x-44*f,y],[x+40*f,y]],quiet,2)
   }
   const ref=data?.environment?.toUpperCase()
-  const status=key==='systems'?loads[data.load].toUpperCase():
+  const status=data?.load?loads[data.load].toUpperCase():
     key==='captain'?formation[data.station].name.toUpperCase():
     key==='navigation'?(ref==='WARP'?'IN TRANSIT':'PLAN'):
     key==='operations'?(data.battery===100?'TRAINED':data.battery?'TRAINING':'PARKED'):
@@ -297,6 +304,80 @@ function draw(canvas,key,feed,data){
     list(846,269,460,[['FIXED RAILS','02'],['TWIN RAILS','04'],['TWIN BEAMS','12']],56)
     const open=Object.values(banks).reduce((n,count,i)=>n+(data.covers[i]===100?count:0),0)
     foot('COVERS    /    SIX BANKS','EXPOSED   '+open+' / 192')
+  }else if(key==='HP'||key==='HS'){
+    const {surplus,limit}=project(data)
+    const c=surplus<0?gold:green
+    grid(34,110,480,280,36)
+    for(let i=0;i<20;i++){
+      const x=52+i*22
+      box(x,149,16,151,line)
+      const fraction=Math.min(1,Math.max(0,data.heat/5-i))
+      box(x,300-fraction*151,16,fraction*151,i>=16?gold:green)
+    }
+    mid('INITIAL STORE   '+data.heat+'%',271,352,33,ivory,true)
+    list(553,145,519,[['CAPACITY','20 GJ'],['SURPLUS',surplus.toFixed(1)+' MW',c],
+      ['TIME LIMIT',limit===null?'CONTINUOUS':limit.toFixed(1)+' s',c],
+      ['RESERVE',(20-data.heat*.2).toFixed(1)+' GJ']],68)
+    foot('LOAD STUDY   /   COMMON STORE','VACUUM')
+  }else if(['FP','FS','AP','AS'].includes(key)){
+    const {power,spare}=project(data)
+    grid(34,101,557,302,34)
+    for(const [i,id] of ['FP','FS','AP','AS'].entries()){
+      const y=144+i*71, c=id===key?green:quiet
+      box(62,y-23,97,46,id===key?'#155655':line)
+      mid(id,111,y,31,c,true)
+      stroke([[159,y],[218,y],[232,y-13],[252,y+13],[266,y],[370,y]],c,4)
+      mark(313,y,c)
+      ring(370,y,6,c,3,c)
+    }
+    box(368,144,5,213,green)
+    stroke([[371,251],[465,251]],green,5)
+    ring(490,251,28,green,4,dark)
+    mid('DC',490,251,22,green,true)
+    mid('BUS',490,308,25,ivory,true)
+    datum(645,139,'TOTAL DEMAND',String(power),'GW',green,67)
+    list(645,270,422,[['BUS MARGIN',spare+' GW'],['UNIT RATING','450 GW'],['ROD CAPACITY','5.2 kg']],57)
+    foot('LOAD STUDY    /    4 UNITS','COMMON BUS   1,800 GW')
+  }else if(key==='SIGNALS'){
+    // Schematic. The two shoulders are the launch points, not the hatches
+    // through which crew enter the radio room. Follow both actual strokes.
+    grid(32,105,566,290,32)
+    ship(315,250,4.9)
+    const label=p=>p===100?'DEPLOYED':p===0?'STOWED':p+'%'
+    data.pickets.forEach((p,i)=>{
+      const x=285,d=i===0?-1:1,y=250+d*(84+p*.48),color=p===100?green:p?gold:quiet
+      stroke([[x,250+d*73],[x,y],[x+27,y],[x+42,y-d*15],[x+95,y-d*15]],color,3)
+      ring(x,y,11,color,4,dark)
+      mid(i===0?'PORT':'STBD',x+138,y-d*15,23,color,true)
+    })
+    list(640,147,430,[['ESCORT',formation[data.station].name.toUpperCase()],
+      ['PORT',label(data.pickets[0])],['STBD',label(data.pickets[1])],
+      ['DEPLOYED',two(data.pickets.filter(p=>p===100).length)+' / 02',green]],65)
+    foot('BOW LEFT    /    RELAY PLAN','PICKET CARRIAGES')
+  }else if(key==='DC DISPATCH'){
+    // Locate actual forward and aft spine closures on the pressure plan.
+    grid(36,105,593,290,32)
+    ship(332,250,5.96)
+    const seals=['FWD','AFT']
+    data.seals.forEach((t,i)=>{
+      const x=332+([52.26,61.04][i]-48)*5.96
+      const color=t===0?green:gold
+      stroke([[x,228],[x,272]],color,6)
+      const dx=i?53:-53
+      stroke([[x,213],[x+dx,151],[x+dx,132]],color,2)
+      mid(seals[i],x+dx,119,22,white,true)
+    })
+    const label=t=>t===0?'SEALED':t===100?'OPEN':t+'%'
+    list(667,143,404,[['FWD SEAL',label(data.seals[0]),data.seals[0]?gold:green],
+      ['AFT SEAL',label(data.seals[1]),data.seals[1]?gold:green]],56)
+    text('PORT REPAIR BAY',666,271,22,quiet)
+    for(let i=0;i<4;i++){
+      const x=671+i*105,c=i===3?gold:green
+      box(x,306,83,75,'#193542')
+      mid(two(3+i),x+42,341,35,c,true)
+      box(x,376,83,6,c)
+    }
+    foot('03 – 05    CHARGING','06   /   ISOLATED')
   }else if(feed){
     const i=+feed[1]-1,[a,b]=beds[i],t=load[i],carbon=t*.51/.999118
     for(const [j,[s,p,w]] of beds.entries()){
@@ -313,7 +394,7 @@ function draw(canvas,key,feed,data){
     text('STATION   '+a.toFixed(2)+' – '+b.toFixed(2)+' m',41,391,23,ivory,'left',true)
     datum(594,131,'ORDER PER BED',t.toFixed(2),'t',green,63)
     list(594,270,468,[['GRAPHITE',carbon.toFixed(2)+' t'],['TORCH WATER',(t-carbon).toFixed(2)+' t'],['PAIR', (2*t).toFixed(2)+' t',ivory]],54)
-    foot('B'+(i+1)+'P   /   B'+(i+1)+'S     MATCHED ORDER','TWO HANDLES')
+    foot('B'+(i+1)+'P   /   B'+(i+1)+'S     MATCHED ORDER','BOTH ISOLATED')
   }else if(key==='LOOP P'){
     const x=307,y=255
     grid(39,109,524,284,40)
@@ -389,11 +470,11 @@ function draw(canvas,key,feed,data){
       for(let j=-9;j<=9;j++)box(x+22*j-4,y+55*d-9,8,18,ivory)
       ring(x+129*d,337,44,quiet,6);ring(x+129*d,337,14,trace)
     }
-    for(let i=-2;i<=2;i++){
-      ring(x+i*102,y,41,quiet,4,dark);ring(x+i*102,y,14,green,3)
+    for(let i=-1.5;i<=1.5;i++){
+      ring(x+i*136,y,41,quiet,4,dark);ring(x+i*136,y,14,green,3)
     }
     stroke([[136,118],[516,118],[498,104],[516,118],[498,132]],gold,4)
-    list(662,146,400,[['TRACKS','P + S'],['WHEELS','05 EACH'],['FORWARD','TEST'],['REVERSE','TEST']],74)
+    list(662,146,400,[['TRACKS','P + S'],['WHEELS','04 EACH'],['FORWARD','TEST'],['REVERSE','TEST']],74)
     foot('ASSEMBLY    /    02 OF 03','NEXT   LINK')
   }else if(key==='03 LINK'){
     grid(49,131,526,236,39)

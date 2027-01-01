@@ -1,14 +1,12 @@
 # Vigilant R13
 
-[Open the viewer](../../docs/viewer/vigilant/index.html#landed?list=tour) · [Find a service route](../../docs/viewer/vigilant/guide/service.html) · [Browse 289 cameras](../../docs/viewer/vigilant/guide/gallery.html) · [Open the mission briefing](../../docs/viewer/vigilant/guide/index.html)
+[Open the viewer](../../docs/viewer/vigilant/index.html#orbit) · [Find a service route](../../docs/viewer/vigilant/guide/service.html) · [Browse the gallery](../../docs/viewer/vigilant/guide/gallery.html) · [Open the mission briefing](../../docs/viewer/vigilant/guide/index.html)
 
-## Take the tour
+## Choosing a view
 
-A fresh visit starts at Caldera 09. Follow the 18 stops with the arrows, the bracket keys, or a swipe across the view name. **V** opens the photo index. Choose **Exit tour** to return to your previous setup. **Resume tour** returns to the same stop. A direct link such as `#suits` keeps the full gallery active. Use `#suits?list=tour` for stop 9.
+A fresh visit opens in orbit. Both ships use the same grouped picker. The category and position in the lower left follow the active view. Use the arrows, bracket keys or a swipe across the name to step through the gallery. **V** opens the index. **/** searches by number, room or task.
 
-**Explore** has 78 alternate angles and details. **Plans** has 50 drawings and sections. **Access** has 143 inspection and transit views. **All views** restores all 289 positions and their original numbering. Search across collections with **/** by number, room or task. Related views at the suit bay lead to No. 05’s purge check and the oxygen supply. The same menu on a service panel switches between fittings in its family.
-
-Try **#286**. **See outside** takes you from the S3 controls to the two struts and their shared foot. **Back to panel** restores your inspection. For a walk from a ladder, use **J**. The marker indicates the surveyed fitting. For internal equipment the directory shows its location and the exterior camera shows the connected hardware.
+**J** opens Access. Search for the S3 landing pad to inspect its brake and downlock. **See outside** shows both struts and their shared foot. **Back to panel** restores the inspection. Service positions, alternate camera angles and transfer routes retain their direct links. When you arrive by one of these links, the arrows continue at the related gallery view.
 
 ## Red Watch
 
@@ -48,9 +46,9 @@ Edit the R13 entries in `weapons.js`. The viewer panel and the chapter generated
 **J · Access** opens a searchable directory of 46 compartments and 101 hull fittings. Enter a room number, equipment name, door, or service. The card shows the job, installed equipment or feeds, and route from the nearest ladder on that deck. The route assumes operable doors and a stowed lift. The small map puts the bow at left and port above.
 
 - **Inspect** opens the room or the working face inside the hull. **Start at ladder** puts you at the beginning of the gold trace. Blue dots mark the ladders. The gold ring marks the destination.
-- The [bed isolation aisle](../../docs/viewer/vigilant/index.html#seal?room=01-C04) and [after crossing](../../docs/viewer/vigilant/index.html#afterCross?room=01-C05) have their own inspection positions. The survey views on either side remain available in **V**.
+- The [bed isolation aisle](../../docs/viewer/vigilant/index.html#seal?room=01-C04) and [after crossing](../../docs/viewer/vigilant/index.html#afterCross?room=01-C05) have their own inspection positions. Use **J** to look up the adjoining compartments.
 - Drag to look. Use **W A S D** to walk, **I** at a door and **E / Q** to ascend or descend at a ladder. The camera crouches automatically in a tube. **R** returns to the start of the current view or route.
-- In Access, **Decks** groups the three levels, sections and off-watch spaces. **Inspection** groups the service circuits, service index and procedures. **V · Views** still includes all working positions and sections.
+- In Access, **Decks** groups the three levels, sections and off-watch spaces. **Inspection** groups the service circuits, service index and procedures. **V · Views** opens the same 52 compositions as the gallery. Inspection panels and alternate angles stay out of the sequence.
 - On the [briefing page](../../docs/index.html), use **Choose ship** or **Shift + V** to board either ship. The original **3D viewer** link still opens Intrepid SC-07.
 - In either web viewer, use **Ships** or **Shift + V** to change vessels at a corresponding view when available. Choose **See both ships in formation** for the joint view. Open **Guide** or press **?** for the current ship’s briefing. It opens in a new tab so you keep your place in 3D. Each ship keeps its own sound preferences.
 
@@ -75,7 +73,7 @@ node site/check.mjs
 python3 -m http.server --bind 127.0.0.1 --directory docs 8786
 ```
 
-[Open R13](http://127.0.0.1:8786/viewer/vigilant/index.html#landed?list=tour) · [Compare the hulls](http://127.0.0.1:8786/viewer/vigilant/index.html#alongside) · [Separate the decks](http://127.0.0.1:8786/viewer/vigilant/index.html#exploded)
+[Open R13](http://127.0.0.1:8786/viewer/vigilant/index.html#orbit) · [Compare the hulls](http://127.0.0.1:8786/viewer/vigilant/index.html#alongside) · [Separate the decks](http://127.0.0.1:8786/viewer/vigilant/index.html#exploded)
 
 For a copy that opens directly from disk, build the site first, then run `node viewer/vigilant/build.mjs --portable=/absolute/path/to/new-folder`. Keep the resulting directory together. Open `viewer/vigilant/index.html` in that copy. The portable build includes both models as local scripts for browsers with file access restrictions. The hosted edition uses binary glTF.
 
@@ -86,7 +84,7 @@ For a copy that opens directly from disk, build the site first, then run `node v
 - `systems.js` models motion, isolation and passage. `routes.js` searches the deck clearances on a 5 cm grid. `inspection.js` identifies doors along each route. The live panel in `directory.js` and the printed diagrams draw from these same records.
 - `mission.js` binds Operations, Endurance and Support to the viewer. `orders.js` holds the presets, station offsets and exercise state. `endurance.js` uses the guide’s ratings. `coverage.js` draws the sampled Guardian beam sectors.
 - `views.js` combines the ship cameras, the studies in `stations.js` and the exported crew and equipment views. The build generates the gallery and service index from `gallery.mjs` and `service.mjs`.
-- With the server running on port 8786 and Playwright installed, `node viewer/vigilant/plates.mjs` renders missing stills for the 289 gallery views and two room details. To refresh specific frames append the stills directory and camera IDs. The two detail IDs are `room01-C04` and `room01-C05`. Set `PLAYWRIGHT_PATH`, `CHROME_PATH` or `FLEET_URL` to override local defaults.
-- `tour.js` defines the sequence, collections and related views. `framing.js` contains camera retakes and narrow-screen variants. `lighting.js` ranks compartment fixtures and accounts for door positions. `hardware.js` frames fittings from surveyed points. After changing views, regenerate the affected stills, run `node viewer/vigilant/thumbnails.mjs` with FFmpeg and cwebp installed, then rebuild the site.
+- With the server running on port 8786 and Playwright installed, `node viewer/vigilant/plates.mjs` renders missing stills for the 289 camera positions and two room details. To refresh specific frames append the stills directory and camera IDs. The two detail IDs are `room01-C04` and `room01-C05`. Set `PLAYWRIGHT_PATH`, `CHROME_PATH` or `FLEET_URL` to override local defaults.
+- `tour.js` defines one public sequence for the viewer and gallery, plus the parents of unlisted locations. `framing.js` contains camera retakes and narrow-screen variants. `lighting.js` ranks compartment fixtures and accounts for door positions. `hardware.js` frames fittings from surveyed points. After changing views, regenerate the affected stills and rebuild the site.
 - `gear-clearance.test.mjs` checks the packed mesh independently of the controller. It requires 100 mm of horizontal clearance between the full reach of each lower R2 and B6 mount and every moving gear triangle at any extension.
 - `check.mjs` checks the models, cameras, fittings, operating interlocks and guide links. It replays every indexed route with only the listed thresholds open and checks both ends of each tube run. It does not calculate structural loads or fluid flow.

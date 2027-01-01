@@ -30,9 +30,9 @@ const surface=`
               * (1.-smoothstep(.002,.011,fwidth(uv.y)));
  float value = .62*pores + .32*brush + .23*stipple - .11*oxide + .45*tread + .17*twill + growth;
  diffuseColor.rgb *= clamp(.963+value*wear,.32,1.61);
- diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.29,.313,.325),.44*wear*scar);
+ diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.29,.313,.325),.126*wear*scar);
  diffuseColor.rgb += cloth*vec3(.082,.067,.059)*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);
- roughnessFactor=clamp(roughnessFactor+wear*(.37*pores+.33*brush+.13*stipple+.11*oxide-.17*scar+.059*tread)-.061+.25*cloth,.19,.97);
+ roughnessFactor=clamp(roughnessFactor+wear*(.37*pores+.33*brush+.13*stipple+.11*oxide-.17*scar+.059*tread)-.101+.26*cloth,.19,.97);
  // A shallow embossed tread, scored paint, cross weave and open wood pores.
  vec3 dp=dFdx(-vViewPosition),dq=dFdy(-vViewPosition);
  vec3 tp=cross(dq,normal),tq=cross(normal,dp);
@@ -83,7 +83,7 @@ if (interiorWeight>0.) {
     // selection. Keep its pool local to the receiving compartment.
     float reach=receiver==abs(stripAim[j].w)?1.:.12;
     vec3 power=stripColor[j].rgb*fall*fall*emitter*reach/(d2+stripPoint[j].w);
-    irradiance+=power*(.11+.96*max(0.,dot(N,L)));
+    irradiance+=power*(.074+1.06*max(0.,dot(N,L)));
     vec3 projected=axis-R*dot(R,axis);
     float slide=-dot(offset,projected)/max(.001,dot(projected,projected));
     vec3 source=offset+axis*clamp(slide,-halfWidth,halfWidth);
@@ -93,7 +93,7 @@ if (interiorWeight>0.) {
       *BRDF_GGX(mat3(viewMatrix)*specL,geometryViewDir,geometryNormal,material);
   }
   float peak=max3(reflectedLight.directSpecular);
-  reflectedLight.directSpecular/=1.+.28*max(0.,peak-1.);
+  reflectedLight.directSpecular/=1.+.19*max(0.,peak-1.);
 }
 `
 

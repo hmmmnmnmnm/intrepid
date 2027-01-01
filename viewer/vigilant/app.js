@@ -1,4 +1,3 @@
-import {tour,validList,collection} from './tour.js'
 import {outside,projectFitting} from './hardware.js'
 import {portrait} from './framing.js'
 import {PerspectiveCamera,Vector3,MathUtils} from 'three'
@@ -29,15 +28,13 @@ const validTank=new Set(Object.values(spec.groups).map(t=>t.tank).filter(Boolean
 const validEnv=id=>places.some(e=>e.id===id)
 let rig,frame,stick=[0,0],pointer,previous=0,refresh=0,ready=false
 let handledHash=location.hash
-let previousTrip=history.state?.trip,previousPanel=history.state?.panel,adjusted=false
-s.resume=history.state?.resume
+let previousPanel=history.state?.panel,adjusted=false
 orbit.addEventListener('start',()=>{adjusted=true})
 function updateHash(){
  // A browser navigation can arrive just before a frame. Leave the incoming
  // fragment alone until hashchange has handled it.
  if(location.hash!==handledHash)return
  const q=new URLSearchParams()
- if(s.list!=='all'&&validList(s.list,s.id))q.set('list',s.list)
  if(s.outside)q.set('outside',s.outside)
  if(s.environment!=='earth')q.set('env',s.environment)
  if(s.start)q.set(s.start.room?'room':'from',s.start.entry.id)
@@ -50,9 +47,7 @@ function updateHash(){
  if(active.length)q.set('open',active.join(','))
  else if(s.view.open)q.set('open','')
  const hash='#'+s.id+(q.size?'?'+q.toString().replaceAll('%2C',','):'')
- if(hash!==location.hash||history.state?.resume!==s.resume){
-   history.replaceState({trip:s.list==='tour'?previousTrip:null,panel:s.outside?previousPanel:null,resume:s.resume},'',hash)
- }
+ if(hash!==location.hash)history.replaceState({panel:s.outside?previousPanel:null},'',hash)
  handledHash=location.hash
 }
 function sync(){
@@ -118,9 +113,6 @@ function choose(id,options={}){
  const link=options.outside&&outside(options.outside)
  const external=link?.id===id?link:null
  const v=external||route(id),start=departure(options.from,v)||roomPosition(options.room,v)
- const list=!start&&!external&&validList(options.list,v.id)?options.list:'all'
- if(list==='tour')s.resume=v.id
- s.list=list
  s.outside=external?options.outside:''
  let env=v.env||options.env||s.environment
  if(!validEnv(env))env='earth'
@@ -148,28 +140,12 @@ function choose(id,options={}){
  if(env==='berth'||env==='dock')flight.reset()
  refreshUI(options.keepPanel)
 }
-// Each tour stop has its own equipment state. Restore the visitor's orders,
-// environment and mechanisms when they leave it, including on panel lookup.
-function browse(id,list,options={}){
- if(list==='tour'&&tour.includes(id)){
-   if(s.list!=='tour')previousTrip=handledHash
-   s.order=readOrder()
-   return choose(id,{list,reset:true,env:'earth'})
- }
- if(s.list==='tour'){
-   const q=new URLSearchParams(previousTrip?.split('?')[1])
-   s.order=readOrder(q)
-   const open=options.from||options.room?undefined:route(id).open||q.get('open')?.split(',')
-   return choose(id,{list,reset:true,env:q.get('env')||'earth',open,...options})
- }
- return choose(id,{list,...options})
-}
 function restore(hash=location.hash){
  handledHash=location.hash
  const [id,q]=hash.slice(1).split('?')
  const p=new URLSearchParams(q)
  s.order=readOrder(p)
- choose(id||(!p.size?tour[0]:'orbit'),{list:collection(id,p),outside:p.get('outside'),reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
+ choose(id||'orbit',{outside:p.get('outside'),reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
  if(p.get('panel')==='overview'){ui.openOverview();updateHash()}
 }
 function gate(id){
@@ -181,18 +157,17 @@ function act(type,value){
  if(type==='stick'){stick=value;return}
  if(!ready)return
  switch(type){
-   case 'view':return browse(value,'all')
-   case 'browse':return browse(value.id,value.list)
-   case 'resume':return browse(s.resume||tour[0],'tour')
-   case 'leaveTour':
-     if(previousTrip)return restore(previousTrip)
-     s.list='all';return refreshUI()
+   case 'view':{
+     // A transfer preset temporarily puts the ship in dock. Let a pilot
+     // take the helm when stepping out of the transfer views into Flight.
+     const leaveDock=s.environment==='dock'&&s.view.env==='dock'&&['command','seatPilot','orbit'].includes(value)
+     return choose(value,leaveDock?{env:'earth'}:{})
+   }
    case 'outside':{
      const hardware=outside(value)
      if(!hardware)return
-     const origin=s.list==='tour'?previousTrip:handledHash
-     const q=new URLSearchParams(origin?.split('?')[1])
-     for(const key of ['list','room','from','seat','outside','panel','tank','chase'])q.delete(key)
+     const q=new URLSearchParams(handledHash.split('?')[1])
+     for(const key of ['room','from','seat','outside','panel','tank','chase'])q.delete(key)
      previousPanel=s.id===value&&!s.start?handledHash:'#'+value+(q.size?'?'+q:'')
      s.order=readOrder()
      return choose(hardware.id,{outside:value,reset:true,env:'earth'})
@@ -219,8 +194,8 @@ function act(type,value){
      sys.resetMission()
      if(s.view.formation)return choose('orbit',{keepPanel:true})
      break
-   case 'inspect':return browse(value.view,'all',{room:value.id})
-   case 'depart':return browse(value.view,'all',{from:value.id})
+   case 'inspect':return choose(value.view,{room:value.id})
+   case 'depart':return choose(value.view,{from:value.id})
    case 'env':{
      if(value==='warp'&&readiness(g).active){
        ui.close();return ui.notify('Recover the pickets and sled and stow the battery and covers before warp.')
@@ -232,9 +207,9 @@ function act(type,value){
      if(value==='jovian'&&id==='orbit')id='jovian'
      return choose(id,{env:value,seat:s.seat?.id})
    }
-   case 'reset':flight.reset();return choose(s.id,{reset:true,list:s.list,outside:s.outside,[s.start?.room?'room':'from']:s.start?.entry.id,seat:s.seat?.id})
+   case 'reset':flight.reset();return choose(s.id,{reset:true,outside:s.outside,[s.start?.room?'room':'from']:s.start?.entry.id,seat:s.seat?.id})
    case 'seat':return choose(['systems','sensor','operations'].includes(value)?'watch':'command',{seat:value})
-   case 'pilot':return choose('command',{seat:'captain'})
+   case 'pilot':return choose('seatPilot')
    case 'sit':
      if(!s.seat&&!s.atWatch)return ui.notify('Take a seat in either watch room, or press P to pilot.')
      return s.seat?choose(s.position[0]>0?'watch':'command'):act('seat',s.position[0]>0?'operations':'captain')
@@ -317,7 +292,7 @@ function move(dt){
      // Turn away from the rungs to face the newly reached passage.
      camera.rotation.set(-.1,c.z>70?0:Math.PI,0)
      s.view=route(({deck:c.z>70?'drivewatch':'junction',upper:c.z>70?'escapeTop':'companion',service:c.z>70?'aftLadder':'serviceFore'})[c.to])
-     s.id=s.view.id;s.list='all'
+     s.id=s.view.id
      s.message=({deck:'D1 · Main deck',service:'D2 · Service deck · low overhead',upper:'D3 · Upper deck'})[c.to]
      refreshUI()
    }
@@ -385,7 +360,6 @@ on(window,'keyup',e=>keys.delete(e.code))
 on(window,'blur',()=>{keys.clear();flight.release();pointer=null})
 on(window,'hashchange',()=>{
  if(!ready)return
- previousTrip=history.state?.trip
  previousPanel=history.state?.panel
  restore()
 })
