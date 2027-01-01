@@ -286,7 +286,7 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  const crewIds=['seatPilot','seatSensor','seatCaptain','seatSystems','seatNavigation','seatOperations'];
  add('Six seats on the bridge','crew',crew.map((p,i)=>'<figure>'+photo(crewIds[i])+'<div class="small">'+esc(p.seat)+'<span class="gold">'+esc(p.team)+'</span></div><h3>'+esc(p.name)+'</h3><p>'+esc(p.bio)+'</p></figure>').join(''),'Action stations   /   Duty teams');
  photos('From a quiet watch to quarters',
- 'command|Bridge|Bell steers with a stick and throttle. Tan has voice and tactical controls on the arms of the command chair.',
+ 'command|Bridge|Bell flies with a stick and throttle. Tan controls thrust and voice on the left armrest and the tactical plot on the right.',
  'watch|Bridge · Tactical overview|Sen and Costa take the port wing. Bell and Varga sit to starboard. Okoro checks the next leg beneath the common plot on the after bulkhead.',
  'flightHall|Port cabin passage|Follow this passage forward to the isolation panel on B1P. The galley opens behind the bunks.',
  'watchHall|Starboard cabin passage|Keep the turn into the medical bay clear. The B1S panel lies farther forward.');

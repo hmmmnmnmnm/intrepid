@@ -2,6 +2,7 @@ import {searchAliases,viewTerms} from './view-picker.js'
 import {tubeNames} from './terminology.js'
 import {catalog,indexed} from './tour.js'
 import {outside} from './hardware.js'
+import {bridgeControls} from './bridge-layout.js'
 // Check the deployed R15 at a subpath, with no network or graphics driver.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -87,6 +88,18 @@ function model(bytes,escort) {
       counts[layer]=(counts[layer]||0)+n/3
     }
   }
+  // The downloadable ship must carry the controls and a self-contained
+  // face, even when opened without the live renderer.
+  const consoles=data.nodes.find(n=>n.extras.system==='consoles')
+  const {thrust}=consoles.extras
+  const [pod,...duplicates]=data.meshes[consoles.mesh].primitives.filter(p=>data.materials[p.material].name===thrust.material)
+  assert(pod&&!duplicates.length&&pod.attributes.TEXCOORD_0!=null)
+  const {baseColorTexture}=data.materials[pod.material].pbrMetallicRoughness
+  const image=data.images[data.textures[baseColorTexture.index].source]
+  assert.equal(image.mimeType,'image/png')
+  const {byteOffset,byteLength}=data.bufferViews[image.bufferView]
+  const face=bytes.subarray(end+8+byteOffset,end+8+byteOffset+byteLength)
+  assert(face.equals(readFileSync('model/vigilant/captain_thrust.png')),'Re-export the Command thrust fascia')
   assert.deepEqual(groups,spec.groups,'Rebuild the ship metadata together with the mesh')
   assert.deepEqual(gates,new Set(Object.keys(spec.gates)))
   assert.deepEqual(tanks.sort(),[...tankIds].sort())
@@ -230,6 +243,7 @@ function testRoute(fragment){
     else if(key==='from')assert.equal(entries.get(value)?.view,id,fragment)
     else if(key==='seat')assert(spec.seats.some(s=>s.id===value),fragment)
     else if(key==='tank')assert(tankIds.has(value),fragment)
+    else if(key==='controls')assert(bridgeControls.some(c=>c.seat===view.seat && c.area===value),fragment)
     else {
       assert(['open','shut'].includes(key),fragment)
       for(const name of value.split(','))assert(spec.gates[name],fragment)
@@ -554,7 +568,7 @@ function checkViewControls(){
   const bundle=createRequire(import.meta.url)('esbuild').buildSync({
     entryPoints:[fileURLToPath(new URL('interface.js',import.meta.url))],bundle:true,
     write:false,format:'iife',globalName:'viewer',target:'es2022',
-    loader:{'.css':'empty','.webp':'dataurl','.jpg':'binary'},define:{__SCOUT_PAGE_REV__:'"test"'}
+    loader:{'.css':'empty','.webp':'dataurl','.jpg':'binary'},define:{__SCOUT_PAGE_REV__:'"test"',__R12_REV__:'"mesh"'}
   })
   const window=new Window({url:'https://example.invalid/viewer/vigilant/'})
   const {document,location}=window
@@ -580,6 +594,8 @@ function checkViewControls(){
   const key=name=>document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:name,bubbles:true,cancelable:true}))
   try{
     show('orbit');ui.ready()
+    for(const parent of ['.iv-links','.iv-failure'])
+      assert.equal(find(parent+' a[download="Vigilant.glb"]').getAttribute('href'),'Vigilant.glb?v=mesh')
     assert.deepEqual(rows.map(b=>b.dataset.id),catalog.map(v=>v.id))
     assert.equal(find('.iv-category b').textContent,'Flight')
     assert.equal(find('.iv-category span').textContent,'01 / '+rows.length)

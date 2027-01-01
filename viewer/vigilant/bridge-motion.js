@@ -1,6 +1,6 @@
 import {throttle as settings} from './bridge.js'
-import {thrustPod} from './thrust-pod.js'
-import {bridgeControls} from './bridge-layout.js'
+import {bindThrustDisplay} from './thrust-pod.js'
+import {bridgeControls,thrustUnit} from './bridge-layout.js'
 
 // The export merges all six consoles into a single assembly by material.
 // These envelopes select the moving solids in the same frame as the picks.
@@ -13,6 +13,9 @@ function solids(a,add){
    // across the seat, so turn the knurling in its original circular frame.
    if(pod)add('frame seam tile amber',23,21,23,'dial',1)
    else add('rib steel frame seam amber',33,36,41,'dial',.8)
+ }else if(area==='thrust'){
+   // Include the whole plunger and allow for packed coordinate rounding.
+   add(thrustUnit.material.replace(/^Deck \| /,''),a.w*1000+.5,10.1,a.d*1000+.5,'press',thrustUnit.travel*1000)
  }else if(pod){
    add('frame ink steel',15.5,11,15,'press',3)
    if(label==='BRG'||label==='ACK')add('lime',10,2,10,'lamp')
@@ -93,7 +96,7 @@ function register(hull,spec){
      }
    }
    if(a.type)add({power:'lime',activity:'aqua',warning:'amber'}[a.type],15,3,4,a.type)
-   else if(a.area!=='thrust')solids(a,add)
+   else solids(a,add)
  }
  node.traverse(m=>{
    if(!m.isMesh)return
@@ -125,7 +128,7 @@ function register(hull,spec){
      }
    }
  })
- node.add(thrustPod(parts))
+ bindThrustDisplay(node.children.find(m=>m.material?.name===thrustUnit.material))
  return parts
 }
 

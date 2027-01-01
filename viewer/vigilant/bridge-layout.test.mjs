@@ -7,7 +7,6 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import spec from './ship.json' with {type:'json'}
 import {bridgeControls,bridgeHit} from './bridge-layout.js'
 import {bridgeProbe,direction} from './bridge-pointer.js'
-import {bindBridge} from './bridge-motion.js'
 import {frameControls} from './bridge-focus.js'
 
 test('each desk, arm and captain’s pod has a separate control for every contact',()=>{
@@ -39,12 +38,20 @@ test('each desk, arm and captain’s pod has a separate control for every contac
  assert.equal(at('pilot.port.THROTTLE',0,-.01,-.06)?.id,'pilot.port.THROTTLE')
 })
 
-test('first mesh hits on the Bridge resolve the actual desk, keys and grips',async()=>{
+test('first hits on the standalone GLB resolve each desk, key and grip before SCS starts',async()=>{
  const data=readFileSync(new URL('../../docs/viewer/vigilant/Vigilant.glb',import.meta.url))
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .register(()=>({name:'geometryOnly',loadTexture:async()=>null}))
    .parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')
- bindBridge(scene,spec,{})
+ const assembly=scene.children.find(n=>spec.groups[n.name]?.system==='consoles')
+ const {thrust}=assembly.userData
+ assert.deepEqual(thrust,spec.groups[assembly.name].thrust)
+ assert.deepEqual(thrust.keys.map(k=>k.label),['LESS','MORE','COAST','ENGINE'])
+ const pod=assembly.children.filter(m=>m.material.name===thrust.material)
+ assert.equal(pod.length,1)
+ const g=pod[0].geometry
+ assert.equal(g.index.count/3,8*44,'two mounting lugs, case, fascia and four plungers')
+ assert.equal(g.attributes.uv.count,g.attributes.position.count)
  scene.updateMatrixWorld(true)
  const parts=scene.children.filter(g=>{
    const tags=spec.groups[g.name]
@@ -63,7 +70,12 @@ test('first mesh hits on the Bridge resolve the actual desk, keys and grips',asy
    const hit=ray.intersectObjects(parts,true)[0]
    let part=hit.object
    while(part.parent!==scene)part=part.parent
-   return bridgeHit(hit.point,spec.groups[part.name])?.id
+   const control=bridgeHit(hit.point,spec.groups[part.name])
+   if(control?.area==='thrust'){
+     assert.equal(hit.object,pod[0])
+     assert.ok(Math.abs(hit.point.y-control.point[1])<.0001,control.id)
+   }
+   return control?.id
  }
  const camera=new PerspectiveCamera(60,390/844,.01,4200)
  camera.rotation.order='YXZ'

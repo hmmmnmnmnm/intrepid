@@ -1,3 +1,7 @@
+import spec from './ship.json' with {type:'json'}
+
+export const thrustUnit=Object.values(spec.groups).find(g=>g.system==='consoles').thrust
+
 // Bridge survey in metres, matching watch_layout.py and flight_station.py.
 // Positions are relative to the seat bearing, along the operator's right
 // and aft axes. Navigation faces aft, so its left is ship's starboard.
@@ -49,11 +53,11 @@ for(const [seat,x,z,yaw,desk,arm,strip,left,right] of desks){
    }
  }
  if(seat==='captain'){
-   // Outboard extension of the port arm, beside the intercom.
-   add('thrust','LESS','key',-.394,arm+.757,-.241,.0155,.006,.017)
-   add('thrust','MORE','key',-.358,arm+.757,-.241,.0155,.006,.017)
-   add('thrust','COAST','key',-.376,arm+.757,-.199,.034,.006,.017)
-   add('thrust','ENGINE','key',-.376,arm+.757,-.154,.031,.006,.015)
+   // The GLB exports the top centres, footprints and travel with the armrest.
+   for(const {label,point,width,depth} of thrustUnit.keys){
+     bridgeControls.push({id:'captain.thrust.'+label,seat,area:'thrust',label,kind:'key',
+       point,c,s,w:width/2,t:thrustUnit.travel+.003,d:depth/2})
+   }
  }
  if(seat==='pilot'){
    add('port','THROTTLE','stick',-.269,arm+.899,-.206,.068,.104,.068)

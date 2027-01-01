@@ -13,11 +13,15 @@ test('Bridge keys, encoders, selectors and helm controls move intact and return 
    .register(()=>({name:'geometryOnly',loadTexture:async()=>null}))
    .parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')
  const assembly=scene.children.find(n=>spec.groups[n.name]?.system==='consoles')
+ const {thrust}=assembly.userData
+ const caps=assembly.children.find(m=>m.material.name===thrust.material).geometry.attributes.position
+ const count=assembly.children.length
  const b={serial:0,last:'',dials:{},voice:'BRG',tactical:'ACK'}
  const drive={setting:0},os={bridge:b,drive,units:4,alert:'',trip:''}
  let parts
  const update=bindBridge(scene,spec,{os},list=>{parts=list})
  update(.016)
+ assert.equal(assembly.children.length,count,'SCS must use the exported console hardware')
  const original=new Map(),owner=new Map()
  assembly.traverse(m=>{
    if(!m.isMesh)return
@@ -37,7 +41,7 @@ test('Bridge keys, encoders, selectors and helm controls move intact and return 
      }
    }
  }
- assert.equal(total,33756+4*24,'review the mechanical bindings against the current export')
+ assert.equal(total,33756+4*80,'review the mechanical bindings against the current export')
  assembly.traverse(m=>{
    if(!m.isMesh)return
    const v=owner.get(m.geometry.attributes.position),a=m.geometry.index.array
@@ -79,6 +83,11 @@ test('Bridge keys, encoders, selectors and helm controls move intact and return 
    lights('activity',.004,a.seat)
    for(const part of solids)for(const {p,indices} of part.groups){
      const old=original.get(p)
+     if(a.area==='thrust'){
+       assert.equal(p,caps)
+       assert.equal(indices.length,80)
+       for(const i of indices)close(old[i*3+1]-p.getY(i),.003)
+     }
      assert.ok(indices.some(i=>p.getX(i)!==old[i*3]||p.getY(i)!==old[i*3+1]||p.getZ(i)!==old[i*3+2]),a.id)
    }
    if(a.kind==='dial'){

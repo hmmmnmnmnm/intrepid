@@ -60213,7 +60213,7 @@
   "triangles": {
     "skin": 791488,
     "service": 611686,
-    "inside": 7883567
+    "inside": 7883919
   },
   "groups": {
     "skin_0": {
@@ -61754,7 +61754,53 @@
     },
     "inside_84": {
       "layer": "inside",
-      "system": "consoles"
+      "system": "consoles",
+      "thrust": {
+        "material": "Deck | CommandThrust",
+        "keys": [
+          {
+            "label": "LESS",
+            "point": [
+              -0.394,
+              -1.778,
+              47.799
+            ],
+            "width": 0.031,
+            "depth": 0.034
+          },
+          {
+            "label": "MORE",
+            "point": [
+              -0.358,
+              -1.778,
+              47.799
+            ],
+            "width": 0.031,
+            "depth": 0.034
+          },
+          {
+            "label": "COAST",
+            "point": [
+              -0.376,
+              -1.778,
+              47.841
+            ],
+            "width": 0.068,
+            "depth": 0.034
+          },
+          {
+            "label": "ENGINE",
+            "point": [
+              -0.376,
+              -1.778,
+              47.886
+            ],
+            "width": 0.062,
+            "depth": 0.03
+          }
+        ],
+        "travel": 0.003
+      }
     },
     "inside_85": {
       "layer": "inside",
@@ -64376,5 +64422,5 @@
       96.0
     ]
   ],
-  "objects": 4659
+  "objects": 4660
 }
