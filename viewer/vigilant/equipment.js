@@ -21,15 +21,15 @@ const width={
  B1P:1.25,B1S:1.05,B2P:1.16,B3P:1.31,B3S:1.12,B4P:1.11,B4S:1.03,
  B5S:1.42,B6P:1.12,B6S:1.16,R1P:1.37,R1S:1.48,R2P:1.4,R2S:1.1,
  fixedP:1.12,forwardS:1.14,aftS:1.21,strikeP:1.15,
- emForeP:1.08,emForeS:1.34,emWaistP:1.52,emWaistS:1.06,emQuarterP:1.13,
+ emForeP:1.08,emForeS:1.58,emWaistP:1.52,emWaistS:1.06,emQuarterP:1.13,
  emQuarterS:1.46,decoyLowerP:1.49,decoyUpperP:1.09,decoyUpperS:1.14,
- trackForeP:1.29,trackForeS:1.28,trackUpperS:1.31,trackLowerP:1.14,trackOutboardS:1.11,
+ trackForeP:1.29,trackForeS:1.49,trackUpperS:1.31,trackLowerP:1.14,trackOutboardS:1.11,
  trackQuarterP:1.16,rangeP:1.13,purgeP:1.22,picketS:1.24,
  fuelP:.92,fuelS:1.12,react2S:1.13,scoopP:1.08,
  anchor1S:1.16,anchor2P:.98,anchor2S:.98,transomP:1.15,
- finP:1.27,finS:1.36,torchP:1.57,torchS:1.15,ventS:1.14,
+ finP:1.27,finS:1.36,torchP:1.57,torchS:1.15,ventP:1.1,ventS:1.14,
  intake1P:1.13,intake2P:1.1,intake3P:1.17,intake5P:1.12,
- intake2S:1.11,intake5S:1.23,sled:1.28,lift:.94
+ intake2S:1.54,intake5S:1.23,sled:1.46,lift:.94
 }
 
 // Offset from the surveyed fitting. X points outboard on either side,
@@ -91,7 +91,7 @@ shot('fixedS','Starboard rail stop',[-2.77,3.28,-4.47],[0,.1,.88],43,
 // show how the mixed and strike sleeves occupy the hull below the lids.
 shot('forwardP','Forward row hinges',[4.37,4.38,-2.7],[1.1,0,-.65],45,
  'Look across the port mixed bank at the last row of six independently fitted closures.',bay('forward'))
-shot('forwardS','Short forward bank',[-2.55,9.12,-6.53],[-.22,.02,-.49],48,
+shot('forwardS','Short forward bank',[-2.95,8.62,-1.98],[-.22,.02,0],37,
  'Seen from the bow side, six cells remain aft of the two protected B6 liners.',{...bay('forward'),...moon})
 shot('aftP','Aft sleeve depth',[7.47,3.05,4.74],[.7,-1.61,.18],44,
  'This section removes the skin around the port bank. Compare the height of a cell with the row pitch.',cut(4.25,'cells ordnance'))
@@ -154,7 +154,7 @@ shot('rangeS','Starboard optical bench',[4.1,-1.03,-5.12],[0,.01,-.91],34,
  'The four windows sit just aft of the purge vanes. The two fittings follow the same slope.',belt)
 shot('picketP','Port picket optic',[2.44,-0.91,-12.82],[-0.78,-0.02,-9.09],37,
  'Three optical windows sit in the nose of the folded craft. Release the picket to clear the cradle.',{...moon,focus:'picketP'})
-shot('picketS','Starboard picket clear',[25.37,6.94,-25.76],[18.8,3.73,-16.35],43,
+shot('picketS','Starboard picket deployment',[29.8,11.08,-24.91],[12.06,2.76,-8.17],44,
  'The picket moves outboard before it flies forward of the cradle. Its three lenses face the bow.',bay('picketS'))
 shot('purgeP','Port purge vanes',[3.56,1.72,-2.17],[0,0.09,0.1],38,
  'Three horizontal purge vanes share a single frame just ahead of the port rangefinder.')
@@ -176,7 +176,7 @@ shot('react2P','Aft converter access',[1.44,-2.94,2.04],[0,-.32,-.24],38,
 shot('react2S','Aft rod seal',[2.21,-3.67,-2.01],[0.05,-0.32,0.23],43,
  'The covers of the starboard cartridge receiver part just aft of the central landing struts.',ground('reactS2'))
 shot('scoopP','Port scoop shutters',[3.13,-1.76,-4.11],[0,0,0.39],38,
- 'Six horizontal shutters close across the port scoop while Vigilant stands on the apron.',apron)
+ 'Six horizontal shutters close across the port scoop outside atmospheric flight.',apron)
 shot('scoopS','Starboard scoop fairing',[4.55,-3.1,-4.72],[-.08,.09,.81],42,
  'The starboard fairing carries the intake aft to the separator beneath the crew deck.',{env:'jovian'})
 shot('gear1P','P1 · Bow legs',[5.11,-4.31,-5.53],[0,-3.3,0.38],54,
@@ -201,8 +201,8 @@ shot('anchor2P','Port collar clearance',[3.42,-4.53,3.06],[-1.14,0,.07],42,
  'Look inward from the aft port anchor toward the perimeter of the docking ring.')
 shot('anchor2S','Starboard rear anchor',[3.6,-5.82,3.57],[-0.4,0.03,0.2],41,
  'The docking tube seats into the hull between the rear hard points.',{env:'dock',open:['station'],focus:'dock'})
-shot('ventP','Port vent plumbing',[-4.81,-3.85,4.13],[-0.12,1.32,0.61],43,
- 'A riser feeds the seven angled vanes on the port side of the keel from the service deck above.',cut(1.13,'harness loops stations distribution fitting tubes'))
+shot('ventP','Port vent plumbing',[-3.28,-3.46,3.14],[-0.12,.21,.38],35,
+ 'A riser feeds the seven angled vanes on the port side of the keel from the service deck above.',cut(1.13,'harness loops stations distribution fitting tubes serviceDeck'))
 shot('ventS','Keel cooling pair',[3.35,-3.98,-2.56],[-1.56,0,.06],43,
  'Look across both vent chambers from beneath the starboard service sockets.',rings)
 shot('thermalP','Port heat exchange',[1.38,-3.49,7.88],[0,-.08,-2.32],37,
@@ -242,8 +242,8 @@ shot('intake1S','Starboard inlet row',[6.82,-5.68,7.14],[0,.06,1.82],42,
  'Look forward below the outer shutter bank toward the trailing edge of the wing.',moon)
 shot('intake2P','Port inner throat',[-4.03,-3.23,-4.32],[0.71,0.36,0.21],40,
  'The port drive coil sits above four short blades and two full-length leaves beside the landing well.',cut(1.47,'drive fitting distribution harness tubes'))
-shot('intake2S','Inner intake linkage',[-3.53,-2.72,1.59],[-0.14,0.18,0.08],41,
- 'Follow the starboard feed as it splits into six branches, one for each blade of the inner shutter.',cut(1.15,'stations tubes harness distribution fitting'))
+shot('intake2S','Inner intake linkage',[-2.32,-2.72,1.59],[-0.14,0.18,0.08],35,
+ 'Follow the starboard feed as it splits into six branches, one for each blade of the inner shutter.',cut(1.15,'stations tubes harness distribution fitting drive serviceDeck'))
 shot('intake3P','High port intake',[5.12,3.52,-2.02],[0,0.45,-0.15],38,
  'The high intake sits outboard of the stabiliser, above the aftermost lower bank.',moon)
 shot('intake3S','Upper starboard vanes',[4.21,2.02,-7.21],[0,0.45,0.72],40,
@@ -261,7 +261,7 @@ shot('sight','Citadel sight glass',[2.35,3.52,-4.11],[0,0,0.18],40,
  'The centreline sight sits between the two rail pedestals on the crown of the forward deck.')
 shot('trunk','Magazine cableway',[1.66,4.48,-5.28],[0,0,0.75],46,
  'Look along the raised centreline run separating the port and starboard banks.',{open:['aft'],focus:'aft'})
-shot('sled','Recovery crosshead',[-5.77,4.92,10.68],[0,0.19,3.81],44,
+shot('sled','Recovery crosshead',[-6.92,5.87,12.05],[0,0.19,3.81],44,
  'The recovery drums sit behind the crosshead. The guides bring the returning sled into line between the fixed rails.',cut(1.63,'yoke'))
 shot('lift','Lift suspension',[-4.82,-4.98,2.51],[0,-3.17,0.43],60,
  'Look up from beside the platform toward the open keel doors. The inner passage stays sealed while the car descends.',ground('lift'))

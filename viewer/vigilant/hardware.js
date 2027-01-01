@@ -28,13 +28,20 @@ function angle(f){
    }
    case 'beam':return frame(y>0?'battery':'beamguard',5.85,up*4.32,z>70?5.1:-5.1,40,{focus:'battery'})
    case 'rail':return frame('railtrain',7.15,up*5.19,y>0?-6.51:6.51,44,{focus:'battery'})
-   case 'magazine':return frame(variant==='strike'?'strikeBank':'mixed',5.6,15.1,variant==='strike'?4.137:-3.04,43,
+   case 'magazine':
+     // The short forward row opens toward the bow. Look over the wells
+     // from aft, so none of the six lids masks the hardware it protects.
+     if(variant==='forward')return frame('mixed',3.7,9.3,4.9,41,
+       {focus:variant,open:[variant],portrait:{eye:[x+side*8.8,y+9.9,z+3.5],fov:59}})
+     return frame(variant==='strike'?'strikeBank':'mixed',5.6,15.1,variant==='strike'?4.137:-3.04,43,
      {focus:variant,open:[variant]})
    case 'fixed':return {id:'bow',eye:[side*8.3,1.76,-8.15],target:[x,0,.3],fov:40,
      text:'The fixed rail runs from this muzzle to its breech inside the bow. The directory marks the internal breech stop.'}
    case 'sled':return {id:'hammerfall',eye:[20.7,12.2,-26],target:[0,0,6.4],fov:41,
+     portrait:{eye:[18,30,-37],fov:69},
      text:'The sled slides out along the bow. The receiver is inside the hull at station 26.83 m.'}
-   case 'em':return frame('emfaces',8.25,up*1.95,variant==='emFore'?-4.53:3.92,41)
+   case 'em':return frame('emfaces',8.25,up*1.95,variant==='emFore'?-4.53:3.92,41,
+     variant==='emFore'?{portrait:{eye:[x+side*14.8,y+up*3.4,z-7.9],fov:72}}:{portrait:{fov:74}})
    case 'decoy':return frame('decoy',4.87,up*5.61,-3.5,37)
    case 'tracker':
      switch(variant){
@@ -44,7 +51,7 @@ function angle(f){
        case 'trackUpper':return frame('tracker',1.59,4.79,1.69,38)
        default:return frame('tracker',4.88,.63,variant==='trackOutboard'?-2.07:2.07,35)
      }
-   case 'range':return frame('tracker',4.33,.88,-2.19,38)
+   case 'range':return frame('tracker',2.57,.43,-1.26,36)
    case 'picket':return frame('pickets',13.62,4.1,-8.18,44,{focus:f.id})
    case 'purge':return frame('flank',5.15,1.84,-2.77,38)
    case 'fuel':return {id:side>0?'refuel':'carbon'}
@@ -55,10 +62,12 @@ function angle(f){
    case 'thermal':return frame('underside',1.72,-6.35,1.84,41)
    case 'hatch':return frame('stern',.92,-.54,4.8,37)
    case 'transom':return frame('stern',-.72,.91,5.61,37)
-   case 'fin':return frame('stern',7.95,6.05,6.97,43)
+   case 'fin':return frame('stern',14.9,4.8,13.5,42,{portrait:{eye:[x+side*18.5,y+5.2,z+17],fov:79}})
    case 'torch':return frame('stern',3.92,2.16,12.29,49)
    case 'cool':return frame('stern',3.55,5.64,-2.39,44)
-   case 'intake':return frame(y>0?'stern':'underside',variant==='intake2'||variant==='intake5'?-4.12:4.13,up*5.54,2.04,42)
+   case 'intake':
+     if(variant==='intake2')return frame('underside',-3.21,-3.13,1.48,41,{portrait:{eye:[x-side*4.17,y-4.07,z+1.93],fov:79}})
+     return frame(y>0?'stern':'underside',variant==='intake5'?-4.12:4.13,up*5.54,2.04,42)
    case 'sight':return frame('orbit',2.87,5.9,-4.68,39)
    case 'trunk':return frame('orbit',1.77,6.28,-4.57,43)
    case 'lift':return {id:'lift'}

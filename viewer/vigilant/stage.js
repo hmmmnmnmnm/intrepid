@@ -222,10 +222,10 @@ export async function stage(canvas,state,camera,progress){
      key.color.fromArray(profile?.key||[1,.89,.79])
      key.position.copy(key.target.position).addScaledVector(profile?.sun||v(-.63,.69,.55).normalize(),97)
      rim.position.copy(key.target.position).add(v(62,35,54))
-     rim.intensity=inside?.17:cut?1.12:profile?.bounce||2.35
-     fill.intensity=inside?.32:cut?.56:state.landed?1.95:profile?.fill||1.32
+     rim.intensity=inside?.17:cut?1.57:profile?.bounce||2.35
+     fill.intensity=inside?.32:cut?.94:state.landed?1.95:profile?.fill||1.32
      lamp.intensity=inside?.12:state.landed?5.2:0
-     scene.environmentIntensity=inside?.238:profile?.probe||(cut?.32:state.landed?.73:.42)
+     scene.environmentIntensity=inside?.238:profile?.probe||(cut?.44:state.landed?.73:.42)
      renderer.toneMappingExposure=inside?1.01:profile?.exposure||(cut?.99:state.landed?1.01:.86)
      renderer.localClippingEnabled=exploded
      renderer.clippingPlanes=cut&&!exploded?[cutPlane]:[]
@@ -282,6 +282,7 @@ export async function stage(canvas,state,camera,progress){
        (tags.layer!=='inside'||walk||cut||state.landed||state.environment==='dock'||
          (bankOpen&&(tags.system==='cells'||tags.system==='ordnance')))&&
        (g!=='station'||state.environment==='dock')&&(g!=='apron'||state.landed)
+     if(cut&&state.id==='nozzle'&&tags.machine&&tags.machine!=='Torch pack P')obj.visible=false
      if(cut&&state.view.network){
        if(!networkSystems.has(tags.system)&&!(state.view.cells&&['upper','cells'].includes(tags.system)))obj.visible=false
      }else if(cut&&only&&!only.includes(tags.system||tags.layer)&&!(['hotel','consoles'].includes(tags.system)&&only.includes('deck')))obj.visible=false

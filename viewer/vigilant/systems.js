@@ -70,8 +70,12 @@ export function systems(state){
    for(const a of gates){
      // An inspection shot may reset interior doors, but should not
      // silently recover deployed craft or erase the rest of a posture.
-     if(keepMission&&!changed&&a.kind==='mission')continue
-     if(reset||(changed&&(!['door','fitting'].includes(a.kind)||pairs[a.id]))){
+     if(keepMission&&a.kind==='mission'&&(!changed||!restriction(a)))continue
+     if(changed&&!reset&&a.id==='scoops'){
+       set(a,inAtmosphere(state))
+       continue
+     }
+     if(reset||(changed&&!['door','fitting'].includes(a.kind))){
        set(a,false);a.progress=0
      }
      if(a.id==='gear'||a.id==='scoops'){

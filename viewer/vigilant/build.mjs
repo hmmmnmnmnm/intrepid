@@ -25,6 +25,7 @@ for (const [i,data] of [read('docs/viewer/payload/Intrepid.glb'),blobs[1]].entri
 const rev=createHash('sha256').update(blobs[0]).update(blobs[1]).digest('hex').slice(0,16)
 // Only this bundle uses Vigilant's deck layout for the shared sound engine.
 const acoustics={name:'vigilant-acoustics',setup(build){
+  build.onResolve({filter:/^\.\.\/payload\/locations\.webp$/},()=>({path:resolve('viewer/vigilant/locations.webp')}))
   build.onResolve({filter:/^\.\.\/interface\/deck\.js$/},({importer})=>{
     if(importer===resolve('viewer/sound/mix.js'))
       return {path:resolve('viewer/vigilant/acoustics.js')}

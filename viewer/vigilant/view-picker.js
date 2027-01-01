@@ -9,6 +9,8 @@ export const shortcuts=['orbit','stern','deckplan','command','galley','workshop'
 export function searchAliases(catalog){
  const terms=new Map(catalog.map(v=>[v.id,[v.zone?deckName[v.zone]:v.mode==='walk'?'D1':'']]))
  const hints={
+   ringplane:'Ring plane crossing',moonpass:'Above the lunar rim',debris:'Belt patrol',jovian:'Jovian collection pass',
+   cloudbreak:'Above the cloud deck',lowpass:'Canyon run',withdrawal:'Shield sled released',picketOut:'Port picket away',
    gear:'landing legs pad struts undercarriage',suits:'eva pressure spacesuit helmet rescue',
    command:'helm',dcport:'damage control charger D8 spider robots',workshop:'tracked repair',
    jtwingP:'jefferies jeffries access maintenance crawlspace',

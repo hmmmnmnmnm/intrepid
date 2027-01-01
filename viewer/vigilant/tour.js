@@ -4,8 +4,8 @@ import {byId,aliases} from './views.js'
 const groups={
  'Flight':'orbit ringplane stern fittorchS fitfinS flank moonpass bow hammerfall sledCheck withdrawal foreEyes underside scoops jovian escort alongside',
  'Mission':'debris railtrain battery fitB2P beamguard emfaces tracker decoy payload fitforwardS strikeBank pickets picketOut',
- 'Arrival':'cloudbreak lowpass landed apronBow gear apronkeel fitanchor2S refuel transferLine aftercanisters lift liftride walkout ride',
- 'Orbital transfer':'approach collar dock dockshaft transfer',
+ 'Arrival':'cloudbreak lowpass landed apronBow gear apronkeel refuel transferLine aftercanisters lift liftride walkout ride',
+ 'Orbital transfer':'approach collar dock fitanchor2S dockshaft transfer',
  'Bridge':'command throne seatPilot seatNavigation seatCaptain plot watch seatSensor seatSystems seatOperations watchHall backuphelm',
  'Quarters':'junction ladderP companion berth locker wash berths reliefBerths shutter',
  'Off watch':'mess pantry dryStore galley board exercise quiet library',

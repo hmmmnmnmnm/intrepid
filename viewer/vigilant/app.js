@@ -2,7 +2,8 @@ import {outside,projectFitting} from './hardware.js'
 import {portrait} from './framing.js'
 import {PerspectiveCamera,Vector3,MathUtils} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
-import {controls,places} from './interface.js'
+import {controls} from './interface.js'
+import {viewLocation,linkLocation,replacementView,moored} from './locations.js'
 import {flightControls} from '../control/flight.js'
 import {vigilantSound} from './sound.js'
 import bank from '../sound/intrepid.mp3'
@@ -25,7 +26,6 @@ const ui=controls(document.querySelector('#ui'),canvas,s,on,act)
 const sound=vigilantSound(s,bank,document,on)
 const live=()=>s.mode==='walk'&&!s.chase
 const validTank=new Set(Object.values(spec.groups).map(t=>t.tank).filter(Boolean))
-const validEnv=id=>places.some(e=>e.id===id)
 let rig,frame,stick=[0,0],pointer,previous=0,refresh=0,ready=false
 let handledHash=location.hash
 let previousPanel=history.state?.panel,adjusted=false
@@ -36,7 +36,8 @@ function updateHash(){
  if(location.hash!==handledHash)return
  const q=new URLSearchParams()
  if(s.outside)q.set('outside',s.outside)
- if(s.environment!=='earth')q.set('env',s.environment)
+ // Earth also needs an explicit override on a link such as #ringplane.
+ if(s.environment!=='earth'||linkLocation(s.view)!=='earth')q.set('env',s.environment)
  if(s.start)q.set(s.start.room?'room':'from',s.start.entry.id)
  if(s.tank)q.set('tank',s.tank)
  if(ui.showingOverview())q.set('panel','overview')
@@ -70,7 +71,7 @@ function scaleDistance(){
  return ['junctions','lids'].includes(s.id)||camera.position.distanceTo(orbit.target)>22
 }
 function narrow(){
- if(camera.aspect>=1||s.start||s.seat||s.chase||s.outside&&s.id!=='gear'||s.id==='escort'&&s.order.station!=='starboard')return
+ if(camera.aspect>=1||s.start||s.seat||s.chase||s.id==='escort'&&s.order.station!=='starboard')return
  return s.outside?s.view.portrait:portrait[s.id]
 }
 function fitLens(){
@@ -109,45 +110,47 @@ function frameView(mission=false){
  if(orbit.enabled)orbit.update()
  s.spin=false
 }
+function configure(env,reset,open,options){
+ if(env!==s.environment){flight.reset();s.landing=false}
+ sys.configure(env,reset,open,options)
+ // In the comparison camera the offset positions the second model even
+ // when the location requires stowing all operational equipment.
+ if(g.forward.blocked&&s.id!=='escort')s.order.station='solo'
+}
 function choose(id,options={}){
  const link=options.outside&&outside(options.outside)
  const external=link?.id===id?link:null
  const v=external||route(id),start=departure(options.from,v)||roomPosition(options.room,v)
  s.outside=external?options.outside:''
- let env=v.env||options.env||s.environment
- if(!validEnv(env))env='earth'
+ const env=options.shared?linkLocation(v,options.env):viewLocation(v,options.env||s.environment)
  if(v.id==='escort'&&s.order.station==='solo')s.order.station='starboard'
- if(v.formation||['battery','pickets','payload','hammerfall'].includes(v.id)){
-   if(['dock','warp','jovian','atmosphere','berth','rocky'].includes(env))env='earth'
- }
  keys.clear();pointer=null;flight.release();document.exitPointerLock?.()
  Object.assign(s,{start,view:v,id:v.id,mode:v.mode,seat:null,chase:false,ghost:false,zone:start?.zone||v.zone||'deck',
    climbing:null,descent:0,down:false,inTube:false,tank:validTank.has(options.tank)?options.tank:'',section:v.section??1.05,
    focus:v.focus||({dock:'dock',dockshaft:'dock',jovian:'scoops',scoops:'scoops',gear:'gear',collar:'station'}[v.id])||v.open?.[0]||''})
  if(v.seat||['command','watch'].includes(v.id))s.seat=spec.seats.find(a=>a.id===(v.seat||options.seat))||null
- s.chase=!!(s.seat&&options.chase)
+ s.chase=!!(s.seat&&options.chase&&!moored(env))
  frameView(options.keepPanel);sync()
  const open=(options.open??(start?start.open:v.open)??[]).filter(id=>!options.shut?.includes(id))
  const touchdown=v.id==='landed'&&!s.landed&&!options.reset
  s.landing=false
  // Explicit presets restore their documented service pose, normal camera changes preserve the doors.
- sys.configure(env,!!options.reset||!!start||!!v.open||v.id==='ride',open,{
+ configure(env,!!options.reset||!!start||!!v.open||v.id==='ride',open,{
    keepMission:!options.reset,restoring:!!options.open
  })
- if(g.forward.blocked)s.order.station='solo'
  if(touchdown){s.landing=true;g.gear.progress=0;sys.tick(0)}
  if(s.zone==='car')camera.position.y=spec.deck+1.62-height(g.lift.progress)
- if(env==='berth'||env==='dock')flight.reset()
  refreshUI(options.keepPanel)
 }
 function restore(hash=location.hash){
+ flight.reset()
  handledHash=location.hash
  const [id,q]=hash.slice(1).split('?')
  const p=new URLSearchParams(q)
  s.order=readOrder(p)
  if(s.order.lost)rememberLoss(true)
  s.order.lost=missing()||s.order.lost
- choose(id||'orbit',{outside:p.get('outside'),reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
+ choose(id||'orbit',{outside:p.get('outside'),shared:true,reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env'),tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
  if(p.get('panel')==='overview'){ui.openOverview();updateHash()}
 }
 function gate(id){
@@ -159,21 +162,20 @@ function act(type,value){
  if(type==='stick'){stick=value;return}
  if(!ready)return
  switch(type){
-   case 'view':{
-     // A transfer preset temporarily puts the ship in dock. Let a pilot
-     // take the helm when stepping out of the transfer views into Flight.
-     const leaveDock=s.environment==='dock'&&s.view.env==='dock'&&['command','seatPilot','orbit'].includes(value)
-     return choose(value,leaveDock?{env:'earth'}:{})
-   }
+   case 'view':return choose(value)
    case 'outside':{
      const hardware=outside(value)
      if(!hardware)return
      const q=new URLSearchParams(handledHash.split('?')[1])
      for(const key of ['room','from','seat','outside','panel','tank','chase'])q.delete(key)
      previousPanel=s.id===value&&!s.start?handledHash:'#'+value+(q.size?'?'+q:'')
-     return choose(hardware.id,{outside:value,reset:true,env:'earth'})
+     return choose(hardware.id,{outside:value,reset:true})
    }
-   case 'backPanel':return restore(previousPanel?.split('?')[0]==='#'+s.outside?previousPanel:'#'+s.outside)
+   case 'backPanel':{
+     const params=new URLSearchParams(previousPanel?.split('?')[1])
+     params.set('env',s.environment)
+     return restore('#'+s.outside+'?'+params)
+   }
    case 'missionView':return choose(value,{keepPanel:canvas.clientWidth>=940&&route(value).mode==='orbit'})
    case 'equipment':
      if(value==='sled'&&!g.sled.open&&!g.sled.blocked&&['orbit','hammerfall'].includes(s.id)){
@@ -206,23 +208,28 @@ function act(type,value){
    case 'inspect':return choose(value.view,{room:value.id})
    case 'depart':return choose(value.view,{from:value.id})
    case 'env':{
+     if(value===s.environment)return
      if(value==='warp'&&readiness(g).active){
        ui.close();return ui.notify('Recover the pickets and sled and stow the battery and covers before warp.')
      }
-     let id=s.id
-     if(s.view.env||s.view.formation||s.view.group==='Mission')id='orbit'
-     if(value==='dock')id='dock'
-     if(value==='berth'&&id==='orbit')id='landed'
-     if(value==='jovian'&&id==='orbit')id='jovian'
-     return choose(id,{env:value,seat:s.seat?.id})
+     const id=replacementView(s,value)
+     if(id)return choose(id,{env:value})
+     // Change the surroundings in place. Replaying a preset would undo
+     // walking, orbit adjustments, a tank selection or a lowered section.
+     if(s.chase&&moored(value)){s.chase=false;frameView()}
+     configure(value,false,[],{keepMission:true})
+     return refreshUI()
    }
-   case 'reset':flight.reset();return choose(s.id,{reset:true,outside:s.outside,[s.start?.room?'room':'from']:s.start?.entry.id,seat:s.seat?.id})
+   case 'reset':
+     flight.reset()
+     if(s.seat)return
+     return choose(s.id,{outside:s.outside,[s.start?.room?'room':'from']:s.start?.entry.id})
    case 'seat':return choose(['systems','sensor','operations'].includes(value)?'watch':'command',{seat:value})
    case 'pilot':return choose('seatPilot')
    case 'sit':
      if(!s.seat&&!s.atWatch)return ui.notify('Take a seat in either watch room, or press P to pilot.')
      return s.seat?choose(s.position[0]>0?'watch':'command'):act('seat',s.position[0]>0?'operations':'captain')
-   case 'chase':if(s.seat){s.chase=!s.chase;frameView();refreshUI()}return
+   case 'chase':if(s.seat&&!moored(s.environment)){s.chase=!s.chase;frameView();refreshUI()}return
    case 'steer':flight.hold(...value);return
    case 'climb':
      if(s.rungs){

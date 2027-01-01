@@ -5685,70 +5685,40 @@
           43.38
         ],
         [
-          -8.014,
-          40.791,
-          -5.694,
-          41.666
+          -8.061,
+          40.769,
+          -5.647,
+          41.703
         ],
         [
-          -2.608,
-          40.785,
-          -1.892,
-          41.325
+          -2.613,
+          40.765,
+          -1.816,
+          41.521
         ],
         [
-          -3.354,
-          40.785,
-          -2.638,
-          41.325
+          -3.413,
+          40.765,
+          -2.616,
+          41.521
         ],
         [
-          -3.375,
-          40.903,
-          -1.905,
-          41.593
+          -5.487,
+          40.777,
+          -3.574,
+          41.42
         ],
         [
-          -5.461,
-          40.742,
-          -3.599,
-          41.304
+          -5.053,
+          42.639,
+          -1.703,
+          43.347
         ],
         [
           -8.0,
           42.544,
           -6.92,
           43.286
-        ],
-        [
-          -2.369,
-          42.737,
-          -1.711,
-          43.315
-        ],
-        [
-          -3.038,
-          42.737,
-          -2.38,
-          43.315
-        ],
-        [
-          -3.707,
-          42.737,
-          -3.049,
-          43.315
-        ],
-        [
-          -4.376,
-          42.737,
-          -3.718,
-          43.315
-        ],
-        [
-          -5.045,
-          42.737,
-          -4.387,
-          43.315
         ],
         [
           1.0,
@@ -5769,70 +5739,40 @@
           43.38
         ],
         [
-          5.694,
-          40.791,
-          8.014,
-          41.666
+          5.647,
+          40.769,
+          8.061,
+          41.703
         ],
         [
-          1.892,
-          40.785,
-          2.608,
-          41.325
+          1.816,
+          40.765,
+          2.613,
+          41.521
         ],
         [
-          2.638,
-          40.785,
-          3.354,
-          41.325
+          2.616,
+          40.765,
+          3.413,
+          41.521
         ],
         [
-          1.905,
-          40.903,
-          3.375,
-          41.593
+          3.574,
+          40.777,
+          5.487,
+          41.42
         ],
         [
-          3.599,
-          40.742,
-          5.461,
-          41.304
+          1.703,
+          42.639,
+          5.053,
+          43.347
         ],
         [
           5.52,
           42.597,
           7.88,
           43.319
-        ],
-        [
-          1.711,
-          42.737,
-          2.369,
-          43.315
-        ],
-        [
-          2.38,
-          42.737,
-          3.038,
-          43.315
-        ],
-        [
-          3.049,
-          42.737,
-          3.707,
-          43.315
-        ],
-        [
-          3.718,
-          42.737,
-          4.376,
-          43.315
-        ],
-        [
-          4.387,
-          42.737,
-          5.045,
-          43.315
         ],
         [
           -6.608,
@@ -13167,22 +13107,22 @@
         [
           -0.62,
           1.285,
-          48.21
+          48.79
         ],
         [
           -1.101,
           1.285,
-          48.21
+          48.79
         ],
         [
           -1.101,
           0.907,
-          48.21
+          48.79
         ],
         [
           -0.845,
           0.907,
-          48.21
+          48.79
         ]
       ],
       "services": [
@@ -13999,22 +13939,22 @@
         [
           -0.62,
           1.285,
-          48.98
+          49.6
         ],
         [
           -1.101,
           1.285,
-          48.98
+          49.6
         ],
         [
           -1.101,
           0.907,
-          48.98
+          49.6
         ],
         [
           -0.845,
           0.907,
-          48.98
+          49.6
         ]
       ],
       "services": [
@@ -16053,17 +15993,17 @@
         [
           -1.101,
           0.907,
-          48.21
+          48.79
         ],
         [
           -1.296,
           0.907,
-          48.21
+          48.79
         ],
         [
           -1.296,
           3.821,
-          48.21
+          48.79
         ]
       ],
       "services": [
@@ -16085,7 +16025,7 @@
         [
           -1.296,
           3.821,
-          48.211
+          48.791
         ]
       ],
       "services": [
@@ -20675,22 +20615,22 @@
         [
           -1.101,
           0.907,
-          48.98
+          49.6
         ],
         [
           -1.222,
           0.907,
-          48.98
+          49.6
         ],
         [
           -1.222,
           -3.688,
-          48.98
+          49.6
         ],
         [
           -1.488,
           -3.688,
-          48.98
+          49.6
         ],
         [
           -1.488,
@@ -24731,22 +24671,22 @@
         [
           0.62,
           1.285,
-          48.21
+          48.79
         ],
         [
           1.101,
           1.285,
-          48.21
+          48.79
         ],
         [
           1.101,
           0.907,
-          48.21
+          48.79
         ],
         [
           0.845,
           0.907,
-          48.21
+          48.79
         ]
       ],
       "services": [
@@ -25563,22 +25503,22 @@
         [
           0.62,
           1.285,
-          48.98
+          49.6
         ],
         [
           1.101,
           1.285,
-          48.98
+          49.6
         ],
         [
           1.101,
           0.907,
-          48.98
+          49.6
         ],
         [
           0.845,
           0.907,
-          48.98
+          49.6
         ]
       ],
       "services": [
@@ -27737,17 +27677,17 @@
         [
           1.101,
           0.907,
-          48.21
+          48.79
         ],
         [
           1.296,
           0.907,
-          48.21
+          48.79
         ],
         [
           1.296,
           3.821,
-          48.21
+          48.79
         ]
       ],
       "services": [
@@ -27769,7 +27709,7 @@
         [
           1.296,
           3.821,
-          48.211
+          48.791
         ]
       ],
       "services": [
@@ -32359,22 +32299,22 @@
         [
           1.101,
           0.907,
-          48.98
+          49.6
         ],
         [
           1.222,
           0.907,
-          48.98
+          49.6
         ],
         [
           1.222,
           -3.688,
-          48.98
+          49.6
         ],
         [
           1.488,
           -3.688,
-          48.98
+          49.6
         ],
         [
           1.488,
@@ -36104,17 +36044,17 @@
       "eye": [
         0.156,
         0.98,
-        48.21
+        48.79
       ],
       "panelSide": "P",
-      "panelStation": 48.21,
+      "panelStation": 48.79,
       "fitting": "forwardP",
       "target": [
         -0.7849999999999999,
         0.907,
-        48.21
+        48.79
       ],
-      "route": "D2 central inspection passage · station 48.21 m.",
+      "route": "D2 central inspection passage · station 48.79 m.",
       "task": "Check the surviving row loops and withdraw a failed lid driver from the indexed rack. Isolate one row before opening its latch circuit.",
       "feeds": [
         "Power",
@@ -36780,17 +36720,17 @@
       "eye": [
         0.156,
         0.98,
-        48.98
+        49.6
       ],
       "panelSide": "P",
-      "panelStation": 48.98,
+      "panelStation": 49.6,
       "fitting": "ventP",
       "target": [
         -0.7849999999999999,
         0.907,
-        48.98
+        49.6
       ],
-      "route": "D2 central inspection passage · station 48.98 m.",
+      "route": "D2 central inspection passage · station 49.60 m.",
       "task": "Blank the common header and compare the seven vane position switches. The vent chamber exhausts outboard.",
       "feeds": [
         "Power",
@@ -37404,17 +37344,17 @@
       "eye": [
         -0.156,
         0.98,
-        48.21
+        48.79
       ],
       "panelSide": "S",
-      "panelStation": 48.21,
+      "panelStation": 48.79,
       "fitting": "forwardS",
       "target": [
         0.7849999999999999,
         0.907,
-        48.21
+        48.79
       ],
-      "route": "D2 central inspection passage · station 48.21 m.",
+      "route": "D2 central inspection passage · station 48.79 m.",
       "task": "Check the surviving row loops and withdraw a failed lid driver from the indexed rack. Isolate one row before opening its latch circuit.",
       "feeds": [
         "Power",
@@ -38080,17 +38020,17 @@
       "eye": [
         -0.156,
         0.98,
-        48.98
+        49.6
       ],
       "panelSide": "S",
-      "panelStation": 48.98,
+      "panelStation": 49.6,
       "fitting": "ventS",
       "target": [
         0.7849999999999999,
         0.907,
-        48.98
+        49.6
       ],
-      "route": "D2 central inspection passage · station 48.98 m.",
+      "route": "D2 central inspection passage · station 49.60 m.",
       "task": "Blank the common header and compare the seven vane position switches. The vent chamber exhausts outboard.",
       "feeds": [
         "Power",
@@ -38898,12 +38838,12 @@
       "accessPoint": [
         -0.845,
         0.907,
-        48.21
+        48.79
       ],
       "connection": [
         -1.296,
         3.821,
-        48.21
+        48.79
       ]
     },
     {
@@ -41242,7 +41182,7 @@
       "accessPoint": [
         -0.845,
         0.907,
-        48.98
+        49.6
       ],
       "connection": [
         -1.488,
@@ -42943,12 +42883,12 @@
       "accessPoint": [
         0.845,
         0.907,
-        48.21
+        48.79
       ],
       "connection": [
         1.296,
         3.821,
-        48.21
+        48.79
       ]
     },
     {
@@ -45287,7 +45227,7 @@
       "accessPoint": [
         0.845,
         0.907,
-        48.98
+        49.6
       ],
       "connection": [
         1.488,
@@ -57841,9 +57781,9 @@
     }
   },
   "triangles": {
-    "skin": 791130,
-    "service": 464472,
-    "inside": 6394601
+    "skin": 791116,
+    "service": 611686,
+    "inside": 7144328
   },
   "groups": {
     "skin_0": {
@@ -60263,6 +60203,7 @@
     },
     "inside_175": {
       "layer": "inside",
+      "machine": "Jump coil",
       "system": "drive"
     },
     "inside_176": {
@@ -61397,33 +61338,15 @@
       "layer": "inside",
       "system": "harness"
     },
-    "jtwingP_279": {
-      "gate": "jtwingP",
+    "inside_279": {
       "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          1.148,
-          0
-        ]
-      ],
-      "system": "tubes"
+      "machine": "Torch pack P",
+      "system": "drive"
     },
-    "jtwingP_280": {
-      "gate": "jtwingP",
+    "inside_280": {
       "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.922,
-          0
-        ]
-      ],
-      "system": "tubes"
+      "machine": "Torch pack S",
+      "system": "drive"
     },
     "jtwingP_281": {
       "gate": "jtwingP",
@@ -61433,7 +61356,7 @@
           0,
           1,
           0,
-          0.696,
+          1.148,
           0
         ]
       ],
@@ -61447,7 +61370,7 @@
           0,
           1,
           0,
-          0.47,
+          0.922,
           0
         ]
       ],
@@ -61461,35 +61384,35 @@
           0,
           1,
           0,
+          0.696,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingP_284": {
+      "gate": "jtwingP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.47,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingP_285": {
+      "gate": "jtwingP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
           0.244,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingS_284": {
-      "gate": "jtwingS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          1.148,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingS_285": {
-      "gate": "jtwingS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.922,
           0
         ]
       ],
@@ -61503,7 +61426,7 @@
           0,
           1,
           0,
-          0.696,
+          1.148,
           0
         ]
       ],
@@ -61517,7 +61440,7 @@
           0,
           1,
           0,
-          0.47,
+          0.922,
           0
         ]
       ],
@@ -61531,13 +61454,41 @@
           0,
           1,
           0,
+          0.696,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingS_289": {
+      "gate": "jtwingS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.47,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingS_290": {
+      "gate": "jtwingS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
           0.244,
           0
         ]
       ],
       "system": "tubes"
     },
-    "liftAft_289": {
+    "liftAft_291": {
       "gate": "liftAft",
       "layer": "inside",
       "move": [
@@ -61551,7 +61502,7 @@
       ],
       "system": "deck"
     },
-    "liftAft_290": {
+    "liftAft_292": {
       "gate": "liftAft",
       "layer": "inside",
       "move": [
@@ -61565,11 +61516,11 @@
       ],
       "system": "deck"
     },
-    "inside_291": {
+    "inside_293": {
       "layer": "inside",
       "system": "ladders"
     },
-    "washP_292": {
+    "washP_294": {
       "gate": "washP",
       "layer": "inside",
       "move": [
@@ -61583,7 +61534,7 @@
       ],
       "system": "deck"
     },
-    "washP_293": {
+    "washP_295": {
       "gate": "washP",
       "layer": "inside",
       "move": [
@@ -61597,7 +61548,7 @@
       ],
       "system": "deck"
     },
-    "washS_294": {
+    "washS_296": {
       "gate": "washS",
       "layer": "inside",
       "move": [
@@ -61611,7 +61562,7 @@
       ],
       "system": "deck"
     },
-    "washS_295": {
+    "washS_297": {
       "gate": "washS",
       "layer": "inside",
       "move": [
@@ -61625,7 +61576,7 @@
       ],
       "system": "deck"
     },
-    "workS_296": {
+    "workS_298": {
       "gate": "workS",
       "layer": "inside",
       "move": [
@@ -61639,7 +61590,7 @@
       ],
       "system": "deck"
     },
-    "workS_297": {
+    "workS_299": {
       "gate": "workS",
       "layer": "inside",
       "move": [
@@ -61652,60 +61603,6 @@
         ]
       ],
       "system": "deck"
-    },
-    "battery_298": {
-      "gate": "battery",
-      "layer": "skin",
-      "move": [
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          13,
-          -5.9,
-          6.148,
-          36.27
-        ]
-      ]
-    },
-    "battery_299": {
-      "gate": "battery",
-      "layer": "skin",
-      "move": [
-        [
-          0,
-          0.74,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          19,
-          -5.9,
-          6.148,
-          36.27
-        ],
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          13,
-          -5.9,
-          6.148,
-          36.27
-        ]
-      ]
     },
     "battery_300": {
       "gate": "battery",
@@ -61720,8 +61617,8 @@
           0,
           1,
           0,
-          -13,
-          5.9,
+          13,
+          -5.9,
           6.148,
           36.27
         ]
@@ -61741,6 +61638,60 @@
           0,
           0,
           19,
+          -5.9,
+          6.148,
+          36.27
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_302": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_303": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          19,
           5.9,
           6.148,
           36.27
@@ -61761,7 +61712,7 @@
         ]
       ]
     },
-    "battery_302": {
+    "battery_304": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -61781,7 +61732,7 @@
         ]
       ]
     },
-    "battery_303": {
+    "battery_305": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -61815,7 +61766,7 @@
         ]
       ]
     },
-    "battery_304": {
+    "battery_306": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -61835,7 +61786,7 @@
         ]
       ]
     },
-    "battery_305": {
+    "battery_307": {
       "gate": "battery",
       "layer": "skin",
       "move": [
@@ -61898,6 +61849,26 @@
       "layer": "inside",
       "system": "deck",
       "suit": 6
+    },
+    "EVA_07": {
+      "layer": "inside",
+      "system": "upper",
+      "suit": 7
+    },
+    "EVA_08": {
+      "layer": "inside",
+      "system": "upper",
+      "suit": 8
+    },
+    "EVA_09": {
+      "layer": "inside",
+      "system": "upper",
+      "suit": 9
+    },
+    "EVA_10": {
+      "layer": "inside",
+      "system": "upper",
+      "suit": 10
     }
   },
   "bounds": [
@@ -61912,5 +61883,5 @@
       96.0
     ]
   ],
-  "objects": 4259
+  "objects": 4610
 }

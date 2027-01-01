@@ -92,7 +92,7 @@ const markup=`
   <h3>Duty orders</h3>
   <nav class="iv-links">${link('duty.html','Patrol and escort')}${link('watchbook.html','Watchbook and drills')}${link('index.html#picket-watch','Picket exercise')}${link('index.html#load','Load and reserves')}</nav>
   <h3>Flight and collection</h3>
-  ${shots('jovian|Jovian pass','scoops|Scoops','processor|Processor')}
+  ${shots('jovian|Collectors','scoops|Scoops','processor|Processor')}
   ${shots('tankage|Tankage','plant|Power plant')}
   <h3>Fleet</h3>${shots('escort|With Intrepid','alongside|Compare hulls')}
   <h3>Orbital transfer</h3>
