@@ -25,7 +25,7 @@ test('Guide and Systems open the operating manual at the watch or active station
   dialog.close()
   find('#r-scs .r-read').click()
   assert.match(find('article').textContent,/Jump out/)
-  for(const tab of ['watch','drive','power','water','eva','service']){
+  for(const tab of ['watch','bridge','drive','power','water','eva','service','sound']){
     const b=find('[data-chapter="'+tab+'"]')
     b.click()
     assert.equal(b.getAttribute('aria-pressed'),'true')

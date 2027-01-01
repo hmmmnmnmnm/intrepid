@@ -8,6 +8,8 @@ Choose **Guide → Manuals** to read the operating procedures, field guide, duty
 
 Press **K** or choose **Systems**. Mother supervises the common bus, thermal limits, life support, service interlocks and EVA. The [operating guide and design plan](SCS.md) covers command paths, approximations, testing and the required review after every ship change.
 
+- Sit at any main Bridge station and press **C** or choose **Controls**. Inspect the [Voice arm](../../docs/viewer/vigilant/index.html#seatCaptain?controls=voice), [Tactical arm](../../docs/viewer/vigilant/index.html#seatCaptain?controls=tactical) or [Helm throttle](../../docs/viewer/vigilant/index.html#seatPilot?controls=port). Tap the model or drag a dial. Use **Back to seat** or Escape to leave the close-up.
+- Press **N** for ship ambience. A stopped engine falls silent. Coast leaves it idling. The **Bridge** and **Sound** chapters in Manuals cover the controls and their effects.
 - At **Drive lock**, click the stop pad or choose **Drive → Shut down engines**. Check the actual load and thrust at the Bridge. Mission endurance figures describe a separate plan.
 - At **Port cabin ensuite**, click **FLUSH** or the basin tap. For the kitchen, choose **Crew → Galley** or **Mess**.
 - At **EVA and rescue**, put on a suit, go to the orbital transfer lock and coast in Earth orbit. Seal and depressurize, open the outer hatch and jump out. Use **Return to lock**, close the hatch, then repressurize.

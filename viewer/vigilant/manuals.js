@@ -18,6 +18,23 @@ const chapters={
    '<b>Mother</b> supervises power, cooling and safety interlocks. Read her message above the controls when an order fails. Correct the fault and acknowledge the trip with <b>Ack</b>. Give a fresh order to restart a burn.',
    'The Bridge and Relief bridge report delivered values. Mission endurance and exercise plots show scenarios. Reading a manual leaves the ship running. Reloading the viewer starts a new watch.'
  ]],
+ bridge:['Bridge','Consoles and armrests',[
+   'Sit at any of the six main desks. Press a visible key or choose <b>Controls</b> (<b>C</b>) to see the hardware up close. The top row selects a view. <b>Back to seat</b> or Escape returns to the desk.',
+   'Tap a dial for one step. Drag up or down, use <b>+</b> or <b>−</b>, or hold Shift while clicking to step back. Each arm rocker turns the dial on the same side. The bottom line shows the result or the reason for a refusal.',
+   '<b>Command</b> — Select a simulated intercom channel on the Voice arm. <b>Voice</b> sets receive level and <b>Comms</b> sets key feedback. <b>Orders</b> sends the current order to the selected channel. <b>Net</b> on the desk reads the latest report.',
+   'On the Tactical arm, use <b>Link</b> to switch the track feed, <b>Ack</b> to record a contact, <b>Log</b> to review reports and <b>Map</b> to centre the selector on the common plot. Turn the dial for pickets, battery, bow, cells and power.',
+   '<b>Wing</b> moves both pickets. <b>Escort</b> changes station. <b>Conn</b> changes the watch officer. <b>Hold</b> inhibits long-range release. <b>Release</b> restores standby only with a full command watch. It cannot fire a weapon.',
+   '<b>Helm</b> — Use the left throttle to step through coast, 0.25, 1, 5 or 10 g. Tap the thumb pad to select an axis, then move the stick. Drag sideways to turn. Trim sets the step and Gain sets response. The trigger or Brake commands coast and stops rotation. Release Hold and enable RCS to steer.',
+   '<b>Navigation</b> — Select a proposed route. Adjust Scale and Time to compare separation and mean speed. Mark records burn progress and Fix saves heading and time. The plan leaves the actual escort order unchanged.',
+   '<b>Engineering</b> — Select a converter or heat loop with Power. The right <b>Bus</b> key switches that supply. The centre Bus key reads margin. Flow selects a bed pair. Ack clears a latched trip after correction.',
+   '<b>Sensors</b> — Scale, Gain and Filter set the scope range and tracker bank. Scan records a sample. Use Lock with a drill contact in range. <b>Defence</b> — Select range and arc, check Track and Cells, or move the pickets and battery. Test consumes four exercise rounds.'
+ ]],
+ sound:['Sound','Listening to the ship',[
+   'Interact with the viewer to unlock browser audio. Use the speaker or <b>N</b> to mute or enable ship ambience. You can adjust the overall level in the viewer.',
+   'At <b>Drive lock</b>, compare a burn, Coast and Shut down engines. Coasting leaves an idle vibration. Shutdown removes the drive and its feed pumps while powered ventilation, cooling and converters remain audible.',
+   'Move close to a hatch, tap or microwave. Listen while it operates, then stop it. During EVA the airlock sound fades as pressure drops. Outside, only the suit blower remains.',
+   'The Bridge intercom models a local receive signal and key feedback. The two audio dials reach mute at the lowest setting. Channel messages stay in this watch. No microphone or external radio is connected.'
+ ]],
  drive:['Drive','Helm and engine shutdown',[
    'Select Earth orbit. In <b>Drive</b>, order <b>1 g</b>. Check acceleration, thrust and mass flow. The governor limits thrust to the available power and open feeds.',
    'Choose <b>Helm</b>. Use W/S to pitch, A/D to turn and Q/E to bank. <b>Coast</b> ends the burn and leaves the helm available.',

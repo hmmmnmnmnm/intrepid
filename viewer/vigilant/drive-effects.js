@@ -1,20 +1,7 @@
 import {AdditiveBlending,BoxGeometry,DoubleSide,InstancedBufferAttribute,InstancedBufferGeometry,Mesh,ShaderMaterial,Vector3} from 'three'
-import {soundMix as roomMix} from '../sound/mix.js'
 import spec from './ship.json' with {type:'json'}
 
 const thrustLevel=drive=>drive.run?Math.sqrt(drive.thrust/spec.refit.continuousMN):0
-
-// The Vigilant bundle routes the player here. Preserve its room profiles,
-// crossfades and preferences while applying measured drive and lock state.
-export function soundMix(state){
- if(state.eva?.exterior)return {room:'EVA',levels:{}}
- const mix=roomMix(state),{drive,air}=state.os
- const {levels}=mix
- if(levels.thrust)levels.thrust*=drive.run&&state.environment==='warp'?1:thrustLevel(drive)
- if(!air)levels.duct=0
- if(state.eva?.locked)for(const name in levels)levels[name]*=state.eva.pressure/101
- return mix
-}
 
 // One instanced box per exit. Evaluate soft sheets along the view ray
 // analytically, with no per-frame geometry, lights, particles or ray march.

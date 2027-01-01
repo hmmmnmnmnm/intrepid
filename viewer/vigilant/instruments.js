@@ -1,6 +1,7 @@
 // A screen samples physical state at its own displayed precision. Only the
 // static plate exporter runs without the operating system and uses the study.
 import {bridgeState, stations as formation, loads, banks, pickets} from './orders.js'
+import {bridgeField,plotScale,chartPlan} from './bridge.js'
 import {project} from './endurance.js'
 import {CanvasTexture, SRGBColorSpace} from 'three'
 import spec from './ship.json' with {type:'json'}
@@ -209,12 +210,22 @@ export function instrument(id,system,state){
     ctx.setTransform(density,0,0,density,0,0)
     draw(ctx,key,feed,data,local,W,H)
   }
-  const initial=reading(source,state)
+  function sample(s){
+    const data=reading(source,s)
+    if(data&&s?.os?.bridge){
+      if(bridge&&!local)data.field=bridgeField(s,key)
+      if(key==='captain')data.scale=plotScale(s)
+      if(key==='navigation'&&!local)Object.assign(data,chartPlan(s.os.bridge))
+      if(key==='COMMAND NET')data.voice=s.os.bridge.voice
+    }
+    return data
+  }
+  const initial=sample(state)
   let signature=JSON.stringify(initial)
   paint(initial)
   const texture=new CanvasTexture(canvas)
   if(initial||feed||cycles.has(key)||key==='WATCH')texture.updateWatch=state=>{
-    const next=reading(source,state),id=JSON.stringify(next)
+    const next=sample(state),id=JSON.stringify(next)
     if(signature===id)return
     signature=id
     paint(next)
@@ -280,7 +291,13 @@ function draw(ctx,key,feed,data,local,W,H){
   }
   function foot(left,right,ink=green){
     box(31,427,W-62,2,trace)
-    text(left,35,463,24,ivory)
+    if(data?.field){
+      ctx.save();ctx.beginPath();ctx.rect(31,432,W*.53,60);ctx.clip()
+      ctx.font='bold 24px Menlo,Consolas,monospace'
+      ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle=green
+      ctx.fillText(data.field.toUpperCase(),35,463,W*.52)
+      ctx.restore()
+    }else text(left,35,463,24,ivory)
     end(right,W-34,463,24,ink,true)
   }
   // The opening follows actual door travel. Even a partial stroke
@@ -305,7 +322,7 @@ function draw(ctx,key,feed,data,local,W,H){
   // display scales only the horizontal components of the escort order.
   function plot(x,y){
     const {offset}=formation[data.station]
-    const step=offset&&Math.hypot(offset[0],offset[2])>75?100:25
+    const step=data.scale||(offset&&Math.hypot(offset[0],offset[2])>75?100:25)
     grid(x-156,y-135,312,270,26)
     for(const r of [42,84,126])ring(x,y,r,trace,2)
     for(let i=0;i<72;i++){
@@ -314,23 +331,24 @@ function draw(ctx,key,feed,data,local,W,H){
     }
     // Picket marks on the small repeaters are link indicators. The command
     // plot carries only contacts with a scaled plan position.
-    if(key!=='captain')for(const d of [-1,1]){
+    if(key!=='captain'&&!data.duration)for(const d of [-1,1]){
       const p=data.pickets[d<0?0:1]
       const u=x+d*(29+.34*p)
       stroke([[x+d*14,y],[u,y]],trace,2)
       ring(u,y,6,p===100?green:p?gold:quiet,3,dark)
     }
     if(offset){
-      const [dx,,dz]=offset,f=42/step,u=x+dx*f,v=y+dz*f
+      const [dx,,dz]=offset,scale=42/step,dist=Math.hypot(dx,dz)
+      const f=Math.min(scale,126/Math.max(1,dist)),u=x+dx*f,v=y+dz*f
       stroke([[x,y],[u,v]],ivory,3,'',[7,5])
       ring(u,v,14,gold,2)
       mark(u,v,ivory,11)
       const bearing=Math.atan2(dx,-dz)*180/pi
-      mid('SC-07   '+degrees(bearing)+'   /   '+Math.hypot(...offset).toFixed(1)+' m',x,400,22,ivory,true)
+      mid((f<scale?'OFF SCALE   ':'SC-07   ')+degrees(bearing)+'   /   '+Math.hypot(...offset).toFixed(1)+' m',x,400,22,ivory,true)
     }else mid('SOLO    /    BOW UP',x,400,22,quiet,true)
     stroke([[x,y-29],[x-16,y+19],[x,y+12],[x+16,y+19]],green,3,'#28656a')
     mid('VIGILANT',x,y-59,21,green)
-    if(key==='captain')mid(step+' m / DIV',x,y+65,22,ivory,true)
+    if(key==='captain'||data.duration)mid(step+' m / DIV',x,y+65,22,ivory,true)
   }
   function ship(x,y,f){
     const side=d=>edge.map(([s,u])=>[x+(s-48)*f,y+u*d*f])
@@ -409,7 +427,7 @@ function draw(ctx,key,feed,data,local,W,H){
       ['ESCORT STATION',formation[data.station].name.toUpperCase()],
       ['PORT PICKET',picket(port),color(port)],['STBD PICKET',picket(stbd),color(stbd)],
       ['RELIEF BRIDGE SEAL',hatch(data.seal),data.seal?gold:green]],61)
-    foot('VOICE    /    BRIDGE   •   SIGNALS   •   RELIEF','PICKETS OUT   '+two(data.pickets.filter(p=>p===100).length)+' / 02')
+    foot('VOICE    /    '+(data.voice||'BRG'),'PICKETS OUT   '+two(data.pickets.filter(p=>p===100).length)+' / 02')
   }else if(key==='pilot'||key==='RELIEF HELM'){
     const main=key==='pilot',x=W/2,y=262,r=142
     const {heading,pitch,bank}=data
@@ -464,24 +482,31 @@ function draw(ctx,key,feed,data,local,W,H){
       ['STBD LINK',picket(data.pickets[1])],['ALCOVE',hatch(data.seal)]],72)
     foot('RELIEF BRIDGE    /    INDEPENDENT CONN','07    /    HELM + COMMS')
   }else if(key==='navigation'){
-    grid(42,110,768,288)
-    function globe(x,y,r){
-      ring(x,y,r,quiet,3,'#143847')
-      for(const k of [.43,.78])arc(x,y,r*k,r,trace)
-      for(const k of [-.56,0,.56])arc(x,y+k*r,r*Math.sqrt(1-k*k),.13*r,trace)
-      arc(x,y,r+9,r+9,green,4,pi,pi*1.6)
+    if(data.duration){
+      plot(220,242)
+      const dest=formation[data.station],distance=Math.hypot(...dest.offset)
+      datum(435,135,'PLANNED SHIFT',distance.toFixed(1),'m',green,52)
+      list(435,275,375,[['STATION',dest.name.toUpperCase()],['TIME',data.duration+' min'],['MEAN SPEED',(distance/(60*data.duration)).toFixed(3)+' m/s']],55)
+    }else{
+      grid(42,110,768,288)
+      function globe(x,y,r){
+        ring(x,y,r,quiet,3,'#143847')
+        for(const k of [.43,.78])arc(x,y,r*k,r,trace)
+        for(const k of [-.56,0,.56])arc(x,y+k*r,r*Math.sqrt(1-k*k),.13*r,trace)
+        arc(x,y,r+9,r+9,green,4,pi,pi*1.6)
+      }
+      globe(173,201,71);globe(708,323,53)
+      // The entry and exit arrows are parallel. Jump preserves velocity.
+      const A=[196,342],B=[677,164]
+      for(const dy of [-33,33])stroke([[A[0],A[1]+dy],[B[0],B[1]+dy]],quiet,2,'',[10,8])
+      stroke([A,B],green,5)
+      for(const [x,y] of [A,B]){
+        ring(x,y,11,ivory,4,dark)
+        stroke([[x+15,y],[x+98,y]],ivory,4)
+        stroke([[x+83,y-10],[x+100,y],[x+83,y+10]],ivory,2,ivory)
+      }
+      text('ENTRY',51,346,27,ivory);end('EXIT',790,132,27,ivory)
     }
-    globe(173,201,71);globe(708,323,53)
-    // The entry and exit arrows are parallel. Jump preserves velocity.
-    const A=[196,342],B=[677,164]
-    for(const dy of [-33,33])stroke([[A[0],A[1]+dy],[B[0],B[1]+dy]],quiet,2,'',[10,8])
-    stroke([A,B],green,5)
-    for(const [x,y] of [A,B]){
-      ring(x,y,11,ivory,4,dark)
-      stroke([[x+15,y],[x+98,y]],ivory,4)
-      stroke([[x+83,y-10],[x+100,y],[x+83,y+10]],ivory,2,ivory)
-    }
-    text('ENTRY',51,346,27,ivory);end('EXIT',790,132,27,ivory)
     if(data.drive){
       const warp=ref==='WARP'
       const kilometres=data.deltaV>=10000

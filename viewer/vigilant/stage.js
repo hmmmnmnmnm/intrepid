@@ -4,6 +4,8 @@ import {bindMachinery} from './machinery.js'
 import {mountTether} from './eva-visual.js'
 import {driveEffects} from './drive-effects.js'
 import {makeCollection} from './collection.js'
+import {bridgeHit} from './bridge-layout.js'
+import {bindBridge} from './bridge-motion.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
@@ -120,6 +122,7 @@ export async function stage(canvas,state,camera,progress){
 
  const updateFinish=fitMaterials(hull,scene,spec,grain)
  const machinery=bindMachinery(hull,spec)
+ const moveControls=bindBridge(hull,spec,state)
  const updateFixtures=mountFixtures(scene,state,hull)
  const updateDrive=driveEffects(scene,spec,hull)
  const updateTether=mountTether(scene,camera,state)
@@ -231,6 +234,8 @@ export async function stage(canvas,state,camera,progress){
      if(!obj.visible||(state.mode==='cutaway'&&(state.id==='exploded'?hit.object.material.clippingPlanes[0]:cutPlane).distanceToPoint(hit.point)<0))continue
      const tags=hit.object.userData.info
      if(state.mode==='walk'&&!state.ghost&&!state.chase&&!state.eva.exterior&&hit.distance<4&&!tags.gate&&!tags.suit){
+       const control=bridgeHit(hit.point,tags)
+       if(control)return {control}
        const action=fixtureHit(hit.point,tags)||machinery.pick(hit.point,tags)
        if(action)return {action}
      }
@@ -451,9 +456,10 @@ export async function stage(canvas,state,camera,progress){
  let stillView=null
  function render(dt){
    clock+=dt
+   const activity=moveControls(dt)
    const cabin=state.mode==='walk'&&state.environment==='earth'&&!state.chase&&
      !state.eva.locked&&!state.turnLoad&&!state.climbing&&!state.gateMoving
-   if(cabin&&stillView===state.view&&lastWatch===state.os.time&&lastVersion===state.os.version&&
+   if(!activity&&cabin&&stillView===state.view&&lastWatch===state.os.time&&lastVersion===state.os.version&&
      eye.equals(camera.position)&&look.equals(camera.quaternion)&&lens.equals(camera.projectionMatrix))return
    stillView=cabin?state.view:null
    if(cabin){eye.copy(camera.position);look.copy(camera.quaternion);lens.copy(camera.projectionMatrix)}

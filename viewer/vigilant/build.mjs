@@ -23,19 +23,11 @@ for (const [i,data] of [read('docs/viewer/payload/Intrepid.glb'),blobs[1]].entri
     throw Error('SC-07 or its formation exterior changed. Check both meshes and renew the reviewed pair.')
 }
 const rev=createHash('sha256').update(blobs[0]).update(blobs[1]).digest('hex').slice(0,16)
-// Only this bundle uses Vigilant's deck layout for the shared sound engine.
-const acoustics={name:'vigilant-acoustics',setup(build){
+// Preserve the independent Vigilant sky atlas.
+const locations={name:'vigilant-locations',setup(build){
   build.onResolve({filter:/^\.\.\/payload\/locations\.webp$/},()=>({path:resolve('viewer/vigilant/locations.webp')}))
-  build.onResolve({filter:/^\.\/mix\.js$/},({importer})=>{
-    if(importer===resolve('viewer/sound/index.js'))
-      return {path:resolve('viewer/vigilant/drive-effects.js')}
-  })
-  build.onResolve({filter:/^\.\.\/interface\/deck\.js$/},({importer})=>{
-    if(importer===resolve('viewer/sound/mix.js'))
-      return {path:resolve('viewer/vigilant/acoustics.js')}
-  })
 }}
-const result=await require('esbuild').build({bundle:true,plugins:[acoustics],entryPoints:['viewer/vigilant/app.js'],write:false,format:'iife',platform:'browser',minify:true,charset:'utf8',target:'es2022',legalComments:'none',outfile:'vigilant.js',nodePaths:[dirname(dirname(require.resolve('esbuild/package.json')))],loader:{'.ttf':'dataurl','.jpg':'binary','.mp3':'binary','.webp':'dataurl','.glb':'binary'},define:{__R12_REV__:JSON.stringify(rev),__SCOUT_PAGE_REV__:JSON.stringify(scoutRev)}})
+const result=await require('esbuild').build({bundle:true,plugins:[locations],entryPoints:['viewer/vigilant/app.js'],write:false,format:'iife',platform:'browser',minify:true,charset:'utf8',target:'es2022',legalComments:'none',outfile:'vigilant.js',nodePaths:[dirname(dirname(require.resolve('esbuild/package.json')))],loader:{'.ttf':'dataurl','.jpg':'binary','.mp3':'binary','.webp':'dataurl','.glb':'binary'},define:{__R12_REV__:JSON.stringify(rev),__SCOUT_PAGE_REV__:JSON.stringify(scoutRev)}})
 const script=result.outputFiles.find(f=>f.path.endsWith('js')).text
 const css=result.outputFiles.find(f=>f.path.endsWith('css')).text
 if(/<\/script/i.test(script)||/<\/style/i.test(css))throw Error('Unsafe inline content')

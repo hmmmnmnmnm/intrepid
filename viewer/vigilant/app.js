@@ -1,3 +1,5 @@
+import {bridgeFlight} from './bridge.js'
+import {frameControls} from './bridge-focus.js'
 import {outside,projectFitting} from './hardware.js'
 import {portrait} from './framing.js'
 import {chairs} from './stations.js'
@@ -27,7 +29,7 @@ const orbit=new OrbitControls(camera,canvas)
 orbit.minDistance=.17;orbit.maxDistance=980;orbit.autoRotateSpeed=.61
 const s={order:readOrder(),pose:{},position:[0,0,0],heading:0,environment:'earth',mode:'orbit',zone:'deck',high:false}
 const sys=systems(s),g=sys.g,flight=flightControls(s),keys=new Set()
-const scs=createSCS(s,fixtures),eva=createEva(s,sys,camera)
+const scs=createSCS(s,fixtures,sys,flight),eva=createEva(s,sys,camera)
 const ui=controls(document.querySelector('#ui'),canvas,s,on,act)
 const sound=vigilantSound(s,bank,document,on)
 const live=()=>s.mode==='walk'&&!s.chase
@@ -49,6 +51,7 @@ function updateHash(){
  if(ui.showingOverview())q.set('panel','overview')
  if(s.seat)q.set('seat',s.seat.id)
  if(s.chase)q.set('chase','1')
+ if(s.controls)q.set('controls',s.controls)
  writeOrder(q,s.order)
  const active=s.gates.filter(a=>(a.open||a.pending)&&a.id!=='gear'&&a.id!=='scoops'&&!(s.eva.locked&&a.id==='dock')).map(a=>a.id)
  if(active.length)q.set('open',active.join(','))
@@ -124,6 +127,11 @@ function frameView(mission=false){
  }
  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
  adjusted=false
+ if(s.controls&&s.seat&&!s.chase&&frameControls(camera,s.seat.id,s.controls)){
+   orbit.enabled=orbit.autoRotate=s.spin=false
+   return
+ }
+ s.controls=''
  const override=narrow()
  if(override)v={...v,...override}
  camera.position.fromArray(s.chase?[12,15,129]:v.eye)
@@ -156,11 +164,12 @@ function choose(id,options={}){
  if(blocked)return ui.notify(blocked)
  s.outside=external?options.outside:''
  if(v.id==='escort'&&s.order.station==='solo')s.order.station='starboard'
- keys.clear();pointer=null;flight.release();document.exitPointerLock?.()
+ keys.clear();pointer=null;flight.release();s.os.bridge.pulse=null;document.exitPointerLock?.()
  Object.assign(s,{start,view:v,id:v.id,mode:v.mode,seat:null,chase:false,ghost:false,zone:start?.zone||v.zone||'deck',
    climbing:null,descent:0,down:false,inTube:false,tank:validTank.has(options.tank)?options.tank:'',section:v.section??1.05,
    focus:v.focus||({dock:'dock',dockshaft:'dock',jovian:'scoops',scoops:'scoops',gear:'gear',collar:'station'}[v.id])||v.open?.[0]||''})
  if(v.seat||['command','watch','backuphelm'].includes(v.id))s.seat=chairs.find(a=>a.id===(v.seat||options.seat))||null
+ s.controls=options.controls||''
  s.chase=!!(s.seat&&options.chase&&!moored(env))
  frameView(options.keepPanel);sync()
  const open=(options.open??(start?start.open:v.open)??[]).filter(id=>!options.shut?.includes(id))
@@ -189,7 +198,7 @@ function restore(hash=location.hash){
  s.order=readOrder(p)
  if(s.order.lost)rememberLoss(true)
  s.order.lost=missing()||s.order.lost
- choose(id||'orbit',{outside:p.get('outside'),shared:true,reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env'),tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
+ choose(id||'orbit',{outside:p.get('outside'),shared:true,reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env'),tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),controls:p.get('controls'),chase:p.get('chase')==='1'})
  if(p.get('panel')==='overview'){ui.openOverview();updateHash()}
  if(p.get('panel')==='systems')ui.systems()
 }
@@ -230,6 +239,18 @@ function act(type,value){
    return ui.notify('Recover and repressurize the lock first')
  switch(type){
    case 'operate':return operate(value)
+   case 'console':return act('controls',s.controls?'':'strip')
+   case 'controls':
+     if(!s.seat||s.seat.id.startsWith('battle')||s.chase)return
+     keys.clear();flight.release();s.os.bridge.pulse=null;pointer=null
+     document.exitPointerLock?.()
+     s.controls=value;frameView();refreshUI();canvas.focus({preventScroll:true});return
+   case 'hardware':{
+     const {control,dir}=value
+     const reason=scs.command('bridge:'+control.id+':'+dir)
+     sys.tick(0);scs.tick(0);ui.report(control,reason);ui.update();updateHash()
+     return
+   }
    case 'view':return choose(value)
    case 'outside':{
      const hardware=outside(value)
@@ -347,7 +368,7 @@ function act(type,value){
    case 'lock':return canvas.requestPointerLock?.()
    case 'map':return ui.map()
    case 'hide':return ui.hide()
-   case 'escape':ui.hide(false);if(s.seat)return act('sit');if(s.ghost)return choose(s.id);return
+   case 'escape':ui.hide(false);if(s.controls)return act('controls','');if(s.seat)return act('sit');if(s.ghost)return choose(s.id);return
    case 'full':return (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>ui.notify('Full screen unavailable'))
    case 'quality':s.high=value==='high';rig.resize();ui.current();return
    case 'volume':case 'sound':sound.change(type,value??!s.sound);ui.sound();return
@@ -370,7 +391,7 @@ function walk(dx,dz){
  }
 }
 const direction=new Vector3(),right=new Vector3()
-function move(dt){
+function move(dt,paused){
  if(eva.update(dt,keys,stick))return
  if(s.climbing){
    const c=s.climbing
@@ -396,7 +417,7 @@ function move(dt){
    if(s.descent===0&&!s.down){s.inTube=false;camera.position.copy(s.mouth)}
    return
  }
- if(s.seat){if(s.os.drive.run&&s.environment!=='dock')flight.update(dt,keys,...stick);return}
+ if(s.seat){bridgeFlight(s,flight,dt,keys,stick,paused);return}
  const held=k=>Number(keys.has(k))
  const side=held('KeyD')+held('ArrowRight')-held('KeyA')-held('ArrowLeft')+stick[0]
  const forward=held('KeyW')+held('ArrowUp')-held('KeyS')-held('ArrowDown')-stick[1]
@@ -424,20 +445,41 @@ on(canvas,'pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return
  canvas.focus();pointer={x:e.clientX,y:e.clientY,travel:0}
  if(live())canvas.setPointerCapture(e.pointerId)
+ // On a fixed closeup one ray at the start owns the gesture. In the
+ // usual seat, dragging anywhere still rotates the view.
+ if(ready&&s.controls&&!document.pointerLockElement){
+   pointer.hit=rig.pick(e.clientX,e.clientY)
+   pointer.start=[e.clientX,e.clientY]
+ }
 })
 on(canvas,'pointermove',e=>{
  if(document.pointerLockElement===canvas){if(live())turn(e.movementX,e.movementY);return}
  if(pointer&&e.isPrimary){
   const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y
   pointer.travel+=Math.hypot(dx,dy);pointer.x=e.clientX;pointer.y=e.clientY
-  if(live())turn(dx,dy)
+  if(live()&&!s.controls)turn(dx,dy)
  }
 })
 on(canvas,'pointerup',e=>{
  if(!e.isPrimary)return
- if(pointer&&pointer.travel<5&&ready&&!document.pointerLockElement){
-   const hit=rig.pick(e.clientX,e.clientY)
-   if(hit?.action)act('operate',hit.action)
+ if(pointer&&ready&&!document.pointerLockElement&&(pointer.travel<5||pointer.start)){
+   const hit=pointer.start?pointer.hit:rig.pick(e.clientX,e.clientY)
+   if(hit?.control){
+     const control=hit.control
+     let dir=e.shiftKey?-1:1
+     if(pointer.start&&pointer.travel>=5){
+       const dx=e.clientX-pointer.start[0],dy=pointer.start[1]-e.clientY
+       const sideways=Math.abs(dx)>Math.abs(dy)
+       const distance=sideways?dx:dy
+       // Reject a wandering tap on a key, especially near HOLD/RELEASE.
+       if(Math.abs(distance)<10||!['stick','dial'].includes(control.kind)){
+         pointer=null;return
+       }
+       dir=Math.sign(distance)*(sideways&&control.label==='STICK'?2:1)
+     }
+     act('hardware',{control,dir})
+   }else if(s.controls){pointer=null;return}
+   else if(hit?.action)act('operate',hit.action)
    else if(hit?.suit&&live())act('operate','suit:'+hit.suit)
    else if(hit?.screen&&live())ui.instrument(hit.screen)
    else if(hit?.tank&&s.mode==='cutaway')act('tank',hit.tank)
@@ -465,6 +507,7 @@ on(window,'resize',()=>{
  if(!rig)return
  rig.resize()
  lastMargin=-1
+ if(s.controls)return frameView()
  const aspect=canvas.clientWidth/canvas.clientHeight
  if(!s.eva.locked&&!adjusted&&!s.spin&&!s.climbing&&!s.inTube&&(aspect<1)!==(camera.aspect<1))return frameView()
  if(!live()&&!narrow()?.eye&&scaleDistance()){
@@ -478,7 +521,8 @@ on(window,'resize',()=>{
 let lastMargin=0
 function loop(time){
  const dt=Math.min(.16,Math.max(0,(time-previous)/1000));previous=time
- if(ui.busy()){keys.clear();flight.release()}
+ const paused=ui.busy()
+ if(paused){keys.clear();flight.release()}
  if(orbit.enabled){
     orbit.update(dt)
     const near=MathUtils.clamp(camera.position.distanceTo(orbit.target)*.003,.026,.54)
@@ -494,7 +538,7 @@ function loop(time){
    if(margin)camera.setViewOffset(w,h,margin/2,0,w,h)
    else camera.clearViewOffset()
  }
- if(s.mode==='walk')move(dt)
+ if(s.mode==='walk')move(dt,paused)
  sync();sys.tick(dt);scs.tick(dt);sound.update()
  if(time-refresh>95){ui.update();updateHash();refresh=time}
  rig.render(dt);projectFitting(camera,s)

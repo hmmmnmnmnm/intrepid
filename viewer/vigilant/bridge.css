@@ -1,0 +1,32 @@
+.iv #bridge-zoom{align-self:stretch;min-height:36px;color:#92e1d3;border-left:1px solid var(--line);padding:0 11px}
+.iv .bridge-focus>:is(.iv-seating,.iv-near,.iv-bottom,.iv-locator,.iv-stick,.iv-ladder,.iv-top){display:none}
+#bridge-closeup :is(nav,section){position:absolute;left:50%;transform:translateX(-50%);max-width:100%;width:max-content;padding:5px;gap:3px;align-items:center;height:auto}
+#bridge-closeup nav{top:0}
+#bridge-closeup section{bottom:0;gap:12px;padding:10px 12px 10px 17px;background:#071524f2}
+#bridge-closeup nav button,#bridge-closeup section button{min-height:44px;font-weight:600}
+#bridge-closeup section button{color:var(--gold);background:var(--light)}
+#bridge-closeup section>div:first-child{width:345px;max-width:100%;display:grid;gap:5px;line-height:1.25}
+#bridge-closeup b{color:#91e5d6;letter-spacing:.1em;text-transform:uppercase;font:600 12px var(--mono)}
+#bridge-closeup small{font-size:12px;color:var(--silver)}
+#bridge-report{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+#bridge-report[data-blocked=true]{color:var(--gold)}
+#bridge-closeup .bridge-step{display:flex;gap:4px}
+#bridge-closeup .bridge-step button{width:45px;font-size:21px}
+.iv-surface:has(.iv-panel:not([hidden])) #bridge-closeup,.iv-captured #bridge-closeup{visibility:hidden}
+@media(max-width:720px){
+ #bridge-closeup nav{width:100%;padding:3px 2px;gap:1px}
+ #bridge-closeup nav button{flex:1 1 auto;padding:2px;font-size:12px;min-width:0}
+ #bridge-closeup section{width:100%;flex-wrap:wrap;padding:10px;gap:8px}
+ #bridge-closeup section>div:first-child{width:100%}
+ #bridge-closeup section>button{margin-left:auto;flex:auto}
+ .iv .iv-occupant .iv-stations{min-width:0;max-width:31vw}
+ .iv #bridge-zoom{padding-inline:7px}
+}
+@media(max-height:540px){
+ #bridge-closeup section{flex-wrap:nowrap;padding:5px 7px;gap:6px}
+ #bridge-closeup section>div:first-child{width:auto;min-width:0;max-width:315px;flex:auto;gap:3px}
+ #bridge-closeup small{display:none}
+ #bridge-closeup section button{white-space:nowrap}
+ #bridge-report{font-size:13px}
+ #bridge-closeup nav{padding-block:1px}
+}

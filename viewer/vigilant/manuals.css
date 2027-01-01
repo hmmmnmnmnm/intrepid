@@ -22,8 +22,8 @@
 @media(max-width:570px){
  #r-manuals header{gap:3px;padding:6px}
  #r-manuals h2{position:absolute;clip-path:inset(50%)}
- #r-manuals nav{display:grid;grid-template-columns:repeat(3,1fr);padding:6px}
- #r-manuals nav button{max-width:none;min-height:34px}
+ #r-manuals nav{display:grid;grid-template-columns:repeat(4,1fr);padding:6px}
+ #r-manuals nav button{max-width:none;padding-inline:2px;min-height:36px}
  .iv #r-scs .iv-panel-head{padding-left:10px}
  .iv #r-scs h2{font-size:14px}
 }

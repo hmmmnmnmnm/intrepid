@@ -1,5 +1,6 @@
 // Shipboard Control System. The fixed-rate plant owns measured values.
 // Mission is a planning exercise. Only its physical poses and crew are shared.
+import {bridgeStateInit,bridgeCommand} from './bridge.js'
 import spec from './ship.json' with {type:'json'}
 import ratings from '../../docs/viewer/vigilant/guide/ratings.js'
 import {inAtmosphere} from '../environments.js'
@@ -33,10 +34,10 @@ const duration={tap:15,shower:30,toilet:3,washer:20,tea:3,oven:30}
 const kindOf=id=>id.replace(/[A-Z]$/,'')
 const seconds=(t,dt)=>Math.max(0,Math.round((t-dt)*10)/10)
 
-export function createSCS(s,fixtures){
+export function createSCS(s,fixtures,sys,flight){
  const drive={run:true,setting:0,g:0,thrust:0,flow:0,power:0,deltaV:0}
  const os=s.os={
-   drive,plants:switches(plants,true),loops:{P:true,S:true},feeds:switches(beds,true),
+   drive,bridge:bridgeStateInit(),plants:switches(plants,true),loops:{P:true,S:true},feeds:switches(beds,true),
    power:ship.watch,capacity:ship.cap,heat:0,defence:0,surplus:0,fullLoad:0,
    cartridges:switches(plants,ship.rods/4),
    propellant:ship.prop,rods:ship.rods,air:true,airReserve:100,recovery:true,supply:true,
@@ -291,7 +292,11 @@ export function createSCS(s,fixtures){
  }
  let elapsed=0
  function command(action){
-   const reason=change(action)
+   let reason
+   if(action.startsWith('bridge:')){
+     const [,id,dir]=action.split(':')
+     reason=bridgeCommand(s,change,sys,flight,id,Number(dir))
+   }else reason=change(action)
    if(!reason){distribution();hotel(0);supervise(0)}
    return reason
  }
