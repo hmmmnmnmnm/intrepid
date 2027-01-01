@@ -6,7 +6,10 @@ import {attachViewSwipe,attachStick} from '../interface/stick.js'
 import {fleet} from './fleet.js'
 import {environments} from '../environments.js'
 import spec from './ship.json' with {type:'json'}
-import {presets} from './views.js'
+import {allViews as presets} from './views.js'
+import {createDirectory} from './directory.js'
+import {hullPlan,entries} from './inspection.js'
+import {normalize} from '../interface/navigation.js'
 import './vigilant.css'
 export const places=[...environments,{id:'dock',title:'Orbital docking'}]
 const symbol=id=>icon(id==='dock'?'bulkhead':id)
@@ -15,7 +18,7 @@ export function controls(root,canvas,state,on,act){
  const $=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)]
  const show=(s,yes)=>$(s).hidden=!yes, write=(s,value)=>{const el=$(s);if(el.textContent!==value)el.textContent=value}
  const pressed=(b,p)=>b.setAttribute('aria-pressed',!!p)
- for(const el of all('.iv-name'))el.innerHTML='<svg class="iv-wordmark" viewBox="0 0 167 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h6l6 12L18 0h6l-9 16H9ZM30 0h5v16h-5ZM46 0h17v4H47v8h11v-2h-6V7h11v9H45l-3-3V3ZM71 0h5v16h-5ZM84 0h5v12h13v4H84ZM106 16l9-16h7l9 16h-6l-1.5-3h-10l-1.5 3Zm9-6h7l-3.5-7ZM135 16V0h5l10 10V0h5v16h-5L140 6v10ZM159 0h21v4h-8v12h-5V4h-8Z" transform="scale(.927 1)"/></svg><span class="iv-registration"><b>R12</b>Picket destroyer</span>'
+ for(const el of all('.iv-name'))el.innerHTML='<svg class="iv-wordmark" viewBox="0 0 167 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h6l6 12L18 0h6l-9 16H9ZM30 0h5v16h-5ZM46 0h17v4H47v8h11v-2h-6V7h11v9H45l-3-3V3ZM71 0h5v16h-5ZM84 0h5v12h13v4H84ZM106 16l9-16h7l9 16h-6l-1.5-3h-10l-1.5 3Zm9-6h7l-3.5-7ZM135 16V0h5l10 10V0h5v16h-5L140 6v10ZM159 0h21v4h-8v12h-5V4h-8Z" transform="scale(.927 1)"/></svg><span class="iv-registration"><b>R13</b>Picket destroyer</span>'
  $('.iv-brand').setAttribute('aria-label','Vigilant, return to orbit')
  write('.iv-failure h2','Unable to display Vigilant')
  $('.iv-failure>div').innerHTML='<button class="iv-retry">Reload viewer</button><a href="guide/index.html">Plans</a><a download href="Vigilant.glb">Model</a>'
@@ -27,10 +30,25 @@ export function controls(root,canvas,state,on,act){
    const layout=spec.levels[zone]||spec
    return '<g data-deck="'+zone+'"><g fill="#a2bdcf">'+layout.walk.map(rect).join('')+'</g><g fill="#506072">'+layout.blocks.map(rect).join('')+'</g><g fill="#ce8b29">'+state.gates.filter(g=>g.rect&&(g.zone||'deck')===zone).map(g=>rect(g.rect)).join('')+'</g>'+spec.ladders.map(([x,z])=>'<circle cx="'+x+'" cy="'+z+'" r=".51" fill="#8ff4ed"/>').join('')+'</g>'
  }
- locator.innerHTML='<g class="escort-chart"><path fill="#273b4c" stroke="#93a6ba" stroke-width=".4" d="M-4 0H4L10 22 19 30 22 46 18 71 14 90 10 96H-10L-14 90 -18 71 -22 46 -19 30 -10 22Z"/>'+['deck','service','upper'].map(plan).join('')+'</g><path class="escort-you" d="M0-1.2 .85.9 0 .56 -.85.9Z" fill="#ffc04c" stroke="#080e15" stroke-width=".16"/>'
+ locator.innerHTML='<g class="escort-chart"><path fill="#273b4c" stroke="#93a6ba" stroke-width=".4" d="'+hullPlan+'"/>'+['deck','service','upper'].map(plan).join('')+'</g><path class="escort-you" d="M0-1.2 .85.9 0 .56 -.85.9Z" fill="#ffc04c" stroke="#080e15" stroke-width=".16"/>'
  const showPlan=zone=>locator.querySelectorAll('[data-deck]').forEach(g=>g.style.display=g.dataset.deck===(spec.levels[zone]?zone:'deck')?'':'none')
+ const views=createPicker({picker:$('#iv-picker'),presets,chart:$('.escort-chart'),on,select:v=>{
+   const entry=entries.get($('#iv-picker input').value.trim().toUpperCase())
+   if(entry?.view===v.id)act('inspect',entry)
+   else act('view',v.id)
+ }})
  showPlan('deck')
- const views=createPicker({picker:$('#iv-picker'),presets,chart:$('.escort-chart'),on,select:v=>act('view',v.id)})
+ const registry=createDirectory(root,state,on,act,locator)
+ for(const view of views.views){
+   const deck=view.network||view.id==='serviceDeck'?'service':view.id.startsWith('upper')?'upper':view.zone
+   view.button.dataset.level=deck||'deck'
+   if(view.group==='Tube doors')view.terms+=' jefferies jeffries access maintenance crawlspace'
+ }
+ for(const a of spec.access||[])views.byId.get(a.id).terms+=' '+normalize([a.task,a.route,...a.feeds||[]].join(' '))
+ for(const a of spec.compartments||[]){
+   const camera=views.byId.get(a.view)
+   if(camera)camera.terms+=' '+normalize([a.id,a.title,a.purpose,...a.equipment].join(' '))
+ }
  $('.iv-preview svg').setAttribute('viewBox','-5 -25 106 50')
  const gates=createGates({panel:$('#iv-doors'),near:$('.iv-near'),canvas,on,read:()=>state,action:act})
  const decks=document.createElement('nav')
@@ -48,11 +66,11 @@ export function controls(root,canvas,state,on,act){
  const routeList=ids=>ids.split(' ').map(id=>'<button class="iv-option" data-view="'+id+'">'+icon(views.byId.get(id).mode)+'<span>'+views.byId.get(id).title+'</span>'+icon('next')+'</button>').join('')
  const link=(route,title)=>'<a href="guide/index.html#'+route+'">'+title+icon('link')+'</a>'
  const mission=$('#iv-mission .iv-scroll')
- mission.innerHTML='<div class="iv-intro"><h3>Vigilant · R12</h3><p>Six crew · 192 cells · two pickets</p></div><nav class="iv-links"><a href="guide/duty.html">Independent and task-force duty</a><a href="guide/watchbook.html">Watchbook and drills</a></nav><h3>Three decks</h3>'+routeList('exploded deckplan serviceDeck upperdeck longitudinal transverse drivewatch')+'<h3>Off watch and repair</h3>'+routeList('mess exercise quiet fabrication droneline dcport')+'<h3>Escort</h3>'+routeList('escort alongside pickets hammerfall battery payload')+'<h3>Flight and collection</h3>'+routeList('jovian scoops processor tankage plant')+'<h3>Orbital transfer</h3>'+routeList('collar approach dock dockshaft transfer')+'<h3>Surface operations</h3>'+routeList('landed gear lift ride walkout refuel carbon canisters forwardport afterstarboard aftercanisters')+'<nav class="iv-links">'+link('procedure','Service procedures')+link('load','Load and reserves')+link('power','Power and cooling')+'</nav>'
+ mission.innerHTML='<div class="iv-intro"><h3>Vigilant · R13</h3><p>Six crew · 192 cells · two pickets</p></div><nav class="iv-links"><a href="guide/duty.html">Independent and task-force duty</a><a href="guide/watchbook.html">Watchbook and drills</a><a href="guide/service.html">Service index</a></nav><h3>Three decks</h3>'+routeList('exploded deckplan serviceDeck upperdeck longitudinal transverse drivewatch')+'<h3>Inspection</h3>'+routeList('routes foreHarness junctions aftHarness bearing lids watchService')+'<h3>Off watch and repair</h3>'+routeList('mess exercise quiet fabrication droneline dcport')+'<h3>Escort</h3>'+routeList('escort alongside pickets hammerfall battery payload')+'<h3>Flight and collection</h3>'+routeList('jovian scoops processor tankage plant')+'<h3>Orbital transfer</h3>'+routeList('collar approach dock dockshaft transfer')+'<h3>Surface operations</h3>'+routeList('landed gear lift ride walkout refuel carbon canisters forwardport afterstarboard aftercanisters')+'<nav class="iv-links">'+link('procedure','Service procedures')+link('load','Load and reserves')+link('power','Power and cooling')+'</nav>'
  const guide=$('#iv-guide .iv-scroll')
  const tips=guide.querySelector('.iv-tips')
  for(const c of [...guide.children])if(!c.classList.contains('iv-intro')&&!c.classList.contains('iv-quality')&&c!==tips&&!c.classList.contains('iv-credit'))c.remove()
- tips.outerHTML='<nav class="iv-links">'+link('top','Vigilant field guide')+'<a href="guide/gallery.html">Ship gallery '+icon('link')+'</a>'+'<a id="r-plan">Plans'+icon('link')+'</a>'+link('charter','The Intrepid Way')+link('guardian','Escort film · 00:20')+'<a download href="guide/Vigilant-refit.pdf">A3 guide · 56 pages '+icon('download')+'</a><a download href="Vigilant.glb">3D model '+icon('download')+'</a></nav><div class="r-help"><p><kbd>Shift V</kbd> Switch ships &nbsp; <kbd>V</kbd> Views &nbsp; <kbd>/</kbd> Search</p><p><kbd>O</kbd> Doors &nbsp; <kbd>M</kbd> Mission &nbsp; <kbd>I</kbd> Nearby control</p><p><kbd>B</kbd> Cycle magazine covers &nbsp; <kbd>L</kbd> Lift</p><p><kbd>Q</kbd> Descend ladder &nbsp; <kbd>E</kbd> Ascend</p><p>Drag to look around. Scroll to zoom. Walk to the forward junction or drive lock to change decks. Click a service cover to operate it or select a bed in cutaway.</p><p><kbd>W A S D</kbd> Walk &nbsp; <kbd>Shift</kbd> Hurry &nbsp; <kbd>G</kbd> Fly</p><p><kbd>P</kbd> Pilot &nbsp; <kbd>X</kbd> Sit or stand &nbsp; <kbd>Y</kbd> Chase</p><p>In a chair use W/S for pitch, A/D to turn and Q/E to bank. In free flight use E/Q to rise or descend.</p><p><kbd>R</kbd> Reset &nbsp; <kbd>F</kbd> Full screen &nbsp; <kbd>H</kbd> Hide controls</p></div>'
+ tips.outerHTML='<nav class="iv-links">'+link('top','Vigilant field guide')+'<a href="guide/service.html">Service index '+icon('link')+'</a><a href="guide/gallery.html">Ship gallery '+icon('link')+'</a>'+'<a id="r-plan">Plans'+icon('link')+'</a>'+link('charter','The Intrepid Way')+link('guardian','Escort film · 00:20')+'<a download href="guide/Vigilant-refit.pdf">A3 guide '+icon('download')+'</a><a download href="Vigilant.glb">3D model '+icon('download')+'</a></nav><div class="r-help"><p><kbd>Shift V</kbd> Switch ships &nbsp; <kbd>V</kbd> Views &nbsp; <kbd>/</kbd> Search</p><p><kbd>J</kbd> Access opens the equipment and compartment index. Choose Inspect for a close view or Start at ladder to follow the gold route on the map. The camera crouches as you enter a tube.</p><p><kbd>O</kbd> Doors &nbsp; <kbd>M</kbd> Mission &nbsp; <kbd>I</kbd> Nearby control</p><p><kbd>B</kbd> Cycle magazine covers &nbsp; <kbd>L</kbd> Lift</p><p><kbd>Q</kbd> Descend ladder &nbsp; <kbd>E</kbd> Ascend</p><p>Drag to look around. Scroll to zoom. Walk to the forward junction or drive lock to change decks. Click a service cover to operate it or select a bed in cutaway.</p><p><kbd>W A S D</kbd> Walk &nbsp; <kbd>Shift</kbd> Hurry &nbsp; <kbd>G</kbd> Fly</p><p><kbd>P</kbd> Pilot &nbsp; <kbd>X</kbd> Sit or stand &nbsp; <kbd>Y</kbd> Chase</p><p>In a chair use W/S for pitch, A/D to turn and Q/E to bank. In free flight use E/Q to rise or descend.</p><p><kbd>R</kbd> Reset &nbsp; <kbd>F</kbd> Full screen &nbsp; <kbd>H</kbd> Hide controls</p></div>'
  const locations=$('#iv-locations .iv-scroll')
  locations.innerHTML=places.map(e=>'<button class="iv-option" data-env="'+e.id+'">'+symbol(e.id)+'<span>'+e.title+'</span>'+icon('check')+'</button>').join('')
  const more=$('.iv-location-stills')
@@ -82,6 +100,7 @@ export function controls(root,canvas,state,on,act){
    trigger.setAttribute('aria-expanded','true');panel.hidden=false
    if(id==='iv-picker')views.open(active,search)
    else if(id==='iv-doors')gates.open()
+   else if(id==='r-directory')registry.open()
    else {panel.querySelector('.iv-scroll').scrollTop=0;(panel.querySelector('[aria-current=true]')||panel.querySelector('.iv-close')).focus({preventScroll:true})}
  }
  const step=n=>act('view',views.views[(active.index+n+views.views.length)%views.views.length].id)
@@ -94,10 +113,10 @@ export function controls(root,canvas,state,on,act){
  for(const b of all('[data-view]'))on(b,'click',()=>act('view',b.dataset.view))
  for(const b of all('[data-env]'))on(b,'click',()=>act('env',b.dataset.env))
  const landing={upperdeck:'companion',upperForward:'companion',robotPlan:'droneline',machinePlan:'fabrication',offwatch:'mess',serviceDeck:'serviceFore',exploded:'drivewatch'}
- const deck=()=>state.mode==='cutaway'?views.byId.get(landing[state.id])?.zone:state.zone
+ const deck=()=>state.view.network?'service':state.mode==='cutaway'?views.byId.get(landing[state.id])?.zone:state.zone
  for(const b of all('[data-mode]'))on(b,'click',()=>{
    const cutaway=({upper:'upperdeck',service:'serviceDeck'})[deck()]||'deckplan'
-   act('view',({orbit:'orbit',cutaway,walk:landing[state.id]||'command'})[b.dataset.mode])
+   act('view',({orbit:'orbit',cutaway,walk:landing[state.id]||(state.view.network?'serviceFore':'command')})[b.dataset.mode])
  })
  for(const b of all('[data-quality]'))on(b,'click',()=>act('quality',b.dataset.quality))
  for(const b of all('.iv-sound'))on(b,'click',()=>act('sound',!state.sound))
@@ -124,6 +143,7 @@ export function controls(root,canvas,state,on,act){
    if(e.key==='Escape'){if(panel)close(true);else act('escape');return}
    if(e.target.matches('input,textarea,select')||e.repeat)return
    if(e.key==='/'||e.code==='KeyV'){e.preventDefault();toggle('iv-picker',e.key==='/');return}
+   if(e.code==='KeyJ'){e.preventDefault();toggle('r-directory');return}
    if(e.key==='?'){toggle('iv-guide');return}
    if(['KeyO','KeyM'].includes(e.code)){toggle(e.code==='KeyO'?'iv-doors':'iv-mission');return}
    if(panel)return
@@ -145,9 +165,10 @@ export function controls(root,canvas,state,on,act){
    for(const b of decks.children)pressed(b,b.dataset.view===state.id)
    active?.button.removeAttribute('aria-current')
    active=views.byId.get(state.id);active.button.setAttribute('aria-current','true')
-   write('.iv-category>b',active.group);write('.iv-category>span',String(active.index+1).padStart(2,'0')+' / '+views.views.length)
-   write('.iv-title',active.title)
-   write('#iv-guide .iv-intro h3',active.title);write('#iv-guide .iv-intro p',active.text)
+   if(registry.locate())map=true
+   write('.iv-category>b',state.start?.room?'Compartment':state.start?'Walk route':active.group);write('.iv-category>span',String(active.index+1).padStart(2,'0')+' / '+views.views.length)
+   write('.iv-title',state.start?.entry.title||active.title)
+   write('#iv-guide .iv-intro h3',state.start?.entry.title||active.title);write('#iv-guide .iv-intro p',state.start?.entry.purpose||active.text)
    for(const b of all('[data-mode]'))pressed(b,b.dataset.mode===state.mode&&!state.seat)
    pressed($('.iv-pilot'),state.seat)
    for(const b of all('[data-in]'))b.hidden=!b.dataset.in.split(' ').includes(state.mode)
@@ -201,7 +222,9 @@ export function controls(root,canvas,state,on,act){
      showPlan(state.zone)
      locator.setAttribute('viewBox',[x-12,z-12,24,24].join(' '))
      $('.escort-you').setAttribute('transform','translate('+x+' '+z+') rotate('+state.heading+')')
-     write('.iv-locator figcaption',state.zone==='apron'?'Apron':state.zone==='car'?'Lift':(state.zone==='upper'?'D3':state.zone==='service'?'D2':'D1')+' · S '+z.toFixed(1))
+     const goal=state.start?.entry.point
+     const arrived=goal&&Math.hypot(x-goal[0],z-goal[1])<.55
+     write('.iv-locator figcaption',arrived?'At stop':state.crouched?'Tube · S '+z.toFixed(1):state.zone==='apron'?'Apron':state.zone==='car'?'Lift':(state.zone==='upper'?'D3':state.zone==='service'?'D2':'D1')+' · S '+z.toFixed(1))
    }
  }
  on(document,'pointerlockchange',()=>$('.iv-surface').classList.toggle('iv-captured',document.pointerLockElement===canvas))

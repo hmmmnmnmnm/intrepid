@@ -1,4 +1,4 @@
-/* R12-specific additions to the Survey Command field guide. */
+/* R13-specific additions to the Survey Command field guide. */
 .guide{--gap:clamp(28px,5.5vw,88px)}
 .cover-copy h1{margin:14px 0 21px}
 .cover-copy .intro{max-width:31ch}
@@ -37,6 +37,7 @@
 .card .label{font-size:11px}
 .card .button{width:100%;min-height:44px;margin-top:auto}
 .card dd{overflow-wrap:anywhere}
+#approach{display:block;text-align:center;margin-top:11px;padding:6px 0;font-size:15px}
 .under{margin-top:12px}
 .under .fine{max-width:74ch}
 .under .actions{flex:none;gap:20px}

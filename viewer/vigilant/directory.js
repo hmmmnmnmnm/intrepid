@@ -1,0 +1,199 @@
+import {icon} from '../interface/markup.js'
+import {normalize,nextRow,reveal} from '../interface/navigation.js'
+import {deckName,ladderName,directory,entries,trail,thresholds,hullReference,inspectLink} from './inspection.js'
+import spec from './ship.json' with {type:'json'}
+
+const gates=a=>(a.gates||[]).map(id=>spec.gates[id]?.title||id)
+const station=a=>deckName[a.zone]+' · S '+a.point[1].toFixed(1)
+const chart=(a,wide=false)=>{
+ const route=trail(a),[x,s]=a.point,r=wide?1.28:.58
+ const line=route?'<polyline points="'+route.path.map(p=>p.join(',')).join(' ')+'" fill="none" stroke-linejoin="round" stroke-linecap="round"/>':''
+ return '<g stroke="#061222" stroke-width="'+(r*1.35)+'">'+line+'</g>'+
+   '<g stroke="#ffc451" stroke-width="'+(r*.76)+'">'+line+'</g>'+
+   '<circle cx="'+x+'" cy="'+s+'" r="'+r+'" fill="#ffc451" stroke="#101a24" stroke-width="'+r*.42+'"/>'+
+   '<circle cx="'+x+'" cy="'+s+'" r="'+r*1.95+'" fill="none" stroke="#ffc451" stroke-width="'+r*.32+'"/>'
+}
+const make=(parent,tag,text)=>{
+ const el=document.createElement(tag)
+ if(text)el.textContent=text
+ parent.append(el)
+ return el
+}
+export function createDirectory(root,state,on,act,locator){
+ const $=sel=>root.querySelector(sel)
+ const trigger=document.createElement('button')
+ trigger.className='r-access'
+ trigger.setAttribute('aria-controls','r-directory')
+ trigger.setAttribute('aria-expanded','false')
+ trigger.setAttribute('aria-keyshortcuts','J')
+ trigger.title='Access routes and compartments (J)'
+ trigger.innerHTML=icon('map')+'<span>Access</span>'
+ $('.iv-doors').before(trigger)
+ const panel=make($('.iv-surface'),'section')
+ panel.className='iv-panel';panel.id='r-directory';panel.hidden=true
+ panel.setAttribute('aria-label','Access routes and compartments')
+ panel.innerHTML='<div class="iv-panel-head"><h2>Ship access</h2><span class="iv-open-count" role="status"></span>'+
+   '<button class="iv-close" aria-label="Close access panel">'+icon('close')+'</button></div>'+
+   '<div class="r-columns"><div class="r-browser">'+
+   '<div class="iv-filters"><label class="iv-search">'+icon('search')+
+   '<input type="search" aria-label="Find equipment or compartment" placeholder="Find a stop" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-controls="r-entries"></label>'+
+   '<label class="iv-group"><select aria-label="Type or deck" aria-controls="r-entries"><option value="">All types</option><option value="rooms">Compartments</option></select>'+icon('up')+'</label></div>'+
+   '<div id="r-entries" class="iv-scroll"></div><div class="iv-empty" hidden>No matching stops<button>Clear filters</button></div></div>'+
+   '<section class="r-card" aria-label="Route details"><div class="iv-scroll"><button class="r-back">'+icon('back')+'All results</button>'+
+   '<div class="r-location"></div><h3></h3><p class="r-purpose"></p>'+
+   '<figure><svg viewBox="-2 -23 100 46" role="img" aria-label="Route from nearest ladder, bow to the left">'+
+   '<g transform="matrix(0 1 1 0 0 0)"><g class="r-base"></g><g class="r-ink"></g></g></svg>'+
+   '<figcaption></figcaption></figure><div class="r-notes"></div></div>'+
+   '<div class="r-actions"><button class="r-inspect">'+icon('walk')+'Inspect</button>'+
+   '<button class="r-depart">'+icon('map')+'Start at ladder</button></div></section></div>'
+ const q=sel=>panel.querySelector(sel)
+ const search=q('input'),filter=q('select'),list=q('#r-entries'),details=q('.r-card .iv-scroll')
+ const local=document.createElementNS('http://www.w3.org/2000/svg','g')
+ locator.querySelector('.escort-you').before(local)
+ const deck=locator.querySelector('.escort-chart').cloneNode(true)
+ deck.removeAttribute('class');q('.r-base').append(deck)
+ const types=new Map()
+ for(const item of directory){
+   const {kind}=item
+   if(!types.has(kind)){
+     types.set(kind,[])
+     filter.add(new Option(kind,kind))
+   }
+   types.get(kind).push(item)
+ }
+ const rows=[],byItem=new Map(),itemsByView=new Map()
+ let selected,visible=rows,previous,previousRoute
+ function detail(row){
+   if(!row||row===selected)return
+   selected?.button.removeAttribute('aria-current')
+   selected=row;row.button.setAttribute('aria-current','true')
+   const a=row.item,route=trail(a)
+   q('.r-location').textContent=station(a)+' · '+(a.task?'Observer · ':'')+a.id
+   q('.r-card h3').textContent=a.title
+   q('.r-purpose').textContent=a.task||a.purpose
+   for(const layer of deck.querySelectorAll('[data-deck]'))layer.style.display=layer.dataset.deck===a.zone?'':'none'
+   q('.r-ink').innerHTML=chart(a,true)
+   q('figcaption').textContent=route?ladderName[route.slot]+' · '+route.distance.toFixed(1)+' m to stop':'Inspection point'
+   q('.r-depart').hidden=!route?.distance
+   const body=q('.r-notes');body.replaceChildren()
+   function note(caption,text){
+     if(!text)return
+     make(body,'h4',caption);make(body,'p',text)
+   }
+   note('Approach',a.route)
+   note('Hull reference',hullReference(a))
+   note('Services',a.feeds?.join(' · '))
+   note('Equipment',a.equipment?.join(' · '))
+   const doors=thresholds(a).map(g=>g.title)
+   note('Doors along route',doors.join(' → '))
+   note('Local doors',gates(a).filter(g=>!doors.includes(g)).join(' · '))
+   if(a.via?.length){
+     make(body,'h4','Connections')
+     for(const id of a.via){
+       const next=entries.get(id)
+       if(next)make(body,'button',next.title+' ›').dataset.goto=id
+     }
+   }
+   details.scrollTop=0
+ }
+ function show(row){
+   detail(row)
+   panel.classList.add('r-detail')
+   q('.r-inspect').focus({preventScroll:true})
+ }
+ function inspect(){
+   if(selected)act('inspect',selected.item)
+ }
+ function returnToList(){
+   panel.classList.remove('r-detail')
+   if(selected)reveal(selected.button)
+ }
+ on(q('.r-back'),'click',returnToList)
+ on(q('.r-inspect'),'click',inspect)
+ on(q('.r-depart'),'click',()=>act('depart',selected.item))
+ for(const [group,items] of types){
+   const heading=make(list,'h3',group)
+   for(const item of items){
+     const button=make(list,'button')
+     button.dataset.stop=item.id
+     make(button,'span',item.title)
+     make(button,'small',station(item))
+     const crossed=thresholds(item)
+     const tube=crossed.some(g=>g.id.startsWith('jt'))?'jefferies jeffries maintenance crawlspace':''
+     const terms=normalize([group,item.id,item.title,station(item),hullReference(item),tube,item.purpose,item.task,item.route,...item.feeds||[],...item.equipment||[],...gates(item),...crossed.map(g=>g.title)].join(' '))
+     const row={group,heading,button,terms,item}
+     rows.push(row);byItem.set(item.id,row)
+     if(inspectLink(item)===item.view)itemsByView.set(item.view,row)
+     on(button,'click',()=>show(row))
+     on(button,'focus',()=>detail(row))
+   }
+ }
+ function refresh(preferred){
+   panel.classList.remove('r-detail')
+   const tokens=normalize(search.value).split(/\s+/).filter(Boolean),type=filter.value
+   visible=[]
+   for(const row of rows){
+     const ok=!type||(type==='rooms'?row.item.rect:row.group===type)
+     row.button.hidden=!ok||!tokens.every(t=>row.terms.includes(t))
+     row.heading.hidden=true
+     if(!row.button.hidden)visible.push(row)
+   }
+   for(const row of visible)row.heading.hidden=false
+   q('.iv-open-count').textContent=visible.length+(visible.length===1?' stop':' stops')
+   list.hidden=!visible.length;q('.iv-empty').hidden=!!visible.length
+   q('.r-card').hidden=!visible.length
+   const exact=visible.find(r=>normalize(r.item.id)===tokens.join(' '))
+   if(exact&&tokens.length){
+     for(const row of visible){row.button.hidden=row!==exact;row.heading.hidden=true}
+     exact.heading.hidden=false;visible=[exact]
+     q('.iv-open-count').textContent='1 stop'
+   }
+   const current=preferred&&visible.includes(preferred)?preferred:visible[0]
+   if(!current)return
+   detail(current)
+   list.scrollTop=0;current.button.scrollIntoView({block:'nearest'})
+ }
+ function clear(current){
+   search.value='';filter.value='';refresh(current)
+ }
+ on(q('.r-notes'),'click',e=>{
+   const row=byItem.get(e.target.dataset.goto)
+   if(row){clear(row);show(row)}
+ })
+ on(search,'input',()=>refresh())
+ on(filter,'change',()=>refresh())
+ on(q('.iv-empty button'),'click',()=>{clear();search.focus()})
+ on(search,'keydown',e=>{
+   if(!visible.length||e.isComposing)return
+   if(e.key==='Enter'&&!e.repeat){e.preventDefault();inspect()}
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+     e.preventDefault();reveal((e.key==='ArrowDown'?selected:visible.at(-1)).button)
+   }
+ })
+ on(list,'keydown',e=>{
+   const row=nextRow(e,visible,byItem.get(e.target.dataset.stop))
+   if(row)reveal(row.button)
+ })
+ on(panel,'keydown',e=>{
+   if(e.key==='Escape'&&panel.classList.contains('r-detail')&&q('.r-back').offsetWidth){
+     e.preventDefault();returnToList()
+   }
+ })
+ return {
+   open(term=''){
+     const closest=state.start?byItem.get(state.start.entry.id):itemsByView.get(state.id)
+     search.value=term;filter.value='';refresh(closest||selected)
+     if(matchMedia('(pointer:fine)').matches){search.focus({preventScroll:true});search.select()}
+     else q('.iv-close').focus({preventScroll:true})
+   },
+   locate(){
+     const start=state.start
+     const dest=start?.entry||itemsByView.get(state.id)?.item
+     const entry=dest?.zone===state.zone?dest:null
+     if(entry!==previous){local.innerHTML=entry?chart(entry):'';previous=entry}
+     const activate=start&&previousRoute!==start
+     previousRoute=start
+     return activate
+   }
+ }
+}

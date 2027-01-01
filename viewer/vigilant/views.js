@@ -28,4 +28,13 @@ const list=[
 const used=new Set()
 export const presets=list.filter(v=>!used.has(v.id)&&used.add(v.id))
 export const byId=new Map(presets.map(v=>[v.id,v]))
-export function route(id){return byId.get(id)||byId.get(aliases[id])||presets[0]}
+// Keep a separate lookup for inspection stops. Both indexes and the plate
+// renderer use allViews so every stop has a stable, illustrated destination.
+export const accessById=new Map((spec.access||[]).map(a=>[a.id,{
+ id:a.id,title:a.title,group:a.kind,mode:'walk',zone:a.zone||'service',
+ eye:a.eye,target:a.target,fov:a.fov||78,open:a.open,
+ text:[a.task,a.route,a.feeds?.join(' · ')].filter(Boolean).join(' '),
+ access:true
+}]))
+export const allViews=[...presets,...accessById.values()]
+export function route(id){return byId.get(id)||accessById.get(id)||byId.get(aliases[id])||presets[0]}

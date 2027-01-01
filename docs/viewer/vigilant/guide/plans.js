@@ -7,8 +7,8 @@ const color={access:'#8ac7e0',crew:'#67decd',support:'#b0adc7',tank:'#72bee9',wa
 const n=(v,k=2)=>v.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k});
 const sheets={
  crew:['D1 · Crew deck','Follow the lit route between the two cross-aisles. The narrow passages outside beds 3 and 4 allow a second approach from either side. Paired white strokes mark sliding doors.','command'],
- watch:['D1 · Watch rooms','Bow up. The six numbered consoles face the bow, but the starboard screen carries the stern camera. The dotted paths join at the crew seal. Choose a seat to take that post.','pilot'],
- service:['D2 · Service deck','Both strips use the same stations. D2 crosses between beds to reach the plant taps and treatment equipment. The lower strip shows D3 directly above, between the magazine banks.','galleryP'],
+ watch:['D1 · Watch rooms','Bow up. Three consoles face each curved 6.06 × 1.72 m display. Port sees the bow and starboard sees the stern. Choose a seat to take that post.','pilot'],
+ service:['D2 · Service deck','Midships detail. Follow D2 across the beds to the galleries or out through the tube doors. The lower strip shows D3 above the same stations. See the service index for routes beyond the galleries.','galleryP'],
  upper:['D3 · Upper rooms','The ladders rise from D1 through D2 behind the sled receiver. Follow the broken lines to the mess on the port side or the machine shop to starboard. The two sliding doors separate the forward rooms.','mess'],
  rescue:['D1 · After stations','Bow up. Follow the locker galleries past the narrow beds to the two aft watch rooms. The lift, transfer trunk and field controls have separate thresholds.','resupplyP'],
  longitudinal:['Long sections','Two port cuts at a common scale. A passes through a fixed gun, the covered watch room and three rows of sleeves. B passes through the plant faces and torch. The outlines include stowed fittings.','breechP'],
@@ -25,7 +25,7 @@ const sheets={
 const items=Object.fromEntries(Object.keys(sheets).map(s=>[s,[]]));
 function add(sheet,id,label,box,view,reason,code='',shape='rect'){
  const [name,kind,x1,a,z1,x2,b,z2]=box;
- const entry={id,name,label,kind,x1,x2,a,b,z1,z2,view,reason,code,shape};
+ const entry={id,name,label,kind,x1,x2,a,b,z1,z2,view,reason,code,shape,origin:sheet};
  if(items[sheet].some(v=>v.id===id))throw Error('Duplicate ID '+id);
  items[sheet].push(entry);
  return entry;
@@ -36,7 +36,14 @@ function service(id,label,kind,x,s,w,l,z,view,reason,code='',shape='rect'){
 const tanks=[];
 for(const side of ['P','S']){
  const p=side==='P', dir=p?-1:1, word=p?'Port':'Starboard', sideName=p?'port':'starboard';
- const read=stem=>D.boxes.find(b=>b[0]===stem+' '+side);
+ // R13 widens each watch room and shifts its potable tank outboard.
+ const read=stem=>{
+   const box=D.boxes.find(b=>b[0]===stem+' '+side);
+   const bounds={'Watch floor':[3.96,31.10,10.32,35.05],'Crew water':[10.48,31.19,12.28,34.03]}[stem];
+   if(!bounds)return box;
+   const [l,a,r,b]=bounds;
+   return [box[0],box[1],p?-r:l,a,box[4],p?-l:r,b,box[7]];
+ };
  const part=(sheet,id,name,stem,view,description,code)=>add(sheet,id+side,word+' '+name,read(stem),view,description,code);
  const crew=(id,name,stem,view,desc,code)=>part('crew',id,name,stem,view,desc,code);
  add('crew',p?'command':'watch',word+' watch',read('Watch floor'),p?'command':'watch',p?'The buried bridge takes a live view from the prow. Check the approach track and confirm the watch handover.':'Hand over the traffic picture and confirm both remote pickets against the local feed.','W');
@@ -136,9 +143,9 @@ for(const side of ['P','S']){
    ['sensor','Sensors','Resolve disagreements between the two pickets and the twelve independent tracking windows.'],
    ['operations','Defence','Compare the line of fire with the scout’s track. A picket can restore sight past a friendly hull. It cannot clear that line.']
  ]).entries()){
-   const x=d*5.785+[-.79,.79,0][i],s=i===2?34.245:32.653,w=i===2?1.17:1.095;
+   const x=d*[5.17,9.11,7.14][i],s=i===2?33.40:33.01,w=1.532;
    const num='0'+(1+i+(p?0:3));
-   add('watch',id,num+' · '+label,base('crew',x-w/2,s-.865,x+w/2,s+.425,-2.86,-1.286),(p?'command':'watch')+'?seat='+id,help,num,'seat');
+   add('watch',id,num+' · '+label,base('crew',x-w/2,s-1.032,x+w/2,s+.369,-2.86,-1.286),(p?'command':'watch')+'?seat='+id,help,num,'seat');
  }
  room('watch','bunk',p?'Berths 01–03':'Berths 04–06',sideBox(6.5485,35.418,7.5635,37.644,'crew',-2.799,-.18),cabin,'Three racks share a ladder. Closing the screen preserves emergency and spoken-call channels. The bottom shutter is down in the inspection view.',p?'1–3':'4–6').view+='?open=privacy'+(p?'1':'4');
  room('watch','wash',word+' wet cell',sideBox(4.053,35.326,5.353,37.24,'water',-2.86,-.30),cabin+'?open=wash'+side,'The basin, vacuum head and overhead shower share a small enclosure. The sliding screen opens toward the bunk ladder.','');
@@ -153,7 +160,7 @@ for(const side of ['P','S']){
    room('battery',id,title,sideBox(x-r,s-r,x+r,s+r,kind,z,z),view,reason,id).datum=true;
  }
  // Pivot coordinates from the grouped mount transforms, with an index per side.
- for(const [code,x,s,z] of [['B1',13.19,43.39,4.990],['B2',13.87,51.83,4.869],['B3',13,61.84,4.994],['B4',8.06,32.44,-4.871],['B5',8.25,50.71,-5.001],['B6',12.754,79.63,-5.035],['R1',5.90,36.27,6.148],['R2',8.53,65.38,-5.237]]){
+ for(const [code,x,s,z] of [['B1',13.19,43.39,4.990],['B2',13.87,51.83,4.869],['B3',13,61.84,4.994],['B4',6.76,32.44,-4.871],['B5',6.95,50.71,-5.001],['B6',12.754,79.63,-5.035],['R1',5.90,36.27,6.148],['R2',9.83,65.38,-5.237]]){
     const rail=code.startsWith('R');
     point(code,code+side+' · '+(z>0?'upper':'lower')+' twin '+(rail?'rail':'beam'),rail?'rail':'beam',x,s,z,rail?'railtrain':'beamguard',(p?'Port':'Starboard')+' training pivot. '+(rail?'The rail pair turns on a low pedestal.':'Two emitters share one pedestal.')+' The tracker windows remain independent of the moving mount.',rail?1.64:1.35);
  }
@@ -214,7 +221,7 @@ function passage(id,label,x1,a,x2,b,view,desc,high=false){
  return row;
 }
 passage('serviceFore','D2 · Landing',-2.68,37.18,2.68,39.76,'serviceFore','Both forward ladders stop here. Leave space to turn aft onto the low service deck.');
-passage('serviceDeck','D2 · Service passage',-1,39.76,1,72,'serviceDeck','At 1.72 m from floor to deckhead, the service deck offers a low route to four galleries. The upper and lower passages have more headroom.');
+passage('serviceDeck','D2 · Service passage',-1,39.76,1,72,'serviceDeck','Four galleries open off the 1.72 m passage. Eight sliding doors give access to the Jefferies tubes. At the forward landing three steps take each rail tube over the watch room.');
 passage('galleryP','D2 · Port taps',-8.36,50.06,-1,52.15,'galleryP','Five pairs of feed valves line the forward wall between beds 2 and 3. Hold the rail opposite the valves while taking a reading.');
 passage('galleryS','D2 · Starboard taps',1,50.06,8.36,52.15,'galleryS','Follow the starboard gallery to check the plant taps. The bed valves are accessible from here without descending to the converter aisle.');
 passage('airPlant','D2 · Air plant',-8.36,61.19,-1,62.58,'airPlant','Five pairs of recirculation cylinders fit between beds 4 and 5. The port unit can be serviced while the starboard plant recovers water.');
@@ -241,9 +248,12 @@ for(const [key,pair] of Object.entries(panels)){
    for(const [id,stem,label,view,reason,kind] of [
      ['core','Sensor fusion',side==='P'?'Cognitive core':'Sensor fusion',side==='P'?'core':'transverse',side==='P'?'The port rack sits above the watch room and below the low rail mount. A separate processor to starboard handles sensor traffic.':'The starboard processor merges data from the hull and remote pickets. The port core remains the only live ship intelligence.','crew'],
      ['stores','Mission stores','Mission stores','longitudinal','Shallow overhead cassettes above the cabin hold sealed mission supplies.','support'],
-     ['rail','Rail stores','Rail stores','transverse','The rail stores sit above the crew water envelope and outboard of the watch.','buffer']
+     ['rail','Rail stores','Rail stores','transverse','The narrow row of stores lies over the watch and aft of the breech bridge. The forward tube gives access to the rail fittings.','buffer']
    ]){
-     const [name,,x1,a,z1,x2,b,z2]=D.boxes.find(b=>b[0]===stem+' '+side);
+     const [name,,l,fore,z1,r,b,z2]=D.boxes.find(b=>b[0]===stem+' '+side);
+     // Keep the breech bridge and its inboard approach clear.
+     const a=id==='stores'?fore:32.38;
+     const x1=id!=='rail'&&side==='S'?4.03:l,x2=id!=='rail'&&side==='P'?-4.03:r;
      pool.push({name,kind,id:id+side,x1,a,z1,x2,b,z2,label,view,reason,code:''});
    }
  }
@@ -270,6 +280,17 @@ function gate(id,title,X,S,width,normal,view){
 for(const s of ['P','S']){
  const p=s==='P',d=p?-1:1;
  const side=p?'Port':'Starboard';
+ for(const [key,label,x,a,approach] of [
+   ['bow','rail',2.68,39.05,'Take three steps up from the landing and follow the inboard tube over the watch room. The bridge at station 31.71 leads to the outer run.'],
+   ['waist','array',8.36,51.47,'Pass the feed taps and go outboard for the converter service run. It turns aft to meet the heat plant.'],
+   ['wing','torch',8.36,62,'Continue outboard from the after gallery to reach the heat exchanger, wing trackers and torch.'],
+   ['keel','field',7.74,62.58,'Turn aft beside the outboard door to follow the field plant to the starter and the stern.']
+ ]){
+   const id='jt'+key+s,through=key==='keel',half=through?.54:.067,depth=through?.067:.54,floor=key==='bow'?.16:-.31;
+   const box=base('access',x*d-half,a-depth,x*d+half,a+depth,floor,floor+1.16);
+   const door=add('service',id,side+' '+label+' tube',box,id,approach+' Press I to operate the shutters.','','gate');
+   door.normal=through?'s':'x';
+ }
  gate('watch'+s,side+' watch door',d*3.96,34.27,1.12,'x',p?'command':'watch');
  gate('cabin'+s,side+' cabin door',d*3.96,38.56,1.12,'x',p?'berth':'berths');
  gate('wash'+s+'Door',side+' wash screen',d*5.329,36.276,.847,'x',p?'berth':'berths');
@@ -451,9 +472,9 @@ function part(row,active,shadow=false) {
  }else if(row.shape==='seat'){
    body=centered(l+.285,y,.57,h,dim,ink,.036,.046)+centered(l+.206,y,.136,h*.86,ink,paper,.024);
    body+=repeat(5,i=>centered(l+.415,t+(i+.5)*h/5,.075,h*.13,ink,paper,.01,.014));
-   body+=centered(r-.425,y,.57,.596,'#1e4a55',ink,.046,.107)+centered(r-.11,y,.139,.578,dim,light,.026,.06);
-   for(const d of [-1,1])body+=centered(r-.421,y+d*.317,.409,.09,deep,ink,.031,.024);
-   body+=note(r-.425,y,row.code,.294,active?amber:light);
+   body+=centered(r-.369,y,.57,.596,'#1e4a55',ink,.046,.107)+centered(r-.11,y,.139,.578,dim,light,.026,.06);
+   for(const d of [-1,1])body+=centered(r-.365,y+d*.317,.409,.09,deep,ink,.031,.024);
+   body+=note(r-.369,y,row.code,.294,active?amber:light);
  }else if(id.startsWith('ladder')){
    body+=centered(x,y,w-.11,h-.13,paper,ink,.051)+repeat(5,i=>centered(l+.15+i*.2,y,.055,h-.16,light,'none',0));
  }else if(row.fixture&&id!=='quiet'){
@@ -486,8 +507,8 @@ function part(row,active,shadow=false) {
  }else if(isSection){
    if(row.kind==='crew'||row.kind==='access'){
      body+=seg(l,b-.062,r,b-.062,ink,.111);
-     if(id==='command'||id==='watch')body+=repeat(2,i=>{
-        const q=l+(i+.5)*w/2;
+     if(id==='command'||id==='watch')body+=repeat(front?3:1,i=>{
+        const q=front?x+(i-1)*1.97:33.01;
         return centered(q,b-.48,.53,.143,ink,paper,.03)+centered(q,b-.26,.14,.37,ink,paper,.03)+centered(q+(front?0:.22),b-1.01,front?.48:.1,.944,ink,dim,.046);
      });
      if(['mess','exercise','fabrication','droneline'].includes(id)){
@@ -525,8 +546,9 @@ function fitted(){
  const trace=(d)=>path(d,'#86faca',.077,'none','stroke-dasharray=".25 .22"');
  for(const d of [-1,1]){
    const x=d*5.785;
-   body+=path('M31.466 '+(-x-1.69)+'q-.4 1.69 0 3.38',cyan,.09);
-   for(const s of [31.854,33.04,34.17])body+=unit(s,7.466*d,.854,.184,line);
+   body+=path('M31.878 '+(-d*7.14-3.03)+'q-1.292 3.03 0 6.06',cyan,.09);
+   for(const sign of [-1,1])for(let i=0;i<4;i++)body+=unit(34.935,d*7.14+sign*(.467+i*.682),.153,.63,line);
+   for(const s of [34.061,34.786])body+=seg(s,-d*7.14-3.07,s,-d*7.14+3.07,amber,.017);
    for(let i=-1;i<=1;i++)body+=unit(39.502,x+i*.456,.336,.448,light);
    body+=unit(35.569,d*2.77,.452,.287,'#f88c72');
    body+=trace('M34.27 '+(-4.655*d)+'H34.27V'+(-3.29*d)+'H38.451V0');
@@ -674,10 +696,12 @@ function serviceFit(){
  let g='';
  const run=d=>path(d,'#86faca',.081,'none','stroke-dasharray=".31 .24"');
  for(const d of [-1,1]){
-   g+=run('M51.31 0V'+d*7.5+' M62.19 0V'+d*7.5);
+   g+=run('M51.47 0V'+d*8.97+' M62 0V'+d*8.97+' M62 '+d*7.74+'H64.21 M39.05 0V'+d*3.425+'H35.84');
+   for(const s of [51.47,62])g+=path('M'+(s-.26)+' '+d*8.78+'l.26 '+d*.4+' .26 '+(-d*.4),cyan,.081);
+   g+=path('M63.96 '+d*7.47+'l.4 '+d*.27+' -.4 '+d*.27+' M36.1 '+d*3.155+'l-.4 '+d*.27+' .4 '+d*.27,cyan,.081);
    for(const s of [50.31,61.44]){
      const aft=s>60;
-     g+=centered(aft?61.885:51.105,d*7.997,aft?1.256:1.956,.486,deep,light,.041);
+
      for(let i=0;i<5;i++){
        const y=d*(2.07+i*1.217);
        g+=centered(s,y,.38,1.114,deep,line,.051);
@@ -707,7 +731,7 @@ const areas={
  crew:[27,-18.7,80,18.4],
  service:[34.4,-11.33,74.8,19.45],
  upper:[-9.8,29.25,9.8,41.62],
- watch:[-11.65,28.95,11.65,42],
+ watch:[-12.85,28.95,12.85,42],
  rescue:[-11.6,59.5,11.6,78.51],
  longitudinal:[-3,-13,99,36],
  transverse:[-24,-9.8,24,27.62],after:[-24,-9.8,24,27.62],
@@ -760,8 +784,8 @@ function lettering(row,f){
     g+=txt(x,y,t,size,light);
  }
  if(sheet==='crew'){
-    key(34.6,-12.27,'OPERATIONS',32.9,-5.9);
-    key(34.6,12.27,'COMMAND',32.9,5.9);
+    key(37.1,-12.27,'OPERATIONS',34.39,-7.14);
+    key(37.1,12.27,'COMMAND',34.39,7.14);
     key(46.45,-15.07,'FIRST AID',51.1,-13.69);
     key(46.45,15.07,'RELIEF HELM',51.1,13.69);
     key(57.54,-13.42,'BYPASS S',56.6,-8.8);
@@ -770,8 +794,8 @@ function lettering(row,f){
     key(73.18,13.02,'DAMAGE CONTROL',74,7.96);
     key(45.55,0,'SPINE');
  }else if(sheet==='watch'){
-    key(-5.8,30.43,'PORT  /  COMMAND');
-    key(5.8,30.43,'STARBOARD  /  OPS');
+    key(-7.14,30.43,'PORT  /  COMMAND');
+    key(7.14,30.43,'STARBOARD  /  OPS');
     key(0,31.4,'↑ BOW');key(0,33.46,'SLED');key(0,34.03,'RECEIVER');
     key(-8.14,40.44,'MESS',-6.69,38.41);
     key(8.14,40.44,'MEDICAL',7.16,38.66);
@@ -818,8 +842,8 @@ function lettering(row,f){
     key(33,30.01,'PICKET',36,23.4);key(51.1,30.01,'CROSSING',51.1,24.7);
     key(66,30.01,'SHIELD BUS',65,24.1);key(82,30.01,'TORCH',83,22.64);
  }else if(sheet==='transverse'){
-    key(-12,5.94,'WATER',-8.53,1.68);key(-3.86,5.94,'COMMAND',-5.7,1);
-    key(3.86,5.94,'OPERATIONS',5.7,1);key(12,5.94,'WATER',8.53,1.68);
+    key(-12,5.94,'WATER',-11.38,1.68);key(-3.86,5.94,'COMMAND',-7.14,1);
+    key(3.86,5.94,'OPERATIONS',7.14,1);key(12,5.94,'WATER',11.38,1.68);
     key(-12.52,24.11,'CONVERTER',-11,19.65);key(0,24.11,'SPINE',0,20.52);
     key(12.52,24.11,'CAPACITORS',14,19.21);
     key(0,-4.9,'RECEIVER',0,-1.7);key(0,12.17,'MIXED CELLS',-3.12,15.34);
@@ -832,7 +856,7 @@ function lettering(row,f){
  }else if(sheet==='battery'){
     key(11.44,0,'SLED');key(28,-16.49,'BREECH',28.9,-5.8);
     key(15,16.91,'EM FACE',15.88,12.16);key(41.54,20.64,'UPPER TWIN',43.39,13.19);
-    key(66.03,24.18,'LOWER TWIN',65.38,8.53);key(86,-23.33,'TRACKER',71.2,-22);
+    key(66.03,24.18,'LOWER TWIN',65.38,9.83);key(86,-23.33,'TRACKER',71.2,-22);
     key(54,0,'MAGAZINES');
  }else if(sheet==='magazine'){
     key(44.99,0,'FWD   2 × 36');key(56.65,0,'AFT   2 × 36');key(67.05,0,'STRIKE   2 × 24');
@@ -869,7 +893,7 @@ function draw(row){
  }
  const unit=w*(narrow?.022:.0171);
  const head=w*(narrow?.0305:.019),scale=w>65?10:w>26?5:w>12?2:1;
- let g='<svg xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="'+esc(sheets[sheet][0])+' drawing. Arrow keys select a part. Enter inspects." viewBox="'+[x,y,w,h].map(round).join(' ')+'"><title>Vigilant R12 · '+esc(sheets[sheet][0]+' · '+row.label)+'</title>';
+ let g='<svg xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="'+esc(sheets[sheet][0])+' drawing. Arrow keys select a part. Enter inspects." viewBox="'+[x,y,w,h].map(round).join(' ')+'"><title>Vigilant R13 · '+esc(sheets[sheet][0]+' · '+row.label)+'</title>';
  g+='<defs><pattern id="hatch" width=".43" height=".43" patternUnits="userSpaceOnUse">'+rect(0,0,.43,.43,'#102b3c','none',0,0)+seg(0,.43,.43,0,'#24465c',.049)+'</pattern>';
  g+='<pattern id="pellets" width=".43" height=".43" patternUnits="userSpaceOnUse">'+dot(.11,.11,.072,'#577e93','none')+dot(.32,.32,.066,'#577e93','none')+'</pattern>';
  g+='<pattern id="floor" width=".23" height=".23" patternUnits="userSpaceOnUse">'+seg(0,.23,.23,0,'#497586',.048)+'</pattern></defs>';
@@ -906,15 +930,52 @@ for(const [key,s] of Object.entries(sheets)){
 }
 let sheet='',choice='',zoom=false;
 function findPart(id){return items[sheet].find(v=>v.id===id)}
+// Resolve the service card by its actual bank or fitting. Tank codes reuse
+// battery numbers, so each copied section preserves its sheet of origin.
+function serviceStop(row){
+ const id=row.id;
+ if(row.kind==='cell')return 'svc'+id[0].toLowerCase()+id.slice(1).replace(/\d+$/,'');
+ if(row.origin==='battery'){
+   const side=id.slice(-1),prefix=id.slice(0,-1);
+   if(row.kind==='sensor')return 'svctrack'+['Fore','Outboard','Quarter','Aft','Upper','Lower'][Number(id[1])-1]+side;
+   if(row.kind==='em')return 'svcem'+['Fore','Waist','Quarter'][Number(id[1])-1]+side;
+   if(prefix==='breech'||prefix==='yoke')return 'svcfixed'+side;
+   return 'svc'+(id==='receiver'?'sled':id);
+ }
+ if(row.origin==='access')return 'svc'+id.replace('intake','scoop').replace(/^react([PS])2$/,'react2$1');
+ if(/^jt/.test(id)){
+   const stop={bow:'fixed',waist:'emWaist',wing:'torch',keel:'trackAft'}[id.slice(2,-1)];
+   return 'svc'+stop+id.slice(-1);
+ }
+ const named={
+   command:'01-P02',watch:'01-S02',pilot:'01-P02',navigation:'01-P02',captain:'01-P02',
+   systems:'01-S02',sensor:'01-S02',operations:'01-S02',fore:'01-C01',junction:'01-C01',spine:'01-C02',
+   lift:'01-C06',drivewatch:'01-C08',serviceFore:'02-C01',serviceDeck:'02-C02',airPlant:'02-P02',reclaim:'02-S02',
+   companion:'03-C01',topside:'03-C02',strikeWatch:'03-C02',ladderA:'02-C03',ladderTop:'03-C03',
+   mess:'03-P01',board:'03-P01',exercise:'03-P02',quiet:'03-P02',fabrication:'03-S01',
+   printer:'03-S01',lathe:'03-S01',materials:'03-S01',droneline:'03-S02',chassis:'03-S02',
+   droneTest:'03-S02',parts:'03-S02'
+ };
+ if(named[id])return named[id];
+ const side=id.at(-1),name=id.slice(0,-1);
+ if(!['P','S'].includes(side))return '';
+ if(name==='gallery')return '02-'+side+'01';
+ if(name==='ladder')return '02-C01';
+ if(name==='craft')return 'svcpicket'+side;
+ if(name==='torch'||name==='inlet')return 'svctorch'+side;
+ const room={crew:'01',cab:'03',bunk:'03',wash:'04',fit:'05',plant:'06',out:'07',bypass:'08',aft:'09',work:'10',resupply:'11',stock:'10',gear:'10',post:'12'}[name];
+ return room?'01-'+side+room:'';
+}
+for(const rows of Object.values(items))for(const row of rows)row.stop=serviceStop(row);
 function show(key,id,write=true){
  if(!Object.hasOwn(sheets,key))key='crew';
  const changed=key!==sheet;
  sheet=key;
  const row=findPart(id)||findPart(sheets[key][2]);choice=row.id;
  if(changed){
-   $('part').replaceChildren(...items[key].map(v=>{const option=new Option(v.label,v.id);option.dataset.view=v.view;return option}));
+   $('part').replaceChildren(...items[key].map(v=>{const option=new Option(v.label,v.id);option.dataset.view=v.view;option.dataset.stop=v.stop;return option}));
    for(const btn of $('sheets').children)btn.setAttribute('aria-pressed',String(key===btn.dataset.sheet));
-   $('sheetlabel').textContent='R12 / '+String(Object.keys(sheets).indexOf(key)+1).padStart(2,'0')+' · '+sheets[key][0];
+   $('sheetlabel').textContent='R13 / '+String(Object.keys(sheets).indexOf(key)+1).padStart(2,'0')+' · '+sheets[key][0];
    $('caption').textContent=sheets[key][1];
  }
  $('part').value=choice;
@@ -928,6 +989,8 @@ function show(key,id,write=true){
  const dimensionName=row.axis?'Bore run':row.datum?'Elevation at reference point':row.kind==='scoop'?'Mouth height × width':row.kind==='gear'?'Pad length × width':row.shape==='circle'?'Ring diameter':row.z1!==row.z2?'Length × width × height':'Length × width';
  $('record').innerHTML='<h3>'+row.label+'</h3><p>'+row.reason+'</p><dl class="values">'+records.map(([l,r])=>'<div><dt>'+l+'</dt><dd>'+r+'</dd></div>').join('')+'</dl><span class="label">'+dimensionName+'</span><p class="dimension">'+(row.axis?n(row.b-row.a):row.datum?n(row.z1,3):row.shape==='circle'?n(row.x2-row.x1,3):dims)+' m</p>';
  $('inspect').href='../index.html#'+row.view;
+ $('approach').href='service.html'+(row.stop?'#'+row.stop:'');
+ $('approach').textContent=row.stop?'Trace access route ↗':'Find a service route ↗';
  draw(row);
 }
 
@@ -947,9 +1010,9 @@ function save(data,type,name){
 $('vector').onclick=()=>{
  const clone=$('chart').firstElementChild.cloneNode(true);
  clone.removeAttribute('tabindex');clone.querySelectorAll('[data-id]').forEach(g=>{g.removeAttribute('style');g.removeAttribute('data-id')});
- save(new XMLSerializer().serializeToString(clone),'image/svg+xml','Vigilant-R12-'+sheet+'-'+choice+'.svg');
+ save(new XMLSerializer().serializeToString(clone),'image/svg+xml','Vigilant-R13-'+sheet+'-'+choice+'.svg');
 };
-$('manifest').onclick=()=>save(['code,station_m,starboard_m,net_liner_m3,working_m3,capacity_t,graphite_t,water_litres,loaded_t',...tanks.map(t=>[t.id,...[(t.a+t.b)/2,(t.x1+t.x2)/2,t.net,.95*t.net,t.cap,t.graphite,t.litres,t.load].map(v=>v.toFixed(6))].join(','))].join('\r\n'),'text/csv','Vigilant-R12-torch-beds.csv');
+$('manifest').onclick=()=>save(['code,station_m,starboard_m,net_liner_m3,working_m3,capacity_t,graphite_t,water_litres,loaded_t',...tanks.map(t=>[t.id,...[(t.a+t.b)/2,(t.x1+t.x2)/2,t.net,.95*t.net,t.cap,t.graphite,t.litres,t.load].map(v=>v.toFixed(6))].join(','))].join('\r\n'),'text/csv','Vigilant-R13-torch-beds.csv');
 function readHash(){
  const [page,query]=location.hash.slice(1).split('?');
  if(page!=='plans'&&sheet)return;

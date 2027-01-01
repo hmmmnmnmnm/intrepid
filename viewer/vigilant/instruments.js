@@ -1,0 +1,350 @@
+// Vigilant • static watch, rating and workshop plates. The panoramic cameras
+// are independent live feeds. Coordinates below refer to the active glass.
+import {CanvasTexture, SRGBColorSpace} from 'three'
+
+const ivory='#ffe4ad', white='#f2f5ed', green='#6ef3dc', gold='#ffad52',
+      quiet='#97bfca', trace='#467583', line='#294956', dark='#08141c'
+const pi=Math.PI, tau=2*pi
+const two=i=>String(i).padStart(2,'0')
+const stations={
+  pilot:['01','HELM','RELATIVE MOTION','STATION HOLD'],
+  navigation:['02','NAVIGATION','TRANSITION PLAN','REVIEW'],
+  captain:['03','COMMAND','FORMATION','ESCORT'],
+  systems:['04','ENGINEERING','POWER ALLOCATION','PEAK PLAN'],
+  sensor:['05','SENSORS','TRACKING WINDOWS','PASSIVE'],
+  operations:['06','DEFENCE','MAGAZINE REGISTER','SAFE'],
+  'RELIEF HELM':['P','RELIEF HELM','INERTIAL','LOCAL'],
+  'LOOP P':['P','DAMAGE CONTROL','LOOP P','D1'],
+  WATCH:['03','MESS','RELIEF ORDER','SHIP TIME'],
+  LIBRARY:['03','LISTENING DESK','ARCHIVE','LOCAL'],
+  LOAD:['03','ERGOMETER','INTERVALS','PROGRAM'],
+  '01 CHASSIS':['01','CHASSIS','FRAME JIG','D8'],
+  '02 DRIVE':['02','DRIVE','ROLLER TEST','D8'],
+  '03 LINK':['03','LINK','CONTROL CASSETTE','D8'],
+}
+
+// Plan outline reduced from the measured hull projection. Origin at the
+// fixed rail muzzles. The tip of each torch aft is at station 96.
+const edge=[[1,0],[1,2.8],[0,2.8],[0,9],[12,11.5],[32.3,15.5],[32.5,17],
+  [42,19],[51,19],[68.3,22],[72.3,22],[78,19.1],[94,17.6],[96,16.9],[96,7],
+  [90,6.5],[90.5,6],[90.5,0]]
+// One bed on each side. Orders share 1,120 t in proportion to the clear
+// flooded volumes used in guide/plans.js. The last pair is much narrower.
+const beds=[[40.13,44.84,7.02,4.60],[45.08,49.95,7.02,4.60],[52.26,56.56,7.02,4.60],
+  [56.80,61.04,7.02,4.60],[62.80,70.87,2.94,3.50]]
+const net=beds.map(([a,b,w,h])=>(b-a-.16)*(w-.16)*(h-.16))
+const load=net.map(v=>560*v/net.reduce((a,b)=>a+b))
+
+export function instrument(id){
+  const key=id.trim().replace(/\s+/g,' ')
+  const feed=/^FEED ([1-5])$/.exec(key)
+  const [slot,name,group,state]=feed?[two(+feed[1]),'BED FEED','FLOODED LINER','SEALED']:stations[key]
+  const bridge=Object.hasOwn(stations,key)&&key===key.toLowerCase()
+  const W=bridge?1350:1110, H=500
+  const canvas=document.createElement('canvas')
+  canvas.width=W;canvas.height=H
+  const ctx=canvas.getContext('2d')
+  const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+  function stroke(points,c=trace,r=3,fill='',dash=[]){
+    ctx.beginPath()
+    for(const [x,y] of points)ctx.lineTo(x,y)
+    if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+    if(c){ctx.strokeStyle=c;ctx.lineWidth=r;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}
+  }
+  function arc(x,y,a,b,c=trace,w=2,start=0,end=tau,fill=''){
+    ctx.beginPath();ctx.ellipse(x,y,a,b,0,start,end)
+    if(fill){ctx.fillStyle=fill;ctx.fill()}
+    ctx.lineWidth=w;ctx.strokeStyle=c;ctx.stroke()
+  }
+  const ring=(x,y,r,c,w=3,fill)=>arc(x,y,r,r,c,w,0,tau,fill)
+  function text(s,x,y,size=26,c=white,align='left',mono=false){
+    ctx.font=mono?'bold '+size+'px Menlo,Consolas,monospace':'600 '+size+'px Arial,Helvetica,sans-serif'
+    ctx.textBaseline='middle';ctx.textAlign=align;ctx.fillStyle=c
+    ctx.fillText(s,x,y)
+    return ctx.measureText(s).width
+  }
+  const mid=(s,x,y,size,c,mono)=>text(s,x,y,size,c,'center',mono)
+  const end=(s,x,y,size,c,mono)=>text(s,x,y,size,c,'right',mono)
+  function mark(x,y,c=green,d=8){stroke([[x-d,y],[x,y-d],[x+d,y],[x,y+d]],c,3,dark)}
+  function grid(x,y,w,h,pitch=48){
+    for(let u=x;u<=x+w;u+=pitch)box(u,y,1.3,h,line)
+    for(let v=y;v<=y+h;v+=pitch)box(x,v,w,1.3,line)
+  }
+  function datum(x,y,k,v,u,c=white,size=65){
+    text(k,x,y,24,quiet)
+    const w=text(v,x-2,y+59,size,c,'left',true)
+    if(u)text(u,x+w+10,y+68,28,c)
+  }
+  function list(x,y,w,rows,h=61){
+    rows.forEach(([k,v,c],i)=>{
+      const t=y+i*h
+      box(x,t-h/2,w,2,line)
+      text(k,x,t+2,24,quiet)
+      end(v,x+w,t+2,27,c||white,true)
+    })
+  }
+  function foot(left,right){
+    box(31,427,W-62,2,trace)
+    text(left,35,463,24,ivory)
+    end(right,W-34,463,24,green,true)
+  }
+  function ship(x,y,f){
+    const side=d=>edge.map(([s,u])=>[x+(s-48)*f,y+u*d*f])
+    stroke([...side(1),...side(-1).reverse()],green,3,'#0e303b')
+    for(const d of [-1,1]){
+      const X=s=>x+(s-48)*f,Y=u=>y+u*d*f
+      stroke([[X(0),Y(5.9)],[X(29),Y(5.9)]],trace,3)
+      stroke([[X(34),Y(10)],[X(42),Y(13)],[X(72),Y(14)],[X(81),Y(10)],[X(94),Y(10)]],trace,2)
+      for(const s of [45.1,56.65,66.6])box(X(s-4.2),Math.min(Y(2),Y(7.8)),8.4*f,5.8*f,'#325865')
+      box(X(81),Math.min(Y(9),Y(15)),13*f,6*f,'#254c59')
+      stroke([[X(96),Y(8)],[X(96),Y(16)]],ivory,4)
+    }
+    stroke([[x-44*f,y],[x+40*f,y]],quiet,2)
+  }
+  const field=ctx.createLinearGradient(0,0,W,H)
+  field.addColorStop(0,'#102832');field.addColorStop(.44,dark);field.addColorStop(1,'#0c2029')
+  box(0,0,W,H,field)
+  box(0,0,W,78,'#122f3a')
+  stroke([[20,72],[20,9],[109,9],[109,53],[90,72]],ivory,1,ivory)
+  mid(slot,62,43,41,dark,true)
+  const width=text(name,133,45,40,ivory)
+  text(group,163+width,46,24,quiet)
+  end(state,W-68,45,27,green,true)
+  box(W-49,32,15,23,green)
+  box(20,78,W-40,2,trace);box(20,78,89,3,gold)
+
+  if(key==='pilot'||key==='RELIEF HELM'){
+    const main=key==='pilot',x=W/2,y=262,r=142
+    datum(38,133,'CLOSURE','0.00','m/s',green)
+    datum(38,286,'ACCELERATION','0.00','g')
+    datum(W-299,133,'HEADING','000°','',ivory)
+    list(W-299,279,258,[['PITCH','0.0°'],['ROLL','0.0°'],['YAW','0.0°']],53)
+    const sky=ctx.createLinearGradient(0,y-r,0,y+r)
+    sky.addColorStop(0,'#16404f');sky.addColorStop(.5,'#26606d');sky.addColorStop(.501,'#382d28');sky.addColorStop(1,'#201f22')
+    ring(x,y,r,trace,3,sky)
+    for(let a=-90;a<=90;a+=5){
+      const dx=Math.sin(a*pi/180), dy=-Math.cos(a*pi/180)
+      const point=l=>[x+dx*l,y+dy*l]
+      stroke([point(r+5),point(r+(a%30?10:21))],a%30?quiet:ivory,a%30?2:4)
+    }
+    for(let j=-4;j<=4;j++){
+      const t=y+j*26,w=j===0?r+28:j%2?29:54
+      stroke([[x-w,t],[x+w,t]],j===0?green:white,j===0?4:2)
+      if(j&&j%2===0)for(const a of [-1,1])mid(String(Math.abs(j*5)),x+a*77,t,20,white,true)
+    }
+    stroke([[x-103,y],[x-42,y],[x-31,y+16],[x,y-9],[x+31,y+16],[x+42,y],[x+103,y]],gold,7)
+    stroke([[x-9,y-r+7],[x,y-r-7],[x+9,y-r+7]],gold,2,gold)
+    for(const a of [-1,1]){
+      const p=x+a*(main?236:194)
+      for(let j=-13;j<=13;j++)box(p,y+j*11,a*(j%5===0?25:11),j%5===0?4:2,j?trace:green)
+    }
+    foot(main?'SC-07    /    MATCHED':'AUXILIARY CONN    /    D1',main?'TORCH PAIR   IDLE':'HEADING REPEATER')
+  }else if(key==='navigation'){
+    grid(42,110,768,288)
+    function globe(x,y,r){
+      ring(x,y,r,quiet,3,'#143847')
+      for(const k of [.43,.78])arc(x,y,r*k,r,trace)
+      for(const k of [-.56,0,.56])arc(x,y+k*r,r*Math.sqrt(1-k*k),.13*r,trace)
+      arc(x,y,r+9,r+9,green,4,pi,pi*1.6)
+    }
+    globe(173,201,71);globe(708,323,53)
+    // The entry and exit arrows are parallel. Jump preserves velocity.
+    const A=[196,342],B=[677,164]
+    for(const dy of [-33,33])stroke([[A[0],A[1]+dy],[B[0],B[1]+dy]],quiet,2,'',[10,8])
+    stroke([A,B],green,5)
+    for(const [x,y] of [A,B]){
+      ring(x,y,11,ivory,4,dark)
+      stroke([[x+15,y],[x+98,y]],ivory,4)
+      stroke([[x+83,y-10],[x+100,y],[x+83,y+10]],ivory,2,ivory)
+    }
+    text('ENTRY',51,346,27,ivory);end('EXIT',790,132,27,ivory)
+    datum(870,130,'FIELD RATE','450','c',green)
+    list(870,272,436,[['FIELD DRAW','100 GW'],['CRUISE LOAD','18 GW'],['TOTAL','118 GW',ivory]],56)
+    foot('ENTRY VELOCITY RETAINED','CORRIDOR CHECK   PENDING')
+  }else if(key==='captain'){
+    datum(39,133,'SCOUT','SC-07','',green,61)
+    list(39,270,379,[['CLOSURE','0.00 m/s'],['WATCH','01  /  03'],['CREW','06']],55)
+    grid(470,113,396,272,34)
+    const x=642,y=249
+    for(const r of [58,113])ring(x,y,r,trace,2)
+    stroke([[x,y],[x+67,y-86],[x+171,y-86]],green,3,'',[9,7])
+    mark(x+67,y-86,ivory,13);text('SC-07',x+97,y-106,22,ivory)
+    stroke([[x-13,y-39],[x-13,y+8],[x-24,y+25],[x-22,y+36],[x-6,y+36],[x-6,y+29],[x+6,y+29],[x+6,y+36],[x+22,y+36],[x+24,y+25],[x+13,y+8],[x+13,y-39],[x+3,y-39],[x+3,y-29],[x-3,y-29],[x-3,y-39]],green,2,'#28656a')
+    mid('VIGILANT',x,y+79,22,green)
+    list(906,145,401,[['PICKETS','02'],['CRAWLERS','06'],['PROP RESERVE','20%',ivory],['ROD RESERVE','20%',ivory]],74)
+    foot('FORMATION WATCH    /    BELL  +  COSTA','RELEASE   HELD')
+  }else if(key==='systems'){
+    // Single-line diagram of the paired forward and after plants.
+    for(const [i,id] of ['1P','1S','2P','2S'].entries()){
+      const y=135+i*81
+      mid(id,71,y,27,quiet,true)
+      ring(159,y,27,green,3,'#17353d')
+      stroke([[141,y],[150,y-10],[168,y+10],[177,y]],green)
+      stroke([[187,y],[221,y],[221,y-6],[242,y-6],[242,y],[280,y]],green,4)
+      text('450',294,y,28,white,'left',true)
+      stroke([[365,y],[408,y]],green,4)
+      ring(408,y,6,green,3,green)
+    }
+    box(405,135,6,243,green)
+    const loads=[['TORCHES',1200],['DEFENCE',500],['SERVICES',40],['MARGIN',60]]
+    for(const [i,[k,v]] of loads.entries()){
+      const y=135+i*81,c=i===3?gold:green
+      stroke([[411,y],[494,y]],c,3)
+      mark(460,y,c,8)
+      text(k,515,y,24,quiet);end(String(v),834,y,32,i===3?gold:white,true)
+    }
+    datum(913,130,'INSTALLED','1,800','GW',ivory,67)
+    datum(913,280,'ALLOCATED','1,740','GW',green,67)
+    foot('COMMON BUS    /    GW','HEAT STORE   20 GJ')
+  }else if(key==='sensor'){
+    grid(40,115,718,276,46)
+    // Port is above the centreline with the bow on the left.
+    const X=s=>400+(s-48)*5.75,Y=x=>254+x*5.75
+    ship(400,254,5.75)
+    for(const side of [-1,1]){
+      for(const [x,s] of [[5.9,.30],[1.18,90.53],[7.48,46.12],[4.68,75.11],[21.99,69.52],[21.99,71.20]]){
+        const u=X(s),v=Y(x*side)
+        const off=x===21.99?(s<70?-6:6):x<2?4:0
+        mark(u+off,v,ivory,7)
+      }
+      ring(X(41.93),Y(17.06*side),10,green,4,dark)
+    }
+    datum(829,130,'HULL WINDOWS','12 / 12','',green)
+    list(829,269,478,[['FORE  /  AFT','02  /  02'],['UPPER  /  LOWER','02  /  02'],['WING  /  QUARTER','02  /  02']],56)
+    foot('BOW LEFT    /    PLAN','PICKETS   P + S')
+  }else if(key==='operations'){
+    for(const [i,k] of ['FWD','AFT','STRIKE'].entries()){
+      const cols=i===2?4:6,x=184+i*240,c=i===2?ivory:green
+      mid(k,x,118,23,quiet)
+      for(const d of [-1,1]){
+        const y=d<0?207:338
+        for(let j=0;j<6;j++)for(let u=0;u<cols;u++){
+          const a=x+(u-(cols-1)/2)*22,b=y+(j-2.5)*18
+          box(a-8,b-6,16,12,c);box(a-5,b-3,10,6,dark)
+        }
+        text(String(cols*6),x+81,y,24,c,'left',true)
+      }
+    }
+    for(const [y,t] of [[207,'P'],[338,'S']])mid(t,51,y,28,ivory,true)
+    box(93,271,634,2,trace)
+    datum(846,129,'CELL POSITIONS','192','',green,72)
+    list(846,269,460,[['FIXED RAILS','02'],['TWIN RAILS','04'],['TWIN BEAMS','12']],56)
+    foot('COVERS    /    SIX BANKS','RELEASE   HELD')
+  }else if(feed){
+    const i=+feed[1]-1,[a,b]=beds[i],t=load[i],carbon=t*.51/.999118
+    for(const [j,[s,p,w]] of beds.entries()){
+      for(const k of [-1,1]){
+        const x=43+(s-40)*16,y=250+k*71
+        const h=(p-s)*16,c=j===i?green:trace,r=(w/7.02)*92
+        stroke([[x,y-r/2],[x+h-4,y-r/2],[x+h-4,y+r/2],[x,y+r/2]],c,3,j===i?'#1b5258':'#112b36')
+        mid('B'+(j+1),x+h/2-2,y,25,j===i?white:quiet,true)
+        stroke([[x+h/2-2,y+k*(-r/2)],[x+h/2-2,250]],c,3)
+      }
+    }
+    stroke([[43,250],[532,250]],quiet,3)
+    text('FORE',41,111,20,quiet);end('AFT',534,111,20,quiet)
+    text('STATION   '+a.toFixed(2)+' – '+b.toFixed(2)+' m',41,391,23,ivory,'left',true)
+    datum(594,131,'ORDER PER BED',t.toFixed(2),'t',green,63)
+    list(594,270,468,[['GRAPHITE',carbon.toFixed(2)+' t'],['TORCH WATER',(t-carbon).toFixed(2)+' t'],['PAIR', (2*t).toFixed(2)+' t',ivory]],54)
+    foot('B'+(i+1)+'P   /   B'+(i+1)+'S     MATCHED ORDER','TWO HANDLES')
+  }else if(key==='LOOP P'){
+    const x=307,y=255
+    grid(39,109,524,284,40)
+    stroke([[89,160],[522,160],[522,352],[89,352],[89,160]],green,12)
+    for(const u of [155,472]){
+      box(u-13,141,26,38,dark)
+      stroke([[u,142],[u,178]],gold,7)
+    }
+    for(const t of [89,522])ring(t,352,11,green,4,dark)
+    mid('B3P',x-75,y,33,ivory);mid('B4P',x+75,y,33,ivory)
+    mid('SPINE',x,116,21,quiet);mid('PORT BYPASS',x,393,21,quiet)
+    list(619,147,445,[['FORWARD','ST 51.11'],['AFTER','ST 61.91'],['BYPASS','PORT',green],['RELIEF CONN','D1']],72)
+    foot('CONVERTER AISLE    /    PORT','ACKNOWLEDGE')
+  }else if(key==='WATCH'){
+    const x=225,y=247
+    for(let j=0;j<24;j++){
+      const a=j*pi/12-pi/2
+      arc(x,y,115,115,j<8?green:trace,j%8===0?30:19,a+.022,a+pi/12-.022)
+    }
+    for(const t of [0,8,16]){
+      const a=t*pi/12-pi/2
+      mid(two(t),x+157*Math.cos(a),y+146*Math.sin(a),23,ivory,true)
+    }
+    mid('PAIR',x,y-26,24,quiet);mid('01',x,y+24,59,green,true)
+    for(const [j,pair] of ['BELL  /  COSTA','TAN  /  SEN','OKORO  /  VARGA'].entries()){
+      const t=160+j*95,c=j===0?green:white
+      text(two(8*j)+' – '+two(8*j+8),449,t,29,quiet,'left',true)
+      text(pair,661,t,32,c);box(449,t+45,609,2,line)
+    }
+    foot('MESS    /    THREE PLACES','RELIEF   08:00')
+  }else if(key==='LIBRARY'){
+    text('LAST DEPARTURE',41,146,43,ivory)
+    text('P E L A G O S',44,198,24,green)
+    for(let j=0;j<108;j++){
+      const x=44+5*j,a=.5+.5*Math.sin(1.6*j+Math.sin(.23*j))
+      const h=4+a*(58*Math.exp(-.022*j)+34*Math.exp(-((j-78)**2)/38))
+      box(x,305-h,3,h*2,j<36?green:trace)
+    }
+    box(223,238,3,132,ivory)
+    list(630,151,431,[['01','MERIDIAN'],['02','CALDERA'],['03','PELAGOS',green]],99)
+    foot('HARBOUR RECORDINGS','03.3  /  10.0 s')
+  }else if(key==='LOAD'){
+    datum(41,134,'CADENCE TARGET','072','rpm',green)
+    datum(41,281,'RESISTANCE','120','W')
+    const profile=[.2,.3,.4,.5,.5,.85,.85,.85,.42,.42,.85,.85,.85,.42,.42,.85,.85,.85,.40,.28,.18]
+    grid(431,131,602,226,56)
+    profile.forEach((k,j)=>box(442+j*28,358-247*k,20,247*k,k>.75?ivory:green))
+    for(let j=0;j<=3;j++)mid(two(j*7),446+j*193,391,22,quiet,true)
+    foot('WORK   03 min    /    RECOVER   02 min','21 min')
+  }else if(key==='01 CHASSIS'){
+    const x=312,y=254
+    grid(38,111,540,286,36)
+    for(const d of [-1,1]){
+      box(x-170,y+87*d-14,340,28,green)
+      box(x+134*d-10,y-73,20,146,quiet)
+      for(const q of [-1,1]){
+        const u=x+q*134,v=y+d*87
+        ring(u,v,10,dark,4,ivory)
+        stroke([[u+q*52,v-d*20],[u+q*52,v+d*28],[u+q*8,v+d*28]],gold,5)
+      }
+    }
+    stroke([[x-133,y-85],[x+133,y+85]],quiet,2,'',[10,6])
+    stroke([[x-133,y+85],[x+133,y-85]],quiet,2,'',[10,6])
+    mark(x,y)
+    list(629,146,434,[['SIDE RAILS','02'],['CROSSPIECES','02'],['JIG STOPS','04'],['SQUARE','CHECK',gold]],74)
+    foot('ASSEMBLY    /    01 OF 03','NEXT   TRACKS')
+  }else if(key==='02 DRIVE'){
+    const x=329,y=224
+    stroke([[125,y-55],[533,y-55],[533,y+55],[125,y+55]],trace,3,'#183744')
+    for(const d of [-1,1]){
+      arc(x+d*204,y,55,55,green,6,(d>0?-.5:.5)*pi,(d>0?.5:1.5)*pi,'#183744')
+      stroke([[125,y+55*d],[533,y+55*d]],green,6)
+      for(let j=-9;j<=9;j++)box(x+22*j-4,y+55*d-9,8,18,ivory)
+      ring(x+129*d,337,44,quiet,6);ring(x+129*d,337,14,trace)
+    }
+    for(let i=-2;i<=2;i++){
+      ring(x+i*102,y,41,quiet,4,dark);ring(x+i*102,y,14,green,3)
+    }
+    stroke([[136,118],[516,118],[498,104],[516,118],[498,132]],gold,4)
+    list(662,146,400,[['TRACKS','P + S'],['WHEELS','05 EACH'],['FORWARD','TEST'],['REVERSE','TEST']],74)
+    foot('ASSEMBLY    /    02 OF 03','NEXT   LINK')
+  }else if(key==='03 LINK'){
+    grid(49,131,526,236,39)
+    for(let j=0;j<2;j++){
+      const t=211+j*106
+      const pts=[[52,t]]
+      for(let u=0;u<14;u++){
+        const a=t-49*((0x276d>>u)&1)
+        pts.push([54+37*u+j*5,a],[54+37*(u+1)+j*5,a])
+      }
+      stroke(pts,j===0?green:ivory,5)
+    }
+    list(640,146,426,[['CONTROL','TX'],['ECHO','RX'],['OPTICS','TEST'],['CHECKSUM','MATCH',green]],74)
+    foot('ASSEMBLY    /    03 OF 03','BENCH LOOPBACK')
+  }
+  const texture=new CanvasTexture(canvas)
+  texture.name='Vigilant • '+key
+  texture.colorSpace=SRGBColorSpace
+  texture.anisotropy=8
+  return texture
+}

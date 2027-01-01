@@ -5,7 +5,8 @@ import {flightControls} from '../control/flight.js'
 import {createSound} from '../sound/index.js'
 import bank from '../sound/intrepid.mp3'
 import {route} from './views.js'
-import {systems,height,inside,liftRect,smooth} from './systems.js'
+import {systems,height,inside,liftRect,smooth,eyeHeight,inTube} from './systems.js'
+import {departure,roomPosition} from './inspection.js'
 import {stage} from './stage.js'
 import spec from './ship.json' with {type:'json'}
 
@@ -29,6 +30,7 @@ function updateHash(){
  if(location.hash!==handledHash)return
  const q=new URLSearchParams()
  if(s.environment!=='earth')q.set('env',s.environment)
+ if(s.start)q.set(s.start.room?'room':'from',s.start.entry.id)
  if(s.tank)q.set('tank',s.tank)
  if(s.seat)q.set('seat',s.seat.id)
  if(s.chase)q.set('chase','1')
@@ -45,24 +47,26 @@ function sync(){
  s.rungs=live()&&!s.seat&&!s.ghost&&!s.inTube&&['deck','service','upper'].includes(s.zone)&&
    spec.ladders.find(([u,t])=>Math.abs(u-x)<.81&&Math.abs(t-z)<(t>70&&s.zone!=='deck'?1.65:1.17)&&(t<70||z>70.57||s.zone!=='deck'))
  s.atLadder=!!s.rungs||live()&&s.zone==='deck'&&!s.seat&&!s.ghost&&s.environment==='dock'&&g.dock.open&&g.dock.progress===1&&(s.inTube||Math.hypot(s.position[0],s.position[2]-68.61)<1.64)
- s.atWatch=live()&&s.zone==='deck'&&!s.ghost&&z>=31.1&&z<35.1&&Math.abs(x)>=3.96&&Math.abs(x)<=7.61
- s.acousticRoom=s.inTube?'Transfer lock':z<35.2?'Bridge':z<40?(x<0?'Crew cabin':'Med bay'):z<62.3?Math.abs(x)>6?'Service plant':'Main passage':z<66.2?x>1?'Workshop':'EVA store':'Drive lock'
+ s.atWatch=live()&&s.zone==='deck'&&!s.ghost&&z>=31.1&&z<=35.05&&Math.abs(x)>=3.96&&Math.abs(x)<=10.32
+ s.crouched=live()&&!s.ghost&&inTube(spec.levels[s.zone],x,z)
+ s.acousticRoom=s.inTube?'Transfer lock':s.zone==='service'?'Service plant':z<35.2?'Bridge':z<40?(x<0?'Crew cabin':'Med bay'):z<62.3?Math.abs(x)>6?'Service plant':'Main passage':z<66.2?x>1?'Workshop':'EVA store':'Drive lock'
  s.gateFocus=sys.focus();s.missionFocus=!!s.gateFocus
 }
 function refreshUI(){
  sync();sys.tick(0);ui.current();updateHash()
 }
+function widthRatio(view){
+ return ['serviceDeck','exploded'].includes(view.id)?1.8:view.formation?1.56:1.29
+}
 function frameView(){
- const v=s.seat||s.view
+ const v=s.start||s.seat||s.view
  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
  camera.position.fromArray(s.chase?[12,15,129]:v.eye)
- if(s.seat&&!s.chase)camera.position.y+=.395
  orbit.target.fromArray(s.chase?[0,2,65]:v.target)
  if(!live()){
-   const factor=Math.max(1,(s.view.formation?1.56:1.29)/camera.aspect)
+   const factor=Math.max(1,widthRatio(s.view)/camera.aspect)
    if(camera.position.distanceTo(orbit.target)>22)camera.position.sub(orbit.target).multiplyScalar(factor).add(orbit.target)
  }
- if(s.seat&&!s.chase)orbit.target.y=-1.66
  camera.lookAt(orbit.target)
  camera.fov=s.seat?76:s.view.fov
  camera.near=live()?.025:.07;camera.updateProjectionMatrix()
@@ -71,24 +75,24 @@ function frameView(){
  s.spin=false
 }
 function choose(id,options={}){
- const v=route(id)
+ const v=route(id),start=departure(options.from,v)||roomPosition(options.room,v)
  let env=v.env||options.env||s.environment
  if(!validEnv(env))env='earth'
  if(v.formation||['battery','pickets','payload','hammerfall'].includes(v.id)){
    if(['dock','warp','jovian','atmosphere','berth','rocky'].includes(env))env='earth'
  }
  keys.clear();pointer=null;flight.release();document.exitPointerLock?.()
- Object.assign(s,{view:v,id:v.id,mode:v.mode,seat:null,chase:false,ghost:false,zone:v.zone||'deck',
+ Object.assign(s,{start,view:v,id:v.id,mode:v.mode,seat:null,chase:false,ghost:false,zone:start?.zone||v.zone||'deck',
    climbing:null,descent:0,down:false,inTube:false,tank:validTank.has(options.tank)?options.tank:'',section:v.section??1.05,
    focus:v.focus||({dock:'dock',dockshaft:'dock',jovian:'scoops',scoops:'scoops',gear:'gear',collar:'station'}[v.id])||v.open?.[0]||''})
  if(v.seat||['command','watch'].includes(v.id))s.seat=spec.seats.find(a=>a.id===(v.seat||options.seat))||null
  s.chase=!!(s.seat&&options.chase)
  frameView();sync()
- const open=(options.open??v.open??[]).filter(id=>!options.shut?.includes(id))
+ const open=(options.open??(start?start.open:v.open)??[]).filter(id=>!options.shut?.includes(id))
  const touchdown=v.id==='landed'&&!s.landed&&!options.reset
  s.landing=false
  // Explicit presets restore their documented service pose, normal camera changes preserve the doors.
- sys.configure(env,!!options.reset||!!v.open||v.id==='ride',open)
+ sys.configure(env,!!options.reset||!!start||!!v.open||v.id==='ride',open)
  if(touchdown){s.landing=true;g.gear.progress=0;sys.tick(0)}
  if(s.zone==='car')camera.position.y=spec.deck+1.62-height(g.lift.progress)
  if(env==='berth'||env==='dock')flight.reset()
@@ -98,7 +102,7 @@ function restore(){
  handledHash=location.hash
  const [id,q]=location.hash.slice(1).split('?')
  const p=new URLSearchParams(q)
- choose(id,{reset:true,env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
+ choose(id,{reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
 }
 function gate(id){
  if(!id)return
@@ -110,6 +114,8 @@ function act(type,value){
  if(!ready)return
  switch(type){
    case 'view':return choose(value)
+   case 'inspect':return choose(value.view,{room:value.id})
+   case 'depart':return choose(value.view,{from:value.id,reset:true})
    case 'env':{
      if(value==='warp'&&s.gates.some(a=>a.kind==='mission'&&(a.open||a.progress>0))){
        ui.close();return ui.notify('Recover the pickets and sled and stow the battery and covers before warp.')
@@ -121,7 +127,7 @@ function act(type,value){
      if(value==='jovian'&&id==='orbit')id='jovian'
      return choose(id,{env:value,seat:s.seat?.id})
    }
-   case 'reset':flight.reset();return choose(s.id,{reset:true,seat:s.seat?.id})
+   case 'reset':flight.reset();return choose(s.id,{reset:true,[s.start?.room?'room':'from']:s.start?.entry.id,seat:s.seat?.id})
    case 'seat':return choose(['systems','sensor','operations'].includes(value)?'watch':'command',{seat:value})
    case 'pilot':return choose('command',{seat:'captain'})
    case 'sit':
@@ -135,7 +141,7 @@ function act(type,value){
        const zone=['deck','service','upper'],to=zone[zone.indexOf(s.zone)+dir]
        if(!to||s.climbing)return
        const level=spec.levels[to]
-       s.climbing={t:0,to,slot:spec.ladders.indexOf(s.rungs),level:Math.min(zone.indexOf(s.zone),zone.indexOf(to)),start:camera.position.clone(),x:u,z:t,y:level?level.deck+level.eye:spec.deck+1.62}
+       s.climbing={t:0,to,slot:spec.ladders.indexOf(s.rungs),level:Math.min(zone.indexOf(s.zone),zone.indexOf(to)),start:camera.position.clone(),x:u,z:t,y:eyeHeight(level||spec,u,t)}
        return
      }
      if(s.atLadder){
@@ -202,7 +208,7 @@ function move(dt){
    const a=smooth(c.t/.28),b=smooth((c.t-.28)/.72)
    camera.position.set(MathUtils.lerp(c.start.x,c.x,a),MathUtils.lerp(c.start.y,c.y,b),MathUtils.lerp(c.start.z,c.z,a))
    if(c.t===1){
-     s.zone=c.to;s.climbing=null
+     s.zone=c.to;s.climbing=null;s.start=null
      // Turn away from the rungs to face the newly reached passage.
      camera.rotation.set(-.1,c.z>70?0:Math.PI,0)
      s.view=route(({deck:c.z>70?'drivewatch':'junction',upper:c.z>70?'escapeTop':'companion',service:c.z>70?'aftLadder':'serviceFore'})[c.to])
@@ -223,7 +229,8 @@ function move(dt){
  const held=k=>Number(keys.has(k))
  const side=held('KeyD')+held('ArrowRight')-held('KeyA')-held('ArrowLeft')+stick[0]
  const forward=held('KeyW')+held('ArrowUp')-held('KeyS')-held('ArrowDown')-stick[1]
- const speed=dt*(keys.has('ShiftLeft')||keys.has('ShiftRight')?4.4:1.67)*(s.ghost?2.8:s.zone==='apron'?1.65:1)
+ const hurry=keys.has('ShiftLeft')||keys.has('ShiftRight')
+ const speed=dt*(s.crouched?(hurry?1.2:.76):(hurry?4.4:1.67)*(s.ghost?2.8:s.zone==='apron'?1.65:1))
  if(s.ghost){
    camera.translateZ(-speed*forward);camera.translateX(speed*side);camera.position.y+=speed*(held('KeyE')-held('KeyQ'));return
  }
@@ -233,7 +240,7 @@ function move(dt){
  const steps=Math.max(1,Math.ceil(direction.length()/.035))
  if(direction.lengthSq()>0)for(let i=0;i<steps;i++)walk(direction.x/steps,direction.z/steps)
  const level=spec.levels[s.zone]
- camera.position.y=level?level.deck+level.eye:1.62+(s.zone==='apron'?spec.apron:s.zone==='car'?spec.deck-height(g.lift.progress):spec.deck)
+ camera.position.y=level?eyeHeight(level,camera.position.x,camera.position.z):1.62+(s.zone==='apron'?spec.apron:s.zone==='car'?spec.deck-height(g.lift.progress):spec.deck)
 }
 function turn(dx,dy){
  camera.rotation.y-=dx*.0036
@@ -275,7 +282,7 @@ on(window,'resize',()=>{
  rig.resize()
  const aspect=canvas.clientWidth/canvas.clientHeight
  if(!live()&&camera.position.distanceTo(orbit.target)>22){
-   const limit=s.view.formation?1.56:1.29
+   const limit=widthRatio(s.view)
    const resizeFactor=Math.max(1,limit/aspect)/Math.max(1,limit/camera.aspect)
    camera.position.sub(orbit.target).multiplyScalar(resizeFactor).add(orbit.target)
  }

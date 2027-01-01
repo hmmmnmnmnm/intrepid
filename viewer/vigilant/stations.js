@@ -1,10 +1,11 @@
 // Survey coordinates are metres from the muzzle. Walking targets use heights above the local floor.
 import spec from './ship.json' with {type:'json'}
+import {eyeHeight} from './routes.js'
 export const stations=[]
 let group
 function walk(id,title,[x,s],[u,t,h],text,open,zone='deck',fov=74){
- const {deck,eye=1.62}=spec.levels[zone]||spec
- stations.push({id,title,group,mode:'walk',zone,eye:[x,deck+eye,s],target:[u,deck+h,t],text,fov,open})
+ const level=spec.levels[zone]||spec
+ stations.push({id,title,group,mode:'walk',zone,eye:[x,eyeHeight(level,x,s),s],target:[u,level.deck+h,t],text,fov,open})
 }
 function cut(id,title,eye,target,section,text,fov=42,only,axis){
  stations.push({id,title,group,mode:'cutaway',eye,target,section,text,fov,axis,only:only?.split(' ')})
@@ -14,14 +15,14 @@ function orbit(id,title,eye,target,text,open,fov=38){
 }
 const main='deck bypass isolation repair signals relief lockers ladders service'
 const crown='upper ladders'
-const service='serviceDeck ladders'
+const service='serviceDeck ladders tubes stations harness'
 group='Sections'
-cut('serviceDeck','D2 · Service deck',[-.1,27,54],[0,0,54],1.04,'The low intermediate flat crosses over both working aisles. Follow the forward gallery to the feed taps and the after one to the air and water plant.',46,service)
+cut('serviceDeck','D2 · Service deck',[-.1,61,48],[0,0,48],.51,'The inspection galleries cross both working aisles. Follow the service tubes out to the hull. Open Access to choose a fitting and trace the walk from a ladder.',48,service)
 cut('upperdeck','D3 · Upper deck',[-.1,32,51.5],[0,2,51.5],3.18,'The two larger rooms on either side sit above the processors and stores. Only the protected centre gangway continues aft between the magazines.',46,crown)
 cut('upperForward','D3 · Forward rooms',[0,15.8,35.46],[0,2,35.45],3.42,'Read across from the port rest space and mess to the fabrication room and drone shop. Twin ladder wells leave a connecting passage against the aft bulkhead.',43,crown)
 cut('longitudinal','Centreline section',[-77,1,48],[0,0,48],0,'Drag the X control across the ship. The three stacked passages follow the receiver aft and end at the jump coil. The crown narrows between the two rows of launch wells.',43,undefined,'x')
 cut('transverse','Midships section',[0,1,23],[0,0,51],50.76,'Move the S control along the hull from the bow. Just aft of the second beds, the lower cross-aisle passes under a second, lower-clearance valve gallery.',44,undefined,'s')
-cut('stack','Three decks at the ladders',[-10.8,1.37,39.1],[0,.05,38.95],-1.77,'The port ladder climbs past the low service landing. The overhead clearance changes here. Look for the second ladder across the landing.',49,main+' upper serviceDeck','x')
+cut('stack','Three decks at the ladders',[-10.8,1.37,39.1],[0,.05,38.95],-1.77,'The port ladder climbs past the low service landing. The overhead clearance changes here. Look for the second ladder across the landing.',49,main+' upper '+service,'x')
 cut('bridgeSlice','Under the forward mounts',[0,.04,16.46],[0,0,33],32.73,'The bridge and operations sections sit below the two processor racks. A fitting shop and off-watch room use the space left under the upper armour.',48,undefined,'s')
 cut('quartersSlice','Through the bunks',[0,.5,22.54],[0,0,36.4],36.46,'Three racks stack at each outer cabin wall. Keep them clear of the water and oxygen service cases outboard. Dry stores and the upper sole close the top of each cabin.',46,undefined,'s')
 cut('wellSlice','Through the forward wells',[0,1,14.8],[0,0,43],42.82,'The deepest part of each flooded bed lies below the inhabited deck. Above the bed, one row of six mixed cells stands clear of the longitudinal power trunk.',46,undefined,'s')
@@ -30,7 +31,7 @@ cut('liftSlice','Through the lift',[0,-1.2,49.9],[0,-1,64.3],64.42,'The boarding
 cut('coilSlice','Field room and torches',[0,0,50],[0,0,76.5],75.29,'The two field-service racks sit between the centre coil and pressure rooms. The torch paths remain outside the rooms on both sides.',44,undefined,'s')
 cut('plantSlice','Port machinery line',[-48,.6,55.73],[-11,.01,55.73],-11,'Look along the inboard faces of the port converters. The heat store rides over the shield distribution cabinet beside the torch inlet.',38,undefined,'x')
 cut('rackSlice','Cabin and works profile',[-18,.01,35.57],[-5.7,.01,35.57],-5.75,'Across the port wing, the sleeping spaces and mess share a short vertical supply route. The flat middle layer holds core equipment and dry lockers.',43,undefined,'x')
-cut('spineSlice','Passages between banks',[-26,.15,55],[0,0,55],-.08,'Read upward from the two wheel-free pressure seals on D1 to the low inspection run on D2 and the magazine telltales on D3. Use the aft escape ladder if the forward wells are blocked.',45,main+' upper serviceDeck','x')
+cut('spineSlice','Passages between banks',[-26,.15,55],[0,0,55],-.08,'Read upward from the two wheel-free pressure seals on D1 to the low inspection run on D2 and the magazine telltales on D3. Use the aft escape ladder if the forward wells are blocked.',45,main+' upper '+service,'x')
 group='Watch stations'
 const briefs={
  pilot:'Match velocity before transition. A jump changes position and leaves velocity intact. The escort cannot use the jump to make a landing burn disappear.',
@@ -70,6 +71,16 @@ low('junctionLow','Above the cross-aisle',[.062,49.22],[-.269,51.92,.753],'The f
 low('airPlant','Air recirculation',[-2.803,62.238],[-6.723,61.747,.824],'The port return filters collect lint and workshop dust. Their change dates go in the same watch log as the two forward life support racks.')
 low('reclaim','Water recovery',[6.583,62.324],[3.87,61.537,.809],'Five pairs of service canisters separate the dirty return from condensate ready for testing. Reclaimed water waits for clearance before transfer to crew storage.')
 low('aftLadder','After ladder',[0,69.831],[0,71.736,.724],'Step up to the magazine gangway or down to the drive lock. The docking tube is a separate descent from the main deck.')
+group='Tube doors'
+for(const [side,d,label] of [['P',-1,'Port'],['S',1,'Starboard']]){
+ low('jtbow'+side,label+' rail tube',[.96*d,39.25],[2.68*d,39.05,1.05],'Three steps raise the grating above the watch room. Follow the inboard run to the breech bridge and take the outer rail to the picket bay.')
+ if(d>0)walk('jtwaistS','Starboard array tube',[8.68,51.47],[12.85,51.47,.544],'Look outboard from the open array door. The overhead tray leads past the beam isolator to the converter taps and the array.',['jtwaistS'],'service',83)
+ else low('jtwaist'+side,label+' array tube',[6.58*d,51.51],[8.36*d,51.47,.73],'The feed taps end at the tube door. Follow the trough outboard to the converter and the electronic array.')
+ if(d<0)walk('jtwingP','Port torch tube',[-8.72,62],[-13.71,62,.512],'The port heat run passes the converter jacket and the cold side of the torch. Follow the grating outboard to the turn at the wing.',['jtwingP'],'service',85)
+ else low('jtwing'+side,label+' torch tube',[6.64*d,62.17],[8.36*d,62,.75],'The outboard door leads to the heat plant, wing trackers and torch. The other door here takes the field route aft.')
+ if(d>0)walk('jtkeelS','Starboard field tube',[7.74,63.31],[7.81,66.91,.584],'The first service panels on the way aft are the tether and lower rail. The return route turns inboard behind the starter.',['jtkeelS'],'service',84)
+ else low('jtkeel'+side,label+' field tube',[7.74*d,64.07],[7.74*d,62.58,.58],'Looking forward from the field tube. Open the door to reach the after crossing. Turn around to follow the field run to the stern.',78)
+}
 group='Main deck'
 walk('ladderP','Forward ladders',[-3.434,38.978],[-1.544,37.596,1.832],'The paired ladders leave a clear cross-passage behind the rungs. Step under a well and use E to ascend. The lower pressure seal stays clear.')
 walk('flightHall','Port flight passage',[-3.29,37.794],[-3.663,33.92,1.278],'The numbered end plate identifies the flight side in smoke. The command hatch opens just beyond the fire bottle.',['watchP'])
@@ -101,7 +112,7 @@ walk('toolroom','Field fabricator',[2.141,68.63],[3.346,69.507,1.143],'The small
 walk('manifold','Suit checks',[-2.143,66.973],[-3.27,65.658,1.33],'The rescue lead checks the umbilical and helmet seals before releasing a suit from the wall. Count the six numbered packs again on return.')
 walk('transferLock','Orbital lock',[0,69.697],[0,67.649,.506],'The ventral plugs sit between the ground car and drive access. The outer transfer waits for sealed inner thresholds before the boarding head moves.')
 group='Deck details'
-cut('watchPlan','Flight and operations',[0,12.91,33.255],[0,-2,33.25],-.87,'The six stations face displays on solid bulkheads. The centreline receiver keeps the two watch rooms apart.',40,main+' yoke')
+cut('watchPlan','Flight and operations',[0,16.6,33.255],[0,-2,33.25],-.87,'The six stations face displays on solid bulkheads. The centreline receiver keeps the two watch rooms apart.',40,main+' yoke')
 cut('quarters','Cabins and galley',[0,12.49,37.47],[0,-2.17,37.46],-.98,'The two three-tier cabins share a crossing. Food stays to port and medicine to starboard. The ladder pair leads to the mess and workshops.',42,main)
 cut('ring','Damage control circuit',[0,25.78,56.24],[0,-2,56.2],-1.07,'Follow either side of the loop around a sealed spine. The narrow legs leave the wide cross-aisles clear for casualty handling.',42,main)
 cut('aidPlan','Casualty and conning',[0,20.291,51.106],[0,-2,51.1],-.88,'Independent stations cap the converter aisle. A forward escort watch can lose the bridge and still keep someone at a protected helm.',48,main)
@@ -147,4 +158,4 @@ orbit('picketOut','Port picket away',[-52.255,13.563,22.562],[-33.411,4.779,35.1
 
 // The slider changes the section height on all three decks together.
 group='Sections'
-cut('exploded','Three decks separated',[-59,33,44],[0,8.1,53.44],1.34,'From bottom to top, D1 holds the watches and bunks, D2 the low inspection galleries and D3 the mess and production shops. Slide the cut to lift the roofs. The vertical spacing here is for inspection only.',42,main+' upper serviceDeck')
+cut('exploded','Three decks separated',[-74,39,40],[0,8.1,48],1.34,'From bottom to top, D1 holds the watches and bunks, D2 the inspection galleries and hull access tubes and D3 the mess and production shops. Slide the cut to lift the roofs. The vertical spacing here is for inspection only.',42,main+' upper '+service)

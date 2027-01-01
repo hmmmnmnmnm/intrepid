@@ -2,6 +2,10 @@ import spec from './ship.json' with {type:'json'}
 import {inAtmosphere} from '../environments.js'
 export const liftRect=[-.97,62.89,.97,65.94]
 export function inside([a,b,c,d],x,z,gap=0){return x>=a-gap&&x<=c+gap&&z>=b-gap&&z<=d+gap}
+export {eyeHeight} from './routes.js'
+export function inTube(level,x,z){
+ return !!level?.clearance?.some(({rect})=>inside(rect,x,z,.06))
+}
 export const height=t=>5.94*smooth((t-.23)/.77)
 export function smooth(t){t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 const groups={door:'Pressure doors',fitting:'Crew fittings',ground:'Ground servicing',mission:'Mission equipment',dock:'Orbital transfer',station:'Orbital transfer',lift:'Boarding',scoops:'Collection',gear:'Landing'}
@@ -120,10 +124,16 @@ export function systems(state){
    if(state.zone==='car'&&g.lift.progress===0&&z<63.37)return 'liftIn'
    if(state.zone==='car'||(state.zone==='apron'&&inside(liftRect,x,z,1.4)))return 'lift'
    if(state.zone==='apron')return ''
-   let nearest='',dist=2.1
+   let nearest='',dist=Infinity
+   const angle=(state.heading||0)*Math.PI/180
    for(const a of gates)if(a.rect&&onDeck(a)){
      const [u,v,w,t]=a.rect,d=Math.hypot(x-(u+w)/2,z-(v+t)/2)
-     if(d<dist){nearest=a.id;dist=d}
+     if(d>=2.1)continue
+     // At the after gallery two shutters share a corner. Favour the one
+     // across the line of sight without losing the nearer door at its sill.
+     const along=w-u<t-v?Math.abs(Math.sin(angle)):Math.abs(Math.cos(angle))
+     const score=d+(a.zone==='service'?Math.min(1.4,2*d)*(1-along):0)
+     if(score<dist){nearest=a.id;dist=score}
    }
    return nearest
  }

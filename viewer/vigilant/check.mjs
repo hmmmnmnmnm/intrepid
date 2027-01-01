@@ -1,12 +1,14 @@
-// Check the deployed R12 at a subpath, with no network or graphics driver.
+// Check the deployed R13 at a subpath, with no network or graphics driver.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync, statSync, existsSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {runInNewContext} from 'node:vm'
 import spec from './ship.json' with {type:'json'}
-import {presets, aliases, byId, route} from './views.js'
-import {systems, height, liftRect} from './systems.js'
+import {presets, aliases, byId, accessById, allViews, route} from './views.js'
+import {directory,entries,trail,thresholds,hullReference,inspectLink,inspectShot,roomDetails,roomPosition} from './inspection.js'
+import {deckRoute} from './routes.js'
+import {systems, height, liftRect, eyeHeight} from './systems.js'
 import {environments} from '../environments.js'
 
 const {Window} = createRequire(import.meta.url)('happy-dom')
@@ -40,7 +42,7 @@ function model(bytes,escort) {
   if(!escort)return
   const groups={}, counts={}, gates=new Set(), tanks=[]
   for(const {name,mesh,extras} of data.nodes) {
-    assert(!Object.hasOwn(groups,name),'Duplicate R12 group '+name)
+    assert(!Object.hasOwn(groups,name),'Duplicate R13 group '+name)
     groups[name]=extras
     const {gate,move,layer,tank}=extras
     if(gate==='apron')assert.deepEqual(move,[])
@@ -124,11 +126,13 @@ function testSystems(){
 
 function testRoute(fragment){
   const [id,params]=fragment.split('?')
-  assert(byId.has(id)||Object.hasOwn(aliases,id),'Unknown R12 view '+fragment)
+  assert(byId.has(id)||accessById.has(id)||Object.hasOwn(aliases,id),'Unknown R13 view '+fragment)
   const view=route(id)
   assert.equal(view.id,aliases[id]||id)
   for(const [key,value] of new URLSearchParams(params)){
-    if(key==='seat')assert(spec.seats.some(s=>s.id===value),fragment)
+    if(key==='room')assert(roomPosition(value,view),fragment)
+    else if(key==='from')assert.equal(entries.get(value)?.view,id,fragment)
+    else if(key==='seat')assert(spec.seats.some(s=>s.id===value),fragment)
     else if(key==='tank')assert(tankIds.has(value),fragment)
     else {
       assert(['open','shut'].includes(key),fragment)
@@ -140,6 +144,8 @@ function cameras(){
   const locations=new Set([...environments.map(e=>e.id),'dock'])
   assert.equal(byId.size,presets.length)
   assert(presets.length>=145)
+  assert.equal(accessById.size,spec.access.length)
+  assert.equal(new Set(allViews.map(v=>v.id)).size,allViews.length)
   const state={mode:'walk',pose:{},position:[0,0,0],zone:'deck'}
   const sys=systems(state)
   sys.configure('earth',true)
@@ -149,19 +155,81 @@ function cameras(){
     for(const [x,z] of spec.ladders)assert(sys.canWalk(x,z),zone+' ladder '+x)
   }
   for(const id of [...Object.keys(aliases),'orbit','escort','scoops','dock','lift','landed','command','section','deckplan'])testRoute(id)
-  for(const v of presets){
+  for(const v of allViews){
     assert(v.title && v.group && v.text,v.id)
     assert(!v.open||Array.isArray(v.open),v.id)
     if(v.mode==='walk'&&!v.seat&&!['apron','car'].includes(v.zone)){
       state.zone=v.zone||'deck'
       const level=spec.levels[state.zone]||spec
-      near(v.eye[1],level.deck+(level.eye||1.62))
+      near(v.eye[1],eyeHeight(level,v.eye[0],v.eye[2]))
       assert(sys.canWalk(v.eye[0],v.eye[2]),'Blocked camera '+v.id)
+      if(v.group==='Tube doors'){
+        state.position=v.eye
+        state.heading=Math.atan2(v.target[0]-v.eye[0],v.eye[2]-v.target[2])*180/Math.PI
+        assert.equal(sys.focus(),v.id,'Wrong door prompt at '+v.id)
+      }
     }
     for(const p of [v.eye,v.target])assert(p.length===3 && p.every(Number.isFinite),v.id)
     assert(!v.env||locations.has(v.env),v.id)
     for(const gate of v.open||[])assert(spec.gates[gate],v.id+' / '+gate)
     if(v.focus)assert(spec.gates[v.focus],v.id+' / '+v.focus)
+  }
+}
+
+function serviceRoutes(){
+  assert(spec.compartments.length>=46 && spec.access.length>=100)
+  assert.equal(entries.size,directory.length)
+  assert.equal(spec.access.length,spec.hull.length)
+  assert.equal(new Set(spec.hull.map(f=>f.id)).size,spec.hull.length)
+  for(const f of spec.hull){
+    assert.equal(f.station,'svc'+f.id)
+    const a=entries.get(f.station)
+    assert(a?.task && hullReference(a),f.id)
+    for(const vector of [f.p,f.accessPoint,f.connection])assert(vector.length===3&&vector.every(Number.isFinite),f.id)
+    const [x,y,z]=f.accessPoint
+    assert(Math.hypot(x-a.eye[0],y-a.eye[1],z-a.eye[2])<1.5,'Remote inspection point '+a.id)
+  }
+  assert(spec.runs.length)
+  for(const run of spec.runs){
+    for(const end of [run.a,run.b])assert(deckRoute(spec,'service',end),'Unreachable tube '+run.id+' / '+end)
+  }
+  const state={mode:'walk',pose:{},zone:'deck',position:[0,0,0]}
+  const sys=systems(state)
+  assert.equal(new Set(directory.map(inspectLink)).size,directory.length)
+  for(const a of directory){
+    const v=route(a.view)
+    assert.equal(v.id,a.view,a.id)
+    assert(v.mode==='walk'&&!v.seat,a.id)
+    assert.equal(v.zone==='car'?'deck':v.zone||'deck',a.zone,a.id)
+    if(a.purpose){
+      assert(a.equipment.length && a.via.length,a.id)
+      for(const id of a.via)assert(entries.get(id)?.via.includes(a.id),a.id+' → '+id)
+      for(const id of a.gates)assert(spec.gates[id]?.rect,a.id+' / '+id)
+    }else assert(v.access && a.task && a.route && a.feeds?.length,a.id)
+    state.zone=a.zone
+    const r=trail(a)
+    assert(r && r.slot>=0 && r.path.length,'Unreachable stop '+a.id)
+    // Open only pressure doors on the plotted path. Replay at the same
+    // resolution as the navigation grid, including deck and moving obstacles.
+    sys.configure('earth',true,thresholds(a).map(g=>g.id))
+    for(let i=0;i<r.path.length;i++){
+      const [x,z]=r.path[i],[u,t]=r.path[i+1]||r.path[i]
+      assert(x===u||z===t,a.id)
+      const n=Math.round((Math.abs(x-u)+Math.abs(z-t))*20)
+      for(let j=0;j<=n;j++){
+        const px=(Math.round(x*20)+j*Math.sign(u-x))/20
+        const pz=(Math.round(z*20)+j*Math.sign(t-z))/20
+        if(!sys.canWalk(px,pz))assert.fail('Blocked '+a.id+' at '+px+', '+pz)
+      }
+    }
+    assert(sys.canWalk(...a.point),'Blocked approach '+a.id)
+    const direct=roomPosition(a.id,v)
+    if(direct){
+      sys.configure('earth',true,direct.open)
+      assert(sys.canWalk(...a.point),'Blocked inspection '+a.id)
+      assert.deepEqual([direct.eye[0],direct.eye[2]],a.point)
+    }
+    assert(Math.hypot(...r.path.at(-1).map((p,i)=>p-a.point[i]))<.04,a.id)
   }
 }
 
@@ -231,11 +299,14 @@ function guide(files,verify){
     const parts=new Set(list.map(o=>o.value))
     assert.equal(parts.size,list.length)
     assert.deepEqual(new Set(drawn),parts)
-    for(const option of list)testRoute(option.dataset.view)
+    for(const option of list){
+      testRoute(option.dataset.view)
+      if(option.dataset.stop)assert(entries.has(option.dataset.stop),option.dataset.stop)
+    }
     plans.set(btn.dataset.sheet,parts)
   }
   assert.deepEqual(Object.fromEntries([...plans].map(([k,set])=>[k,set.size])),{
-    crew:59,watch:34,service:13,upper:19,rescue:27,longitudinal:46,transverse:42,after:41,
+    crew:59,watch:34,service:21,upper:19,rescue:27,longitudinal:47,transverse:42,after:41,
     battery:40,magazine:192,tankage:12,systems:26,heat:8,access:16})
   assert.deepEqual(plans.get('tankage'),tankIds)
   for(const link of all('a[href]')){
@@ -243,7 +314,10 @@ function guide(files,verify){
     const url=new URL(href,start)
     const fragment=url.hash.slice(1)
     if(media.has(href)||href==='Vigilant-refit.pdf')asset(href)
-    else if(/^(gallery|watchbook|duty)\.html(?:#|$)/.test(href))asset(href.split('#')[0])
+    else if(/^(gallery|watchbook|duty|service)\.html(?:#|$)/.test(href)){
+      asset(href.split('#')[0])
+      if(fragment&&href.startsWith('service.html'))assert(entries.has(fragment),href)
+    }
     else if(url.href.startsWith(base+'index.html#'))testRoute(fragment)
     else {
       assert(url.href.startsWith(start+'#'),href)
@@ -259,11 +333,35 @@ function guide(files,verify){
       }
     }
   }
-  for(const name of ['duty','watchbook']){
+  for(const name of ['duty','watchbook','service','gallery']){
     const chapter=new Window({url:base+'guide/'+name+'.html',settings})
     const doc=chapter.document
     doc.write(text('guide/'+name+'.html'))
-    for(const el of doc.querySelectorAll('img,link[href]'))asset(el.getAttribute('src')||el.getAttribute('href'))
+    if(name==='gallery'){
+      const groups=[...new Set(allViews.map(v=>v.group))]
+      const views=groups.flatMap(group=>allViews.filter(v=>v.group===group))
+      const cards=Array.from(doc.querySelectorAll('article[data-group]'))
+      assert.equal(cards.length,views.length)
+      for(const [i,v] of views.entries()){
+        const card=cards[i]
+        assert.equal(Number(card.dataset.number),i+1)
+        assert.equal(card.dataset.group,v.group)
+        assert.equal(card.querySelector('.photo').id,v.id)
+        assert.equal(card.querySelector('.legend span').textContent,v.title)
+      }
+    }
+    if(name==='service'){
+      const cards=Array.from(doc.querySelectorAll('article[data-deck]'))
+      assert.equal(cards.length,directory.length)
+      for(const a of directory){
+        const card=doc.getElementById(a.id)
+        assert(card?.dataset.deck===a.zone && card.dataset.type===a.kind,a.id)
+        assert(card.querySelector('img').getAttribute('src')==='stills/'+inspectShot(a)+'.jpg',a.id)
+        assert(card.querySelector('a[href="../index.html#'+inspectLink(a)+'"]'),a.id)
+        if(trail(a).distance)assert(card.querySelector('a[href="../index.html#'+a.view+'?from='+a.id+'"]'),a.id)
+      }
+    }
+    for(const el of doc.querySelectorAll('img[src],link[href]'))asset(el.getAttribute('src')||el.getAttribute('href'))
     for(const a of doc.querySelectorAll('a[href]')){
       const href=a.getAttribute('href'),[part,id]=href.split('#')
       if(part==='../index.html'&&id)testRoute(id)
@@ -278,7 +376,7 @@ function guide(files,verify){
 }
 
 export function checkVigilant(verify){
-  assert.equal(spec.revision,'R12')
+  assert.equal(spec.revision,'R13')
   assert.equal(spec.name,'Vigilant')
   assert.equal(spec.length,96)
   assert.equal(spec.beam,44)
@@ -290,10 +388,19 @@ export function checkVigilant(verify){
        'projection.js','ratings.js','watch.js','fonts/OFL.txt','fonts/barlow-Barlow-Bold.ttf',
        'fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf'].map(f=>'guide/'+f)])
   files.add('guide/gallery.html')
+  files.add('guide/service.html')
   files.add('guide/Vigilant-refit.pdf')
   assert(readFileSync(local('guide/Vigilant-refit.pdf')).subarray(0,5).equals(Buffer.from('%PDF-')))
   const album=text('guide/gallery.html')
-  for(const v of presets){
+  assert.deepEqual(new Set(roomDetails.map(inspectShot)),new Set(['room01-C04','room01-C05']))
+  for(const a of roomDetails){
+    const file='guide/stills/'+inspectShot(a)+'.jpg'
+    const jpg=readFileSync(local(file))
+    assert(jpg.readUInt16BE()===0xffd8&&jpg.readUInt16BE(jpg.length-2)===0xffd9&&jpg.length>5500,file)
+    assert(!jpg.equals(readFileSync(local('guide/stills/'+a.view+'.jpg'))),file+' duplicates the survey still')
+    files.add(file)
+  }
+  for(const v of allViews){
     const shot='stills/'+v.id+'.jpg'
     files.add('guide/'+shot)
     assert(album.includes('href="../index.html#'+v.id+'"')&&album.includes('src="'+shot+'"'),v.id)
@@ -305,7 +412,7 @@ export function checkVigilant(verify){
   const page=text('index.html')
   const raw=['Vigilant.glb','Formation.glb'].map(file=>readFileSync(local(file)))
   const revision=createHash('sha256').update(raw[0]).update(raw[1]).digest('hex').slice(0,16)
-  for(const str of ['Vigilant R12','id="scene"','guide/index.html','Vigilant.glb','Formation',revision])
+  for(const str of ['Vigilant R13','id="scene"','guide/index.html','Vigilant.glb','Formation',revision])
     assert(page.includes(str),'Rebuild the viewer, missing '+str)
   if(files.has('local.js')){
     const encoded=text('local.js')
@@ -315,6 +422,7 @@ export function checkVigilant(verify){
   model(raw[1],false)
   cameras()
   testSystems()
+  serviceRoutes()
   guide(files,verify)
   return [...files].map(f=>dir+f)
 }

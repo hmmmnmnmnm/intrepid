@@ -9,6 +9,8 @@ import {planet} from '../planet.js'
 import {course} from '../stage/displays.js'
 import outpost from '../payload/Berth.glb'
 import concrete from '../payload/concrete.jpg'
+import {instrument} from './instruments.js'
+import {fitMaterials} from './finish.js'
 import {smooth} from './systems.js'
 import spec from './ship.json' with {type:'json'}
 
@@ -49,6 +51,8 @@ function tracks(scene){
    if(active)position.needsUpdate=true
  }
 }
+const serviceSystems=new Set(['serviceDeck','stations','tubes','harness'])
+const networkSystems=new Set([...serviceSystems,'ordnance','distribution','ladders'])
 const v=(...a)=>new T.Vector3(...a)
 export function applyPose(node,origin,stages,t){
  const result=origin.clone()
@@ -97,13 +101,14 @@ export async function stage(canvas,state,camera,progress){
  const fog=new T.FogExp2(0x17283c,.00365)
  const bed=tracks(scene),cutPlane=new T.Plane(v(0,-1,0),0)
  const lamp=new T.PointLight(0xd4e8ff,5,9,1.6);scene.add(lamp)
- const feedCamera=new T.PerspectiveCamera(68,2.53,.1,2200);feedCamera.layers.set(1)
+ const feedCamera=new T.PerspectiveCamera(68,3.529,.1,2200);feedCamera.layers.set(1)
  const feeds=new Map(),parts=[],clickable=[],tanks=[]
  let scout,belt,retired=false,clock=0,prev='',lastFeed=-1,size=new T.Vector2()
  progress(28)
  const hull=await load(0)
  progress(75)
  scene.add(hull)
+ const updateFinish=fitMaterials(hull,scene,spec,grain)
  for(const obj of [...hull.children]){
    const tags=spec.groups[obj.name]||obj.userData
    if(!tags.layer)throw Error('Untagged group '+obj.name)
@@ -115,8 +120,9 @@ export async function stage(canvas,state,camera,progress){
      child.userData.info=tags
      clickable.push(child)
      if(tags.screen){
-       let rt=feeds.get(tags.screen)
-       if(!rt){rt=new T.WebGLRenderTarget(768,304);feeds.set(tags.screen,rt)}
+       const desk=tags.screen.startsWith('panel/')
+       let rt=desk?{texture:instrument(tags.screen.slice(6))}:feeds.get(tags.screen)
+       if(!rt){rt=new T.WebGLRenderTarget(1920,544);feeds.set(tags.screen,rt)}
        // Rebuild normalized screen coordinates after meshopt's integer UV packing.
        const geom=child.geometry,pos=geom.getAttribute('position')
        geom.computeBoundingBox()
@@ -159,6 +165,8 @@ export async function stage(canvas,state,camera,progress){
    if(!variants)isolated.set(original,variants=new Map())
    if(!variants.has(offset)){
      const copy=original.clone()
+     copy.onBeforeCompile=original.onBeforeCompile
+     copy.customProgramCacheKey=original.customProgramCacheKey
      copy.clippingPlanes=[sections.get(offset)]
      variants.set(offset,copy)
    }
@@ -167,6 +175,7 @@ export async function stage(canvas,state,camera,progress){
  function adjust(){
    const cut=state.mode==='cutaway',walk=state.mode==='walk'&&!state.chase
    const inside=walk&&state.zone!=='apron'&&(state.zone!=='car'||state.pose.lift<.68)
+   updateFinish(camera,inside)
    const place=state.environment==='dock'?'earth':state.environment
    const profile=!cut&&!inside&&lighting[place]
    const exploded=state.id==='exploded'
@@ -174,14 +183,14 @@ export async function stage(canvas,state,camera,progress){
    if(sig!==prev){
      prev=sig;renderer.shadowMap.needsUpdate=true
      key.castShadow=!(inside||cut)
-     key.intensity=inside?1.02:cut?2.23:profile?.power||(state.landed?3.2:4.42)
+     key.intensity=inside?.45:cut?2.23:profile?.power||(state.landed?3.2:4.42)
      key.color.fromArray(profile?.key||[1,.89,.79])
      key.position.copy(key.target.position).addScaledVector(profile?.sun||v(-.63,.69,.55).normalize(),97)
      rim.position.copy(key.target.position).add(v(62,35,54))
-     rim.intensity=inside?.72:cut?1.1:profile?.bounce||2.35
-     fill.intensity=inside?1.18:cut?1.39:state.landed?1.95:profile?.fill||1.32
-     lamp.intensity=state.seat?.53:inside?2.3:state.landed?5.2:0
-     scene.environmentIntensity=inside?.29:profile?.probe||(cut?.61:state.landed?.73:.42)
+     rim.intensity=inside?.21:cut?1.1:profile?.bounce||2.35
+     fill.intensity=inside?.65:cut?1.39:state.landed?1.95:profile?.fill||1.32
+     lamp.intensity=state.seat?.26:inside?.53:state.landed?5.2:0
+     scene.environmentIntensity=inside?.24:profile?.probe||(cut?.61:state.landed?.73:.42)
      renderer.toneMappingExposure=inside?1.03:profile?.exposure||(cut?.99:state.landed?1.01:.86)
      renderer.localClippingEnabled=exploded
      renderer.clippingPlanes=cut&&!exploded?[cutPlane]:[]
@@ -222,14 +231,16 @@ export async function stage(canvas,state,camera,progress){
      obj.visible=(!tags.shell||!cut&&!walk||state.zone==='apron')&&
        (tags.layer!=='inside'||walk||cut||state.landed||state.environment==='dock')&&
        (g!=='station'||state.environment==='dock')&&(g!=='apron'||state.landed)
-     if(cut&&only&&!only.includes(tags.system||tags.layer))obj.visible=false
+     if(cut&&state.view.network){
+       if(!networkSystems.has(tags.system)&&!(state.view.cells&&['upper','cells'].includes(tags.system)))obj.visible=false
+     }else if(cut&&only&&!only.includes(tags.system||tags.layer)&&!(['hotel','consoles'].includes(tags.system)&&only.includes('deck')))obj.visible=false
      // An isolated floor retains the moving platform and hatch. The separate
      // ventral service fairings, legs and fuel ports belong with the hull.
      if(cut&&only?.includes('deck')&&tags.layer==='service'&&g!=='lift'&&g!=='dock')obj.visible=false
      if(g==='apron'){obj.position.y=sink;obj.updateMatrix()}
      const spread=exploded&&obj.visible
      if(spread!==!!obj.userData.spread){
-       const upper=tags.system==='upper',mid=tags.system==='serviceDeck'
+       const upper=tags.system==='upper',mid=serviceSystems.has(tags.system)
        const lift=upper?16.5:mid?9:0
        obj.userData.spread=spread;obj.userData.t=undefined
        obj.userData.lift=spread?lift:0
@@ -265,13 +276,20 @@ export async function stage(canvas,state,camera,progress){
    if(place==='belt'&&!belt)belt=makeBelt(scene,grain,sun,axes)
    belt?.update(place==='belt'&&!cut,clock)
    bed(place==='jovian'&&state.id!=='scoops'&&state.pose.scoops===1&&!cut,clock)
-   if(walk&&clock-lastFeed>.1&&(state.seat||state.position[2]<38)){
+   if(walk&&clock-lastFeed>.076&&(state.seat||state.position[2]<38)){
      lastFeed=clock
      for(const [direction,rt] of feeds){
+       if((direction==='aft')!==(camera.position.x>=0))continue
        feedCamera.position.set(0,2,direction==='aft'?97:-1)
-       feedCamera.fov=36
+       feedCamera.fov=47
        feedCamera.updateProjectionMatrix()
-       const line=v(0,0,direction==='aft'?1:-1)
+       const aft=direction==='aft'
+       const line=v(0,0,aft?1:-1)
+       // The aft array surveys the limb to starboard in Earth orbit. The
+       // gimbal stays fixed relative to the ship when the pilot manoeuvres.
+       if(aft&&place==='earth'&&!state.landed){
+         line.set(.89,-.68,.79).applyMatrix4(course(place).clone().invert())
+       }
        if(!flying)line.applyMatrix4(course(place))
        feedCamera.lookAt(line.add(feedCamera.position))
        sky.update(feedCamera.position,false,state.landed,place,clock,false,true)
@@ -287,7 +305,7 @@ export async function stage(canvas,state,camera,progress){
    retired=true;sky.dispose();belt?.dispose()
    for(const rt of feeds.values())rt.dispose()
    scene.traverse(x=>{x.geometry?.dispose();x.material?.map?.dispose();x.material?.dispose?.()})
-   grain.dispose();scene.environment?.dispose();key.dispose();renderer.dispose()
+   updateFinish.dispose();grain.dispose();scene.environment?.dispose();key.dispose();renderer.dispose()
  }
  resize()
  return {render,resize,pick,dispose}

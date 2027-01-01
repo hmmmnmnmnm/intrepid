@@ -1,4 +1,4 @@
-/* R12. MW for heat, GW and GWh for electrical loads. Mass in t except for rods in kg.
+/* R13. MW for heat, GW and GWh for electrical loads. Mass in t except for rods in kg.
    Uses the fictional Intrepid 2149 gain and electrical conversion rules. */
 (function(root){
 'use strict';
@@ -6,7 +6,7 @@ const g=9.80665, eta=.99999999, kgGWh=3.6e12/(299792458**2*eta),sigma=5.67037441
 const delta={'Two further converter installations':38,'Jackets, fittings and isolation':19,'Torch feed and switching':15,'Extra structural allowance':24,'Thermal storage medium':40,'Circulation, radiating skins and lift':26};
 const dry=1878+Object.values(delta).reduce((a,b)=>a+b);
 const profiles={
-  r11:{name:'Vigilant R12',dry,prop:1120,rods:4.42*4,torch:1200,cap:1800,mn:320,watch:22,cruise:18},
+  r11:{name:'Vigilant R13',dry,prop:1120,rods:4.42*4,torch:1200,cap:1800,mn:320,watch:22,cruise:18},
   r9:{name:'Vigilant R9',dry:1878,prop:672,rods:8.84,torch:360,cap:900,mn:320,watch:22,cruise:18},
   intrepid:{name:'Intrepid SC-07',dry:1027.082,prop:1115.14,rods:10.4,torch:360,cap:900,mn:200,watch:12,cruise:10}
 };
@@ -27,7 +27,7 @@ function flight(k='r11',options={}){
    const rest=h-b-d-t,service=passage?(scout?10:20):(j?q.cruise:q.watch);
    const defence=old?320:500,shiftP=old?540:q.torch;
    if(rest<j*24-1e-8||rest<48*c)throw Error('overlap');
-   // During the 106 s shift R12 fires for 60 s and holds only shields for the balance.
+   // During the 106 s shift R13 fires for 60 s and holds only shields for the balance.
    const holdback=k==='r11'&&f?(shift-60)/3600*(500-200):0;
    const step=100*j*24+rest*service+b*(q.torch+40)+d*540+t*(shiftP+defence+40)+c*14400-holdback;
    const p0=m;energy+=step;
