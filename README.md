@@ -38,7 +38,7 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 
 ## Vigilant R12
 
-[Watch Guardian · Onward](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/guide/#guardian) · 20 seconds. Vigilant R11 flies 270 metres ahead of Intrepid, intercepts eight incoming missiles and returns fire with its upper turrets and fixed bow rails.
+[Watch Guardian · Onward](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/guide/#guardian) · 20 seconds. Vigilant R13 flies 270 metres ahead of Intrepid, intercepts eight incoming missiles and returns fire with its upper and lower rail turrets, followed by the fixed bow guns.
 
 Open the [fleet viewer](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/#orbit) or [see both ships in formation](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/#escort). Use **Ships** or **Shift + V** to move between SC-07 and the six-person picket destroyer. The [escort guide](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/guide/) includes the deck plans, gallery and operating procedures. [Build the fleet locally](viewer/vigilant/README.md).
 

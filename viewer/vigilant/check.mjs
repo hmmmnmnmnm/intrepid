@@ -186,7 +186,7 @@ function guide(files,verify){
   assert.equal(all('img:not([alt])').length,0)
   for(const el of all('[src],link[href]'))asset(el.getAttribute('src')||el.getAttribute('href'))
   const film=$('#guardian video')
-  assert.equal($('#guardian .kicker span').textContent,'Vigilant R11')
+  assert.equal($('#guardian .kicker span').textContent,'Vigilant R13')
   assert.match($('#guardian-log').textContent,/270 metres ahead of Intrepid/)
   assert(film.hasAttribute('controls') && film.hasAttribute('playsinline') && !film.hasAttribute('autoplay'))
   assert.equal(film.getAttribute('preload'),'none')
