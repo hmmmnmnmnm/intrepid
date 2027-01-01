@@ -56,8 +56,11 @@ export function fitMaterials(hull,scene,spec,grain){
    const key=m.name.replace(/^Deck *\| */,'').split('.')[0]
    if(/visor|glass|ink|display/i.test(key))return
    const textile=/^(webbing|blanket|linen|leather|cot)$/.test(key)
+   // Leave legible paint on narrow fittings. Keep the stronger weave
+   // and grain on textiles and wood, and preserve the exterior finish.
+   const grainStrength=textile||key==='wood' ? .95 : .74
    const flags=new T.Vector4(+textile,+(key==='wood'),+['floor','tile','rubber'].includes(key),
-                              m.name.startsWith('Deck')?1.04:.63)
+                              m.name.startsWith('Deck')?grainStrength:.63)
    m.customProgramCacheKey=()=> 'watch-metres-1'
    m.onBeforeCompile=shader=>{
      Object.assign(shader.uniforms,{coatType:{value:flags},wearMarks:{value:marks},baseGrain:{value:grain}})
@@ -74,7 +77,7 @@ export function fitMaterials(hull,scene,spec,grain){
  // Only four light uniforms, even when all the decks and tubes are in view.
  // Fade out at the fifth fixture's distance to avoid popping at crossings.
  const fittings=spec.fixtures.map(([x,y,s,p,warm])=>({
-   v:new T.Vector3(x,y,s),p,c:new T.Color(warm?0xffd9ad:0xc9e5ff)
+   v:new T.Vector3(x,y,s),p,c:new T.Color(warm?0xffc284:0xd9ecff)
  }))
  const nearby=Array.from({length:4},()=>{
    const l=new T.PointLight(0xffffff,0,4.8,1.6);scene.add(l);return l
@@ -92,7 +95,7 @@ export function fitMaterials(hull,scene,spec,grain){
      const f=fittings[i]
      if(!f){l.intensity=0;return}
      l.position.copy(f.v);l.position.y-=.119;l.color.copy(f.c)
-     l.intensity=Math.min(1,Math.max(0,(stop-f.d)/2.4))*Math.min(5.15,f.p*.109)
+     l.intensity=Math.min(1,Math.max(0,(stop-f.d)/2.4))*Math.min(5.32,f.p*.124)
      l.distance=f.p<12?1.97:4.62
    })
  }

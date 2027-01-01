@@ -103,7 +103,7 @@ export async function stage(canvas,state,camera,progress){
  const bed=tracks(scene),cutPlane=new T.Plane(v(0,-1,0),0)
  const lamp=new T.PointLight(0xd4e8ff,5,9,1.6);scene.add(lamp)
  const feedCamera=new T.PerspectiveCamera(68,3.529,.1,2200);feedCamera.layers.set(1)
- const feeds=new Map(),parts=[],clickable=[],tanks=[]
+ const feeds=new Map(),desks=[],parts=[],clickable=[],tanks=[]
  let scout,belt,retired=false,clock=0,prev='',lastFeed=-1,size=new T.Vector2()
  progress(28)
  const hull=await load(0)
@@ -123,6 +123,7 @@ export async function stage(canvas,state,camera,progress){
      if(tags.screen){
        const desk=tags.screen.startsWith('panel/')
        let rt=desk?{texture:instrument(tags.screen.slice(6))}:feeds.get(tags.screen)
+       if(rt?.texture.updateWatch)desks.push(rt.texture)
        if(!rt){rt=new T.WebGLRenderTarget(1920,544);feeds.set(tags.screen,rt)}
        // Rebuild normalized screen coordinates after meshopt's integer UV packing.
        const geom=child.geometry,pos=geom.getAttribute('position')
@@ -184,6 +185,7 @@ export async function stage(canvas,state,camera,progress){
    }
    mesh.deckMaterial=original;mesh.material=variants.get(offset)
  }
+ let lastWatch=-1
  function adjust(){
    const cut=state.mode==='cutaway',walk=state.mode==='walk'&&!state.chase
    const inside=walk&&state.zone!=='apron'&&(state.zone!=='car'||state.pose.lift<.68)
@@ -195,14 +197,14 @@ export async function stage(canvas,state,camera,progress){
    if(sig!==prev){
      prev=sig;renderer.shadowMap.needsUpdate=true
      key.castShadow=!(inside||cut)
-     key.intensity=inside?.45:cut?2.23:profile?.power||(state.landed?3.2:4.42)
+     key.intensity=inside?.34:cut?2.23:profile?.power||(state.landed?3.2:4.42)
      key.color.fromArray(profile?.key||[1,.89,.79])
      key.position.copy(key.target.position).addScaledVector(profile?.sun||v(-.63,.69,.55).normalize(),97)
      rim.position.copy(key.target.position).add(v(62,35,54))
      rim.intensity=inside?.21:cut?1.1:profile?.bounce||2.35
-     fill.intensity=inside?.65:cut?1.39:state.landed?1.95:profile?.fill||1.32
-     lamp.intensity=state.seat?.26:inside?.53:state.landed?5.2:0
-     scene.environmentIntensity=inside?.24:profile?.probe||(cut?.61:state.landed?.73:.42)
+     fill.intensity=inside?.46:cut?1.39:state.landed?1.95:profile?.fill||1.32
+     lamp.intensity=state.seat?.19:inside?.36:state.landed?5.2:0
+     scene.environmentIntensity=inside?.19:profile?.probe||(cut?.61:state.landed?.73:.42)
      renderer.toneMappingExposure=inside?1.03:profile?.exposure||(cut?.99:state.landed?1.01:.86)
      renderer.localClippingEnabled=exploded
      renderer.clippingPlanes=cut&&!exploded?[cutPlane]:[]
@@ -292,6 +294,10 @@ export async function stage(canvas,state,camera,progress){
    if(place==='belt'&&!belt)belt=makeBelt(scene,grain,sun,axes)
    belt?.update(place==='belt'&&!cut,clock)
    bed(place==='jovian'&&state.id!=='scoops'&&state.pose.scoops===1&&!cut,clock)
+   if((inside||cut)&&clock-lastWatch>=.10){
+     lastWatch=clock
+     for(const desk of desks)desk.updateWatch(state)
+   }
    if(walk&&clock-lastFeed>.076&&(state.seat||state.position[2]<38)){
      lastFeed=clock
      for(const [direction,rt] of feeds){
