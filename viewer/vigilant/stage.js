@@ -1,0 +1,245 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'meshoptimizer/decoder'
+import {makeEnvironment,makeGrain} from '../stage/textures.js'
+import {makeSky} from '../stage/sky.js'
+import {makeBelt} from '../stage/belt.js'
+import {sunlight,lighting} from '../stage/worlds.js'
+import {planet} from '../planet.js'
+import {course} from '../stage/displays.js'
+import outpost from '../payload/Berth.glb'
+import concrete from '../payload/concrete.jpg'
+import {smooth} from './systems.js'
+import spec from './ship.json' with {type:'json'}
+
+async function load(index){
+ const name=['Vigilant','Formation'][index]
+ let bytes
+ if(location.protocol==='file:'){
+   if(!globalThis.R11_FILES)await new Promise((resolve,reject)=>{
+     const tag=document.createElement('script')
+     tag.src='local.js';tag.onload=resolve;tag.onerror=()=>reject(Error('Local model is missing. Run the local build or serve docs over HTTP.'));document.head.append(tag)
+   })
+   const b64=globalThis.R11_FILES[index]
+   bytes=(Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),c=>c.charCodeAt(0))).buffer
+ }else{
+   const response=await fetch(name+'.glb?v='+__R11_REV__)
+   if(!response.ok)throw Error('Missing '+name+' mesh ('+response.status+')')
+   bytes=await response.arrayBuffer()
+ }
+ await MeshoptDecoder.ready
+ return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'')).scene
+}
+function tracks(scene){
+ const position=new T.BufferAttribute(new Float32Array(960*3),3),geom=new T.BufferGeometry()
+ geom.setAttribute('position',position)
+ const seeds=Array.from({length:960},()=>[Math.random(),Math.random()-.5,Math.random()-.5])
+ const sprite=document.createElement('canvas');sprite.width=sprite.height=32
+ const ctx=sprite.getContext('2d'),gradient=ctx.createRadialGradient(16,16,0,16,16,16)
+ gradient.addColorStop(0,'#fff');gradient.addColorStop(.23,'#ffffff90');gradient.addColorStop(1,'#ffffff00')
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,32,32)
+ const mist=new T.Points(geom,new T.PointsMaterial({map:new T.CanvasTexture(sprite),size:.094,transparent:true,opacity:.64,depthWrite:false,color:0xffdfaa,blending:T.AdditiveBlending}))
+ mist.frustumCulled=false;scene.add(mist)
+ return (active,t)=>{
+   mist.visible=active
+   if(active)seeds.forEach(([q,a,b],i)=>{
+     const d=(q*22+22-(t*15)%22)%22
+     position.setXYZ(i,(i%2?1:-1)*10.38+a*(2+d*.44),-4.47+b*(.52+d*.195),36.6-d)
+   })
+   if(active)position.needsUpdate=true
+ }
+}
+const v=(...a)=>new T.Vector3(...a)
+export function applyPose(node,origin,stages,t){
+ const result=origin.clone()
+ for(const [start,end,x,y,z,ax,ay,az,angle,px,py,pz] of stages){
+   const f=smooth((t-start)/(end-start))
+   if(angle){
+     const r=new T.Matrix4().makeTranslation(px,py,pz)
+     r.multiply(new T.Matrix4().makeRotationAxis(v(ax,ay,az).normalize(),f*angle*Math.PI/180)).multiply(new T.Matrix4().makeTranslation(-px,-py,-pz))
+     result.premultiply(r)
+   }
+   result.premultiply(new T.Matrix4().makeTranslation(x*f,y*f,z*f))
+ }
+ node.matrixAutoUpdate=false;node.matrix.copy(result);node.matrixWorldNeedsUpdate=true
+}
+export async function stage(canvas,state,camera,progress){
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false
+ const scene=new T.Scene(),grain=makeGrain(),axes=new T.Matrix3(),sun=sunlight.clone()
+ const sky=makeSky(scene,grain,sun,axes);planet(sky)
+ const hdr=!!renderer.extensions.has('EXT_color_buffer_float')
+ if(hdr)scene.environment=makeEnvironment()
+ const key=new T.DirectionalLight(0xffefd9,4),fill=new T.HemisphereLight(0xe7f0ff,0xb0cbee,1),rim=new T.DirectionalLight(0xc4ddff,2)
+ key.target.position.set(0,0,48);rim.target=key.target
+ scene.add(key,key.target,rim,fill)
+ key.castShadow=true
+ Object.assign(key.shadow.camera,{left:-57,right:57,bottom:-54,top:54,near:24,far:170});key.shadow.camera.updateProjectionMatrix()
+ key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.012;key.shadow.bias=-.00004
+ const floor=new T.Mesh(new T.PlaneGeometry(650,650),new T.MeshStandardMaterial({color:0x707780,roughness:.86}))
+ floor.rotation.x=-Math.PI/2;floor.position.y=spec.apron;floor.receiveShadow=true;floor.layers.enable(1);scene.add(floor)
+ const url=URL.createObjectURL(new Blob([concrete],{type:'image/jpeg'}))
+ new T.TextureLoader().load(url,tex=>{tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(65,65);floor.material.map=tex;floor.material.needsUpdate=true;URL.revokeObjectURL(url)})
+ let yard
+ async function addYard(){
+   const apron=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(outpost.buffer,'')).scene
+   if(retired)return
+   // Place the existing outpost on R11's ground datum. Hull-specific pieces stay with SC-07.
+   apron.position.y=spec.apron+5
+   for(const part of apron.children){
+     if(part.name.includes('_08_Hull'))part.visible=false
+     if(part.name.includes('_07_Surface_party'))part.position.x-=11
+     part.traverse(ob=>{ob.layers.enable(1);if(ob.isMesh){ob.receiveShadow=true;ob.castShadow=true}})
+   }
+   yard=apron;scene.add(apron);prev=''
+ }
+ const fog=new T.FogExp2(0x17283c,.00365)
+ const bed=tracks(scene),cutPlane=new T.Plane(v(0,-1,0),0)
+ const lamp=new T.PointLight(0xd4e8ff,5,9,1.6);scene.add(lamp)
+ const feedCamera=new T.PerspectiveCamera(68,2.53,.1,2200);feedCamera.layers.set(1)
+ const feeds=new Map(),parts=[],clickable=[],tanks=[]
+ let scout,belt,retired=false,clock=0,prev='',lastFeed=-1,size=new T.Vector2()
+ progress(28)
+ const hull=await load(0)
+ progress(75)
+ scene.add(hull)
+ for(const obj of [...hull.children]){
+   const tags=spec.groups[obj.name]||obj.userData
+   if(!tags.layer)throw Error('Untagged group '+obj.name)
+   const part={obj,origin:obj.matrix.clone(),tags}
+   parts.push(part)
+   obj.traverse(child=>{
+     if(!child.isMesh)return
+     child.castShadow=child.receiveShadow=true
+     child.userData.info=tags
+     clickable.push(child)
+     if(tags.screen){
+       let rt=feeds.get(tags.screen)
+       if(!rt){rt=new T.WebGLRenderTarget(768,304);feeds.set(tags.screen,rt)}
+       // Rebuild normalized screen coordinates after meshopt's integer UV packing.
+       const geom=child.geometry,pos=geom.getAttribute('position')
+       geom.computeBoundingBox()
+       const {min,max}=geom.boundingBox,uv=new Float32Array(pos.count*2)
+       for(let i=0;i<pos.count;i++){
+          uv[i*2]=(pos.getX(i)-min.x)/(max.x-min.x)
+          uv[i*2+1]=(pos.getY(i)-min.y)/(max.y-min.y)
+       }
+       geom.setAttribute('uv',new T.BufferAttribute(uv,2))
+       child.material=new T.MeshBasicMaterial({map:rt.texture,side:T.DoubleSide,toneMapped:false})
+     }
+     if(tags.tank){
+       child.material=child.material.clone()
+       tanks.push([child,tags.tank,child.material.emissive.clone(),child.material.emissiveIntensity])
+     }
+   })
+ }
+ const probe=new T.Raycaster()
+ function pick(x,y){
+   probe.setFromCamera({x:2*x/canvas.clientWidth-1,y:1-2*y/canvas.clientHeight},camera)
+   for(const hit of probe.intersectObjects(clickable,false)){
+     let obj=hit.object
+     while(obj.visible&&obj.parent)obj=obj.parent
+     if(!obj.visible||(state.mode==='cutaway'&&hit.point.y>state.section))continue
+     return hit.object.userData.info
+   }
+ }
+ function resize(){
+   renderer.setPixelRatio(Math.min(devicePixelRatio,state.high?2:1.35))
+   renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
+   renderer.getDrawingBufferSize(size);sky.resize(size.y)
+ }
+ function adjust(){
+   const cut=state.mode==='cutaway',walk=state.mode==='walk'&&!state.chase
+   const inside=walk&&state.zone!=='apron'&&(state.zone!=='car'||state.pose.lift<.68)
+   const place=state.environment==='dock'?'earth':state.environment
+   const profile=!cut&&!inside&&lighting[place]
+   const sig=[state.id,state.seat?.id,inside,state.zone,cut,place,state.high,state.tank,state.environment,state.chase].join('.')
+   if(sig!==prev){
+     prev=sig;renderer.shadowMap.needsUpdate=true
+     key.castShadow=!(inside||cut)
+     key.intensity=inside?1.02:cut?2.23:profile?.power||(state.landed?3.2:4.42)
+     key.color.fromArray(profile?.key||[1,.89,.79])
+     key.position.copy(key.target.position).addScaledVector(profile?.sun||v(-.63,.69,.55).normalize(),97)
+     rim.position.copy(key.target.position).add(v(62,35,54))
+     rim.intensity=inside?.72:cut?1.1:profile?.bounce||2.35
+     fill.intensity=inside?1.18:cut?1.39:state.landed?1.95:profile?.fill||1.32
+     lamp.intensity=state.seat?.53:inside?2.3:state.landed?5.2:0
+     scene.environmentIntensity=inside?.29:profile?.probe||(cut?.61:state.landed?.73:.42)
+     renderer.toneMappingExposure=inside?1.03:profile?.exposure||(cut?.99:state.landed?1.01:.86)
+     renderer.clippingPlanes=cut?[cutPlane]:[]
+     floor.visible=state.landed&&!cut
+     if(floor.visible&&!yard){
+       yard={visible:false}
+       addYard().catch(err=>{console.error(err);state.message='Caldera terminal could not load'})
+     }
+     if(yard)yard.visible=floor.visible
+     scene.fog=floor.visible&&!inside?fog:null
+     for(const [child,id,col,strength] of tanks){
+       const chosen=id===state.tank
+       child.material.emissive.copy(chosen?new T.Color(0xff9b17):col)
+       child.material.emissiveIntensity=chosen?.48:strength
+     }
+     if(state.view.formation&&!scout){
+       scout={visible:false}
+       load(1).then(model=>{
+         if(retired)return
+         scout=model;scene.add(model);prev=''
+       }).catch(e=>{console.error(e);state.message='Formation model unavailable'})
+     }
+     if(scout?.isObject3D){
+       scout.visible=!!state.view.formation
+       scout.position.set(56,state.id==='alongside'?0:8,state.id==='alongside'?6:24)
+     }
+   }
+   const sink=state.landing?-(1-smooth(state.pose.gear))*10:0
+   floor.position.y=spec.apron+sink
+   if(yard?.isObject3D)yard.position.y=spec.apron+5+sink
+   cutPlane.constant=state.section
+   for(const {obj,tags,origin} of parts){
+     const g=tags.gate
+     obj.visible=(!tags.shell||!cut&&!walk||state.zone==='apron')&&
+       (tags.layer!=='inside'||walk||cut||state.landed||state.environment==='dock')&&
+       (g!=='station'||state.environment==='dock')&&(g!=='apron'||state.landed)
+     if(cut&&tags.layer==='skin'&&state.section<3.91&&tags.shell)obj.visible=false
+     if(g==='apron'){obj.position.y=sink;obj.updateMatrix()}
+     if(tags.move&&g&&obj.userData.t!==state.pose[g]){
+       obj.userData.t=state.pose[g]??0
+       applyPose(obj,origin,tags.move,obj.userData.t)
+       renderer.shadowMap.needsUpdate=true
+     }
+   }
+   lamp.position.copy(camera.position)
+   const flying=!state.landed&&!cut&&state.environment!=='dock'&&(state.seat||state.manoeuvred)
+   sun.copy(lighting[place]?.sun||sunlight)
+   if(flying)axes.setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(state.attitude).premultiply(course(place)))
+   else axes.identity()
+   if(place==='belt'&&!belt)belt=makeBelt(scene,grain,sun,axes)
+   belt?.update(place==='belt'&&!cut,clock)
+   bed(place==='jovian'&&state.id!=='scoops'&&state.pose.scoops===1&&!cut,clock)
+   if(walk&&clock-lastFeed>.1&&(state.seat||state.position[2]<38)){
+     lastFeed=clock
+     for(const [direction,rt] of feeds){
+       feedCamera.position.set(0,2,direction==='aft'?97:-1)
+       feedCamera.fov=36
+       feedCamera.updateProjectionMatrix()
+       const line=v(0,0,direction==='aft'?1:-1)
+       if(!flying)line.applyMatrix4(course(place))
+       feedCamera.lookAt(line.add(feedCamera.position))
+       sky.update(feedCamera.position,false,state.landed,place,clock,false,true)
+       renderer.setRenderTarget(rt);renderer.render(scene,feedCamera);renderer.setRenderTarget(null)
+     }
+   }
+   sky.update(camera.position,cut,state.landed&&!cut,place,clock,state.high)
+   if(!inside)sky.prepareWeather(renderer,camera,size,state.high,hdr)
+ }
+ function render(dt){clock+=dt;adjust();renderer.render(scene,camera)}
+ function dispose(){
+   retired=true;sky.dispose();belt?.dispose()
+   for(const rt of feeds.values())rt.dispose()
+   scene.traverse(x=>{x.geometry?.dispose();x.material?.map?.dispose();x.material?.dispose?.()})
+   grain.dispose();scene.environment?.dispose();key.dispose();renderer.dispose()
+ }
+ resize()
+ return {render,resize,pick,dispose}
+}

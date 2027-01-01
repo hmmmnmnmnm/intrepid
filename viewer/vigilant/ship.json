@@ -1,0 +1,5099 @@
+{
+  "revision": "R11",
+  "base": "4434e9d05c64dc3efc468b2f719bbdcebcfc7018b726587053632426cb4f12fe",
+  "name": "Vigilant",
+  "length": 96,
+  "beam": 44,
+  "views": [
+    {
+      "id": "refuel",
+      "title": "Water and carbon",
+      "group": "Landed",
+      "eye": [
+        5.05,
+        -6.97,
+        43.28
+      ],
+      "target": [
+        6.5,
+        -4.09,
+        43.37
+      ],
+      "text": "Connect bond, bleed and keyed hose. Starboard takes water, port takes dry carbon. Keep potable supplies isolated.",
+      "fov": 54,
+      "env": "berth",
+      "open": [
+        "fuelS"
+      ]
+    },
+    {
+      "id": "carbon",
+      "title": "Port carbon socket",
+      "group": "Landed",
+      "eye": [
+        -5.05,
+        -6.97,
+        43.45
+      ],
+      "target": [
+        -6.5,
+        -4.09,
+        43.37
+      ],
+      "text": "The indexed port socket has a split dust gate for graphite pellets.",
+      "fov": 52,
+      "env": "berth",
+      "open": [
+        "fuelP"
+      ]
+    },
+    {
+      "id": "canisters",
+      "title": "Forward rod sockets",
+      "group": "Landed",
+      "eye": [
+        10.21,
+        -6.21,
+        47.15
+      ],
+      "target": [
+        11.0,
+        -4.08,
+        47.2
+      ],
+      "text": "The forward starboard socket accepts a 5.2 kg synthetic diamond cartridge. Isolate the converter before exchange.",
+      "fov": 46,
+      "env": "berth",
+      "open": [
+        "reactS"
+      ]
+    },
+    {
+      "id": "aftercanisters",
+      "title": "Aft rod sockets",
+      "group": "Landed",
+      "eye": [
+        -10.22,
+        -6.18,
+        56.83
+      ],
+      "target": [
+        -11.0,
+        -4.08,
+        56.76
+      ],
+      "text": "Each of the two aft plants takes its own cartridge. Lock the sled exchange cradle separately.",
+      "fov": 47,
+      "env": "berth",
+      "open": [
+        "reactP2"
+      ]
+    },
+    {
+      "id": "scoops",
+      "title": "Ventral intakes",
+      "group": "Flight",
+      "eye": [
+        -10.3,
+        -4.91,
+        33.85
+      ],
+      "target": [
+        -10.38,
+        -4.46,
+        36.66
+      ],
+      "text": "Six blades on each inlet withdraw and stack in the lips. Both collectors share one processor.",
+      "fov": 39,
+      "env": "jovian"
+    },
+    {
+      "id": "jovian",
+      "title": "Collection pass",
+      "group": "Flight",
+      "eye": [
+        17,
+        -12,
+        17
+      ],
+      "target": [
+        0,
+        -2,
+        37.2
+      ],
+      "text": "Pass through the upper atmosphere with both intakes open. Methane processing is shared at 2.5 t/h. Diamond must be replenished at port.",
+      "fov": 51,
+      "env": "jovian"
+    },
+    {
+      "id": "forwardport",
+      "title": "Forward port cartridge",
+      "group": "Landed",
+      "eye": [
+        -10.22,
+        -6.18,
+        47.27
+      ],
+      "target": [
+        -11.0,
+        -4.08,
+        47.2
+      ],
+      "text": "Forward port plant. Bond the handling tool before unlocking the 5.2 kg rod.",
+      "fov": 46,
+      "env": "berth",
+      "open": [
+        "reactP"
+      ]
+    },
+    {
+      "id": "afterstarboard",
+      "title": "Aft starboard cartridge",
+      "group": "Landed",
+      "eye": [
+        10.22,
+        -6.18,
+        56.7
+      ],
+      "target": [
+        11.0,
+        -4.08,
+        56.76
+      ],
+      "text": "Aft starboard plant. Verify the collet and close both leaves before restoring power.",
+      "fov": 47,
+      "env": "berth",
+      "open": [
+        "reactS2"
+      ]
+    },
+    {
+      "id": "gear",
+      "title": "Landing pads",
+      "group": "Landed",
+      "eye": [
+        18.5,
+        -6.71,
+        53.85
+      ],
+      "target": [
+        11.84,
+        -6.45,
+        59.6
+      ],
+      "text": "Six pads carry two nested struts apiece. Confirm full extension and level contact before opening the keel.",
+      "fov": 46,
+      "env": "berth"
+    },
+    {
+      "id": "apronkeel",
+      "title": "Under the keel",
+      "group": "Landed",
+      "eye": [
+        3.8,
+        -7.5,
+        25.65
+      ],
+      "target": [
+        0.35,
+        -5.0,
+        49.28
+      ],
+      "text": "Walk between the forward pair. Keep the ventral batteries parked and the exchange path clear.",
+      "fov": 60,
+      "env": "berth"
+    },
+    {
+      "id": "lift",
+      "title": "Boarding lift",
+      "group": "Landed",
+      "eye": [
+        4.16,
+        -7.08,
+        58.91
+      ],
+      "target": [
+        0.06,
+        -6.69,
+        64.415
+      ],
+      "text": "Close both passage doors. The keel leaves slide clear before the lift descends. Board from the bow side.",
+      "fov": 52,
+      "env": "berth",
+      "open": [
+        "lift"
+      ]
+    },
+    {
+      "id": "liftride",
+      "title": "At the threshold",
+      "group": "Landed",
+      "eye": [
+        0,
+        -7.31,
+        60.63
+      ],
+      "target": [
+        0,
+        -7.81,
+        64.415
+      ],
+      "text": "The lowered car stands 200 mm above the apron. Raise the car before releasing either upper threshold.",
+      "fov": 56,
+      "env": "berth",
+      "open": [
+        "lift"
+      ]
+    },
+    {
+      "id": "collar",
+      "title": "Orbital docking collar",
+      "group": "Flight",
+      "eye": [
+        -2.57,
+        -8.34,
+        66.44
+      ],
+      "target": [
+        0,
+        -4.45,
+        68.61
+      ],
+      "text": "The 1.556 m clear bore, scarfed seat and paired pressure plugs mate with the scout standard. Four cradle anchors remain clear.",
+      "fov": 47,
+      "env": "earth"
+    },
+    {
+      "id": "dock",
+      "title": "Station capture",
+      "group": "Flight",
+      "eye": [
+        4.83,
+        -7.18,
+        63.42
+      ],
+      "target": [
+        0,
+        -6.77,
+        68.61
+      ],
+      "text": "Align the axial marks and seat the station head. Secure both passage doors and equalise before opening the throat.",
+      "fov": 55,
+      "env": "dock",
+      "open": [
+        "station"
+      ]
+    },
+    {
+      "id": "dockshaft",
+      "title": "Transfer shaft",
+      "group": "Systems",
+      "eye": [
+        0.13,
+        -1.81,
+        68.16
+      ],
+      "target": [
+        0,
+        -5.8,
+        68.61
+      ],
+      "text": "Face aft and use the rungs to descend through the sealed connection. Close both plugs before releasing capture.",
+      "fov": 57,
+      "env": "dock",
+      "open": [
+        "station",
+        "dock"
+      ]
+    },
+    {
+      "id": "command",
+      "title": "Command deck",
+      "group": "Crew",
+      "mode": "walk",
+      "eye": [
+        -5.04,
+        -1.24,
+        34.693
+      ],
+      "target": [
+        -5.965,
+        -1.581,
+        31.831
+      ],
+      "text": "The port watch has helm and navigation forward, with command behind them. The panorama shows a camera feed from the bow. Try a chair or leave by the inboard door.",
+      "fov": 76
+    },
+    {
+      "id": "watch",
+      "title": "Operations",
+      "group": "Crew",
+      "mode": "walk",
+      "eye": [
+        5.04,
+        -1.24,
+        34.693
+      ],
+      "target": [
+        5.965,
+        -1.581,
+        31.831
+      ],
+      "text": "Engineering, sensors and defence face the aft feed. Weapons release rests with the captain except in immediate self-defence.",
+      "fov": 76
+    },
+    {
+      "id": "berth",
+      "title": "Port bunks",
+      "group": "Crew",
+      "mode": "walk",
+      "eye": [
+        -4.49,
+        -1.24,
+        38.576
+      ],
+      "target": [
+        -6.891,
+        -1.637,
+        36.34
+      ],
+      "text": "Three bunks share a wet cell and individual lockers. Each privacy shutter leaves alarms for pressure loss, fire or overheating, acute medical distress and a call by name.",
+      "fov": 76
+    },
+    {
+      "id": "berths",
+      "title": "Starboard bunks",
+      "group": "Crew",
+      "mode": "walk",
+      "eye": [
+        4.49,
+        -1.24,
+        38.576
+      ],
+      "target": [
+        6.891,
+        -1.637,
+        36.34
+      ],
+      "text": "Bunks four through six share the starboard cabin with the medical station. The wet cell opens from beside the ladder.",
+      "fov": 76
+    },
+    {
+      "id": "galley",
+      "title": "Galley",
+      "group": "Crew",
+      "mode": "walk",
+      "eye": [
+        -4.422,
+        -1.24,
+        38.371
+      ],
+      "target": [
+        -7.039,
+        -1.794,
+        38.582
+      ],
+      "text": "The port crew eat in staggered watches. The drinking water dispenser draws from the isolated crew circuit.",
+      "fov": 70
+    },
+    {
+      "id": "medical",
+      "title": "Auto-doctor",
+      "group": "Crew",
+      "mode": "walk",
+      "eye": [
+        4.418,
+        -1.24,
+        38.788
+      ],
+      "target": [
+        7.12,
+        -1.666,
+        38.533
+      ],
+      "text": "Bring a casualty through the starboard cabin door. The overhead scanner travels along the bulkhead rail, leaving the aisle free.",
+      "fov": 68
+    },
+    {
+      "id": "junction",
+      "title": "Crew junction",
+      "group": "Crew",
+      "mode": "walk",
+      "eye": [
+        0,
+        -1.24,
+        39.327
+      ],
+      "target": [
+        0,
+        -1.466,
+        37.18
+      ],
+      "text": "Port leads to command and the mess. Starboard leads to operations and medical care. The crew seal behind you opens onto engineering.",
+      "fov": 78
+    },
+    {
+      "id": "spine",
+      "title": "Transfer spine",
+      "group": "Engineering",
+      "mode": "walk",
+      "eye": [
+        0,
+        -1.24,
+        40.742
+      ],
+      "target": [
+        0,
+        -1.653,
+        48
+      ],
+      "text": "Four pairs of flooded beds flank the spine. Follow the numbers to the converter cross-aisle between beds two and three.",
+      "fov": 74
+    },
+    {
+      "id": "engineering",
+      "title": "Converter watches",
+      "group": "Engineering",
+      "mode": "walk",
+      "eye": [
+        -9.482,
+        -1.24,
+        51.867
+      ],
+      "target": [
+        -11.414,
+        -1.523,
+        50.191
+      ],
+      "text": "Each isolated 450 GW converter takes a single 5.2 kg diamond rod. Shut down and isolate one plant before servicing its ventral port. Turn around for the after plant.",
+      "fov": 74
+    },
+    {
+      "id": "control",
+      "title": "Thermal controls",
+      "group": "Engineering",
+      "mode": "walk",
+      "eye": [
+        8.65,
+        -1.24,
+        62.223
+      ],
+      "target": [
+        11.044,
+        -1.573,
+        61.298
+      ],
+      "text": "Check heat storage and circulation before calling for maximum power. The 60 second simultaneous limit is a planning allowance.",
+      "fov": 70
+    },
+    {
+      "id": "workshop",
+      "title": "Workshop",
+      "group": "Engineering",
+      "mode": "walk",
+      "eye": [
+        2.264,
+        -1.24,
+        63.337
+      ],
+      "target": [
+        3.345,
+        -1.679,
+        66.291
+      ],
+      "text": "Inspect crawler treads at the bench. Fabricate simple brackets, seals and clamps here. Precision optics, cores and diamond rods come from a yard.",
+      "fov": 76
+    },
+    {
+      "id": "suits",
+      "title": "EVA and rescue",
+      "group": "Crew",
+      "mode": "walk",
+      "eye": [
+        -2.205,
+        -1.24,
+        63.232
+      ],
+      "target": [
+        -3.31,
+        -1.602,
+        66.244
+      ],
+      "text": "Match each chest number to its suit, disconnect the purge line and check the breathing packs. Use the ventral collar in orbit or the lift on the apron.",
+      "fov": 73
+    },
+    {
+      "id": "rescuePacks",
+      "title": "Emergency stores",
+      "group": "Crew",
+      "mode": "walk",
+      "eye": [
+        -2.405,
+        -1.24,
+        68.148
+      ],
+      "target": [
+        -2.72,
+        -1.392,
+        70.438
+      ],
+      "text": "Six survival packs and independent breathing bottles are kept beside the suit racks. Muster here if either transfer route is lost.",
+      "fov": 72
+    },
+    {
+      "id": "drivewatch",
+      "title": "Drive lock",
+      "group": "Engineering",
+      "mode": "walk",
+      "eye": [
+        0,
+        -1.24,
+        70.859
+      ],
+      "target": [
+        0,
+        -1.513,
+        72.019
+      ],
+      "text": "The aft seal separates the field controls from the orbital transfer lock. Close both routes before a jump.",
+      "fov": 76
+    },
+    {
+      "id": "water",
+      "title": "Crew water",
+      "group": "Engineering",
+      "mode": "cutaway",
+      "eye": [
+        -16,
+        7.5,
+        32.04
+      ],
+      "target": [
+        -8.3,
+        -1.68,
+        33.181
+      ],
+      "section": 0.137,
+      "text": "WP and WS keep potable water separate from the flooded propulsion beds. The adjacent support racks hold gas bottles and scrubbers.",
+      "fov": 41
+    },
+    {
+      "id": "life",
+      "title": "Life support",
+      "group": "Engineering",
+      "mode": "cutaway",
+      "eye": [
+        15.37,
+        6.14,
+        35.404
+      ],
+      "target": [
+        9.184,
+        -1.44,
+        37.6
+      ],
+      "section": 0.19,
+      "text": "Two service racks beside the bunks carry independent carbon dioxide beds, oxygen bottles and condensers.",
+      "fov": 36
+    },
+    {
+      "id": "plant",
+      "title": "Four converters",
+      "group": "Engineering",
+      "mode": "cutaway",
+      "eye": [
+        -21.911,
+        27.812,
+        34.021
+      ],
+      "target": [
+        0,
+        0,
+        51.305
+      ],
+      "section": 2.82,
+      "text": "Four longitudinal installations flank the flooded beds, two per side. A sealed cross-aisle reaches both converter banks.",
+      "fov": 47
+    },
+    {
+      "id": "tankage",
+      "title": "Flooded beds",
+      "group": "Engineering",
+      "mode": "cutaway",
+      "eye": [
+        8.1,
+        45.267,
+        53.519
+      ],
+      "target": [
+        0,
+        -1.065,
+        55.47
+      ],
+      "section": 1.108,
+      "text": "Ten lined beds carry graphite pellets and water. The four larger pairs flank the central passage. Two narrower beds straddle the aft workshop and rescue bays.",
+      "fov": 43
+    },
+    {
+      "id": "drive",
+      "title": "Jump field",
+      "group": "Engineering",
+      "mode": "cutaway",
+      "eye": [
+        10.23,
+        11.374,
+        83.283
+      ],
+      "target": [
+        0,
+        0.512,
+        76.54
+      ],
+      "section": 2.991,
+      "text": "The centre coil preserves velocity at transition. Recover both pickets and verify the whole tidal corridor before committing.",
+      "fov": 42
+    },
+    {
+      "id": "magazine",
+      "title": "Magazine wells",
+      "group": "Engineering",
+      "mode": "cutaway",
+      "eye": [
+        13.6,
+        36.854,
+        66.651
+      ],
+      "target": [
+        0,
+        1.511,
+        55.861
+      ],
+      "section": 3.806,
+      "text": "The six banks retain their R10 cell positions. Four mixed banks and two deeper strike banks carry 192 rounds in total.",
+      "fov": 47
+    },
+    {
+      "id": "thermal",
+      "title": "Heat stores",
+      "group": "Engineering",
+      "mode": "cutaway",
+      "eye": [
+        -21.95,
+        8.451,
+        70.16
+      ],
+      "target": [
+        -12.334,
+        1.88,
+        65.041
+      ],
+      "section": 3.374,
+      "text": "The heat stores, temperature lift and paired coolant runs sit ahead of the torch housings. The vacuum cooling estimate still depends on high energy export.",
+      "fov": 41
+    },
+    {
+      "id": "core",
+      "title": "Cognitive core",
+      "group": "Engineering",
+      "mode": "cutaway",
+      "eye": [
+        -10.635,
+        6.488,
+        30.762
+      ],
+      "target": [
+        -5.388,
+        0.985,
+        33.189
+      ],
+      "section": 1.48,
+      "text": "The shielded port rack houses the ship intelligence. The separate sensor processor to starboard carries no second live mind.",
+      "fov": 39
+    },
+    {
+      "id": "processor",
+      "title": "Methane processor",
+      "group": "Engineering",
+      "mode": "cutaway",
+      "eye": [
+        -14.71,
+        4.165,
+        40.161
+      ],
+      "target": [
+        -11.176,
+        -2.697,
+        37.641
+      ],
+      "section": -1.729,
+      "text": "Both collectors feed a common manifold. The port methane processor handles 2.5 tonnes per hour. Carbon pellets and recovered water feed propulsion alone. Diamond still comes from a yard.",
+      "fov": 42
+    }
+  ],
+  "gates": {
+    "picketP": {
+      "title": "Port sensor picket",
+      "seconds": 4.5,
+      "kind": "mission"
+    },
+    "picketS": {
+      "title": "Starboard sensor picket",
+      "seconds": 4.5,
+      "kind": "mission"
+    },
+    "sled": {
+      "title": "Hammerfall sled",
+      "seconds": 5,
+      "kind": "mission"
+    },
+    "forward": {
+      "title": "Forward covers",
+      "seconds": 2.2,
+      "kind": "mission"
+    },
+    "aft": {
+      "title": "Aft covers",
+      "seconds": 2.2,
+      "kind": "mission"
+    },
+    "strike": {
+      "title": "Long-range covers",
+      "seconds": 2.2,
+      "kind": "mission"
+    },
+    "battery": {
+      "title": "Train defensive mounts",
+      "seconds": 2.5,
+      "kind": "mission"
+    },
+    "fuelP": {
+      "title": "Dry carbon",
+      "seconds": 1.65,
+      "kind": "ground"
+    },
+    "reactP": {
+      "title": "Fore port rod",
+      "seconds": 1.46,
+      "kind": "ground"
+    },
+    "reactP2": {
+      "title": "Aft port rod",
+      "seconds": 1.46,
+      "kind": "ground"
+    },
+    "fuelS": {
+      "title": "Torch water",
+      "seconds": 1.65,
+      "kind": "ground"
+    },
+    "reactS": {
+      "title": "Fore starboard rod",
+      "seconds": 1.46,
+      "kind": "ground"
+    },
+    "reactS2": {
+      "title": "Aft starboard rod",
+      "seconds": 1.46,
+      "kind": "ground"
+    },
+    "scoops": {
+      "title": "Intake shutters",
+      "seconds": 1.65,
+      "kind": "scoops"
+    },
+    "gear": {
+      "title": "Six landing pads",
+      "seconds": 6.4,
+      "kind": "gear"
+    },
+    "lift": {
+      "title": "Boarding lift",
+      "seconds": 9.5,
+      "kind": "lift"
+    },
+    "station": {
+      "title": "Approach and capture",
+      "seconds": 7.2,
+      "kind": "station"
+    },
+    "dock": {
+      "title": "Transfer lock",
+      "seconds": 4.0,
+      "kind": "dock"
+    },
+    "cabinP": {
+      "title": "Cabin P",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        -4.03,
+        38.0,
+        -3.89,
+        39.120000000000005
+      ]
+    },
+    "washP": {
+      "title": "Wash P",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        -5.399,
+        35.852500000000006,
+        -5.2589999999999995,
+        36.6995
+      ]
+    },
+    "privacy1": {
+      "title": "Privacy • berth 1",
+      "seconds": 1.85,
+      "kind": "fitting"
+    },
+    "privacy2": {
+      "title": "Privacy • berth 2",
+      "seconds": 1.85,
+      "kind": "fitting"
+    },
+    "privacy3": {
+      "title": "Privacy • berth 3",
+      "seconds": 1.85,
+      "kind": "fitting"
+    },
+    "cabinS": {
+      "title": "Cabin S",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        3.89,
+        38.0,
+        4.03,
+        39.120000000000005
+      ]
+    },
+    "washS": {
+      "title": "Wash S",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        5.2589999999999995,
+        35.852500000000006,
+        5.399,
+        36.6995
+      ]
+    },
+    "privacy4": {
+      "title": "Privacy • berth 4",
+      "seconds": 1.85,
+      "kind": "fitting"
+    },
+    "privacy5": {
+      "title": "Privacy • berth 5",
+      "seconds": 1.85,
+      "kind": "fitting"
+    },
+    "privacy6": {
+      "title": "Privacy • berth 6",
+      "seconds": 1.85,
+      "kind": "fitting"
+    },
+    "watchP": {
+      "title": "Command",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        -4.03,
+        33.71,
+        -3.89,
+        34.830000000000005
+      ]
+    },
+    "watchS": {
+      "title": "Operations",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        3.89,
+        33.71,
+        4.03,
+        34.830000000000005
+      ]
+    },
+    "fore": {
+      "title": "Crew deck",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        -0.575,
+        39.93,
+        0.575,
+        40.07
+      ]
+    },
+    "plantP": {
+      "title": "Converters P",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        -1.32,
+        50.48,
+        -1.18,
+        51.73
+      ]
+    },
+    "aftP": {
+      "title": "Heat loop P",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        -1.32,
+        61.405,
+        -1.18,
+        62.495000000000005
+      ]
+    },
+    "workP": {
+      "title": "EVA stores",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        -2.95,
+        62.67,
+        -1.8499999999999999,
+        62.81
+      ]
+    },
+    "plantS": {
+      "title": "Converters S",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        1.18,
+        50.48,
+        1.32,
+        51.73
+      ]
+    },
+    "aftS": {
+      "title": "Heat loop S",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        1.18,
+        61.405,
+        1.32,
+        62.495000000000005
+      ]
+    },
+    "workS": {
+      "title": "Workshop",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        1.8499999999999999,
+        62.67,
+        2.95,
+        62.81
+      ]
+    },
+    "liftIn": {
+      "title": "Apron lift",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        -0.555,
+        62.67,
+        0.555,
+        62.81
+      ]
+    },
+    "liftAft": {
+      "title": "Transfer",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        -0.555,
+        66.0,
+        0.555,
+        66.13999999999999
+      ]
+    },
+    "dockIn": {
+      "title": "Drive lock",
+      "seconds": 1.25,
+      "kind": "door",
+      "rect": [
+        -0.555,
+        70.35000000000001,
+        0.555,
+        70.49
+      ]
+    }
+  },
+  "deck": -2.86,
+  "apron": -9.0,
+  "lift": {
+    "x": 0,
+    "s": 64.415,
+    "w": 1.94,
+    "l": 3.05,
+    "deck": -2.86,
+    "ground": -8.8,
+    "start": 0.23,
+    "end": 1
+  },
+  "collar": {
+    "x": 0,
+    "s": 68.61,
+    "z": -4.57,
+    "bore": 1.556,
+    "seat": 2.372
+  },
+  "feet": [
+    [
+      3.05,
+      31.68
+    ],
+    [
+      12.0,
+      59.7
+    ],
+    [
+      10.7,
+      73.4
+    ]
+  ],
+  "apertures": [
+    [
+      -7.325,
+      -5.675,
+      41.51,
+      45.23,
+      -5.7,
+      -3.69
+    ],
+    [
+      -11.507,
+      -10.493,
+      46.216,
+      48.184000000000005,
+      -5.7,
+      -3.69
+    ],
+    [
+      -11.507,
+      -10.493,
+      55.775999999999996,
+      57.744,
+      -5.7,
+      -3.69
+    ],
+    [
+      5.675,
+      7.325,
+      41.51,
+      45.23,
+      -5.7,
+      -3.69
+    ],
+    [
+      10.493,
+      11.507,
+      46.216,
+      48.184000000000005,
+      -5.7,
+      -3.69
+    ],
+    [
+      10.493,
+      11.507,
+      55.775999999999996,
+      57.744,
+      -5.7,
+      -3.69
+    ],
+    [
+      -11.2575,
+      -9.502500000000001,
+      36.375,
+      37.845,
+      -4.763,
+      -4.168
+    ],
+    [
+      9.502500000000001,
+      11.2575,
+      36.375,
+      37.845,
+      -4.763,
+      -4.168
+    ],
+    [
+      -4.145,
+      -1.9549999999999998,
+      30.235,
+      33.125,
+      -5.7,
+      -3.095
+    ],
+    [
+      1.9549999999999998,
+      4.145,
+      30.235,
+      33.125,
+      -5.7,
+      -3.095
+    ],
+    [
+      -13.095,
+      -10.905,
+      58.255,
+      61.145,
+      -5.7,
+      -3.095
+    ],
+    [
+      10.905,
+      13.095,
+      58.255,
+      61.145,
+      -5.7,
+      -3.095
+    ],
+    [
+      -11.795,
+      -9.604999999999999,
+      71.95500000000001,
+      74.845,
+      -5.7,
+      -3.095
+    ],
+    [
+      9.604999999999999,
+      11.795,
+      71.95500000000001,
+      74.845,
+      -5.7,
+      -3.095
+    ],
+    [
+      -1.016,
+      1.016,
+      62.861000000000004,
+      65.96900000000001,
+      -5.7,
+      -0.405
+    ],
+    [
+      -0.845,
+      0.845,
+      67.765,
+      69.455,
+      -5.7,
+      -0.405
+    ],
+    [
+      -1.7625000000000002,
+      -0.8375,
+      67.765,
+      69.455,
+      -3.177,
+      -3.004
+    ],
+    [
+      -1.7625000000000002,
+      -0.8375,
+      67.765,
+      69.455,
+      -4.437,
+      -4.303
+    ],
+    [
+      0.8375,
+      1.7625000000000002,
+      67.765,
+      69.455,
+      -3.177,
+      -3.004
+    ],
+    [
+      0.8375,
+      1.7625000000000002,
+      67.765,
+      69.455,
+      -4.437,
+      -4.303
+    ]
+  ],
+  "walk": [
+    [
+      -7.61,
+      31.1,
+      -3.96,
+      35.05
+    ],
+    [
+      -7.61,
+      35.33,
+      -3.96,
+      39.74
+    ],
+    [
+      3.96,
+      31.1,
+      7.61,
+      35.05
+    ],
+    [
+      3.96,
+      35.33,
+      7.61,
+      39.74
+    ],
+    [
+      -3.96,
+      31.1,
+      -2.62,
+      39.74
+    ],
+    [
+      -2.62,
+      37.17,
+      -1,
+      39.74
+    ],
+    [
+      2.62,
+      31.1,
+      3.96,
+      39.74
+    ],
+    [
+      1,
+      37.17,
+      2.62,
+      39.74
+    ],
+    [
+      -1,
+      37.17,
+      1,
+      49.95
+    ],
+    [
+      -1,
+      49.95,
+      1,
+      52.26
+    ],
+    [
+      -1,
+      52.26,
+      1,
+      61.16
+    ],
+    [
+      -1,
+      61.16,
+      1,
+      62.36
+    ],
+    [
+      -12.79,
+      49.95,
+      -1,
+      52.26
+    ],
+    [
+      -12.79,
+      61.16,
+      -1,
+      62.74
+    ],
+    [
+      1,
+      49.95,
+      12.79,
+      52.26
+    ],
+    [
+      1,
+      61.16,
+      12.79,
+      62.74
+    ],
+    [
+      -1,
+      62.36,
+      1,
+      66.12
+    ],
+    [
+      -1,
+      66.12,
+      1,
+      67.77
+    ],
+    [
+      -1,
+      67.77,
+      1,
+      69.45
+    ],
+    [
+      -1,
+      69.45,
+      1,
+      72.07
+    ],
+    [
+      -3.8,
+      62.74,
+      -1.2,
+      70.8
+    ],
+    [
+      1.2,
+      62.74,
+      3.8,
+      70.8
+    ]
+  ],
+  "blocks": [
+    [
+      -7.658,
+      31.1,
+      -7.562,
+      35.05
+    ],
+    [
+      -7.61,
+      31.053,
+      -3.96,
+      31.148
+    ],
+    [
+      -7.61,
+      35.002,
+      -3.96,
+      35.097
+    ],
+    [
+      -7.123,
+      31.788,
+      -6.027,
+      32.358
+    ],
+    [
+      -6.946,
+      32.346,
+      -6.204,
+      33.069
+    ],
+    [
+      -5.543,
+      31.788,
+      -4.447,
+      32.358
+    ],
+    [
+      -5.366,
+      32.346,
+      -4.624,
+      33.069
+    ],
+    [
+      -6.37,
+      33.38,
+      -5.2,
+      33.95
+    ],
+    [
+      -6.156,
+      33.938,
+      -5.414,
+      34.661
+    ],
+    [
+      -7.658,
+      35.33,
+      -7.562,
+      39.74
+    ],
+    [
+      -7.61,
+      35.282,
+      -3.96,
+      35.377
+    ],
+    [
+      -7.61,
+      39.693,
+      -3.96,
+      39.788
+    ],
+    [
+      -4.008,
+      35.332,
+      -3.913,
+      38.0
+    ],
+    [
+      -4.008,
+      39.12,
+      -3.913,
+      39.74
+    ],
+    [
+      -6.47,
+      39.273,
+      -5.1,
+      39.738
+    ],
+    [
+      -5.377,
+      35.35,
+      -5.281,
+      35.85
+    ],
+    [
+      -5.377,
+      36.7,
+      -5.281,
+      37.24
+    ],
+    [
+      -5.343,
+      36.802,
+      -4.063,
+      37.252
+    ],
+    [
+      -5.34,
+      35.35,
+      -4.066,
+      36.01
+    ],
+    [
+      -5.366,
+      35.348,
+      -5.292,
+      35.848
+    ],
+    [
+      -5.366,
+      36.701,
+      -5.292,
+      37.23
+    ],
+    [
+      -7.583,
+      35.405,
+      -6.51,
+      37.654
+    ],
+    [
+      -6.558,
+      36.295,
+      -6.388,
+      36.736
+    ],
+    [
+      -7.568,
+      37.706,
+      -6.882,
+      39.581
+    ],
+    [
+      -6.97,
+      37.681,
+      -6.092,
+      39.155
+    ],
+    [
+      7.562,
+      31.1,
+      7.658,
+      35.05
+    ],
+    [
+      3.96,
+      31.053,
+      7.61,
+      31.148
+    ],
+    [
+      3.96,
+      35.002,
+      7.61,
+      35.097
+    ],
+    [
+      4.447,
+      31.788,
+      5.543,
+      32.358
+    ],
+    [
+      4.624,
+      32.346,
+      5.366,
+      33.069
+    ],
+    [
+      6.027,
+      31.788,
+      7.123,
+      32.358
+    ],
+    [
+      6.204,
+      32.346,
+      6.946,
+      33.069
+    ],
+    [
+      5.2,
+      33.38,
+      6.37,
+      33.95
+    ],
+    [
+      5.414,
+      33.938,
+      6.156,
+      34.661
+    ],
+    [
+      7.562,
+      35.33,
+      7.658,
+      39.74
+    ],
+    [
+      3.96,
+      35.282,
+      7.61,
+      35.377
+    ],
+    [
+      3.96,
+      39.693,
+      7.61,
+      39.788
+    ],
+    [
+      3.913,
+      35.332,
+      4.008,
+      38.0
+    ],
+    [
+      3.913,
+      39.12,
+      4.008,
+      39.74
+    ],
+    [
+      5.1,
+      39.273,
+      6.47,
+      39.738
+    ],
+    [
+      5.281,
+      35.35,
+      5.377,
+      35.85
+    ],
+    [
+      5.281,
+      36.7,
+      5.377,
+      37.24
+    ],
+    [
+      4.063,
+      36.802,
+      5.343,
+      37.252
+    ],
+    [
+      4.066,
+      35.35,
+      5.34,
+      36.01
+    ],
+    [
+      5.292,
+      35.348,
+      5.366,
+      35.848
+    ],
+    [
+      5.292,
+      36.701,
+      5.366,
+      37.23
+    ],
+    [
+      6.51,
+      35.405,
+      7.583,
+      37.654
+    ],
+    [
+      6.388,
+      36.295,
+      6.558,
+      36.736
+    ],
+    [
+      6.479,
+      37.691,
+      7.453,
+      39.645
+    ],
+    [
+      -2.667,
+      31.1,
+      -2.573,
+      37.17
+    ],
+    [
+      -3.96,
+      31.053,
+      -2.62,
+      31.148
+    ],
+    [
+      -3.96,
+      39.693,
+      -1.0,
+      39.788
+    ],
+    [
+      -2.62,
+      37.123,
+      -1.0,
+      37.218
+    ],
+    [
+      -4.008,
+      31.1,
+      -3.913,
+      33.71
+    ],
+    [
+      -4.008,
+      34.83,
+      -3.913,
+      35.33
+    ],
+    [
+      -2.93,
+      35.324,
+      -2.61,
+      35.814
+    ],
+    [
+      2.573,
+      31.1,
+      2.667,
+      37.17
+    ],
+    [
+      2.62,
+      31.053,
+      3.96,
+      31.148
+    ],
+    [
+      1.0,
+      39.693,
+      3.96,
+      39.788
+    ],
+    [
+      1.0,
+      37.123,
+      2.62,
+      37.218
+    ],
+    [
+      3.913,
+      31.1,
+      4.008,
+      33.71
+    ],
+    [
+      3.913,
+      34.83,
+      4.008,
+      35.33
+    ],
+    [
+      2.61,
+      35.324,
+      2.93,
+      35.814
+    ],
+    [
+      -1.0,
+      37.123,
+      1.0,
+      37.218
+    ],
+    [
+      -1.048,
+      39.74,
+      -0.953,
+      49.95
+    ],
+    [
+      0.953,
+      39.74,
+      1.048,
+      49.95
+    ],
+    [
+      -1.0,
+      39.953,
+      -0.575,
+      40.047
+    ],
+    [
+      0.575,
+      39.953,
+      1.0,
+      40.047
+    ],
+    [
+      -1.048,
+      52.26,
+      -0.953,
+      61.16
+    ],
+    [
+      0.953,
+      52.26,
+      1.048,
+      61.16
+    ],
+    [
+      -1.007,
+      41.9,
+      -0.811,
+      43.068
+    ],
+    [
+      0.811,
+      41.9,
+      1.007,
+      43.068
+    ],
+    [
+      -1.007,
+      46.931,
+      -0.811,
+      48.099
+    ],
+    [
+      0.811,
+      46.931,
+      1.007,
+      48.099
+    ],
+    [
+      -1.007,
+      53.826,
+      -0.811,
+      54.994
+    ],
+    [
+      0.811,
+      53.826,
+      1.007,
+      54.994
+    ],
+    [
+      -1.007,
+      58.336,
+      -0.811,
+      59.504
+    ],
+    [
+      0.811,
+      58.336,
+      1.007,
+      59.504
+    ],
+    [
+      -12.837,
+      49.95,
+      -12.742,
+      52.26
+    ],
+    [
+      -12.837,
+      61.16,
+      -12.742,
+      62.74
+    ],
+    [
+      -12.79,
+      49.903,
+      -1.0,
+      49.998
+    ],
+    [
+      -12.79,
+      52.212,
+      -1.0,
+      52.307
+    ],
+    [
+      -12.79,
+      61.112,
+      -1.0,
+      61.207
+    ],
+    [
+      -1.298,
+      49.95,
+      -1.202,
+      50.48
+    ],
+    [
+      -1.298,
+      51.73,
+      -1.202,
+      52.26
+    ],
+    [
+      -1.298,
+      61.16,
+      -1.202,
+      61.405
+    ],
+    [
+      -1.298,
+      62.495,
+      -1.202,
+      62.74
+    ],
+    [
+      -1.85,
+      62.693,
+      -1.0,
+      62.788
+    ],
+    [
+      -12.79,
+      62.693,
+      -2.95,
+      62.788
+    ],
+    [
+      -12.1,
+      49.91,
+      -9.9,
+      50.402
+    ],
+    [
+      -12.1,
+      51.809,
+      -9.9,
+      52.301
+    ],
+    [
+      -12.1,
+      61.104,
+      -9.9,
+      61.596
+    ],
+    [
+      12.742,
+      49.95,
+      12.837,
+      52.26
+    ],
+    [
+      12.742,
+      61.16,
+      12.837,
+      62.74
+    ],
+    [
+      1.0,
+      49.903,
+      12.79,
+      49.998
+    ],
+    [
+      1.0,
+      52.212,
+      12.79,
+      52.307
+    ],
+    [
+      1.0,
+      61.112,
+      12.79,
+      61.207
+    ],
+    [
+      1.202,
+      49.95,
+      1.298,
+      50.48
+    ],
+    [
+      1.202,
+      51.73,
+      1.298,
+      52.26
+    ],
+    [
+      1.202,
+      61.16,
+      1.298,
+      61.405
+    ],
+    [
+      1.202,
+      62.495,
+      1.298,
+      62.74
+    ],
+    [
+      1.0,
+      62.693,
+      1.85,
+      62.788
+    ],
+    [
+      2.95,
+      62.693,
+      12.79,
+      62.788
+    ],
+    [
+      9.9,
+      49.91,
+      12.1,
+      50.402
+    ],
+    [
+      9.9,
+      51.809,
+      12.1,
+      52.301
+    ],
+    [
+      9.9,
+      61.104,
+      12.1,
+      61.596
+    ],
+    [
+      -1.048,
+      62.74,
+      -0.953,
+      72.07
+    ],
+    [
+      0.953,
+      62.74,
+      1.048,
+      72.07
+    ],
+    [
+      -1.0,
+      62.693,
+      -0.554,
+      62.788
+    ],
+    [
+      0.554,
+      62.693,
+      1.0,
+      62.788
+    ],
+    [
+      -1.0,
+      66.022,
+      -0.554,
+      66.117
+    ],
+    [
+      0.554,
+      66.022,
+      1.0,
+      66.117
+    ],
+    [
+      -1.0,
+      70.373,
+      -0.554,
+      70.468
+    ],
+    [
+      0.554,
+      70.373,
+      1.0,
+      70.468
+    ],
+    [
+      -1.0,
+      72.022,
+      1.0,
+      72.117
+    ],
+    [
+      -0.86,
+      71.823,
+      0.86,
+      72.069
+    ],
+    [
+      -3.847,
+      62.74,
+      -3.752,
+      70.8
+    ],
+    [
+      -1.248,
+      62.74,
+      -1.152,
+      70.8
+    ],
+    [
+      -3.8,
+      70.752,
+      -1.2,
+      70.847
+    ],
+    [
+      -3.25,
+      70.462,
+      -1.75,
+      70.806
+    ],
+    [
+      -1.876,
+      62.773,
+      -1.196,
+      70.169
+    ],
+    [
+      1.152,
+      62.74,
+      1.248,
+      70.8
+    ],
+    [
+      3.752,
+      62.74,
+      3.847,
+      70.8
+    ],
+    [
+      1.2,
+      70.752,
+      3.8,
+      70.847
+    ],
+    [
+      1.75,
+      70.462,
+      3.25,
+      70.806
+    ],
+    [
+      1.196,
+      62.773,
+      1.876,
+      70.169
+    ],
+    [
+      -3.855,
+      62.941,
+      -2.982,
+      67.749
+    ],
+    [
+      -3.781,
+      67.731,
+      -3.021,
+      70.215
+    ],
+    [
+      2.875,
+      63.041,
+      3.829,
+      68.573
+    ],
+    [
+      2.703,
+      68.688,
+      3.751,
+      70.279
+    ]
+  ],
+  "seats": [
+    {
+      "id": "pilot",
+      "title": "Helm",
+      "eye": [
+        -6.575,
+        -1.629,
+        32.644999999999996
+      ],
+      "target": [
+        -6.575,
+        -1.5,
+        31.28
+      ]
+    },
+    {
+      "id": "navigation",
+      "title": "Navigation",
+      "eye": [
+        -4.995,
+        -1.629,
+        32.644999999999996
+      ],
+      "target": [
+        -4.995,
+        -1.5,
+        31.28
+      ]
+    },
+    {
+      "id": "captain",
+      "title": "Command",
+      "eye": [
+        -5.785,
+        -1.629,
+        34.236999999999995
+      ],
+      "target": [
+        -5.785,
+        -1.5,
+        31.28
+      ]
+    },
+    {
+      "id": "systems",
+      "title": "Engineering",
+      "eye": [
+        4.995,
+        -1.629,
+        32.644999999999996
+      ],
+      "target": [
+        4.995,
+        -1.5,
+        31.28
+      ]
+    },
+    {
+      "id": "sensor",
+      "title": "Sensors",
+      "eye": [
+        6.575,
+        -1.629,
+        32.644999999999996
+      ],
+      "target": [
+        6.575,
+        -1.5,
+        31.28
+      ]
+    },
+    {
+      "id": "operations",
+      "title": "Defence",
+      "eye": [
+        5.785,
+        -1.629,
+        34.236999999999995
+      ],
+      "target": [
+        5.785,
+        -1.5,
+        31.28
+      ]
+    }
+  ],
+  "triangles": {
+    "skin": 592378,
+    "service": 463608,
+    "inside": 426345
+  },
+  "groups": {
+    "skin_0": {
+      "layer": "skin"
+    },
+    "aft_1": {
+      "gate": "aft",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          52.22
+        ]
+      ]
+    },
+    "aft_2": {
+      "gate": "aft",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          53.618
+        ]
+      ]
+    },
+    "aft_3": {
+      "gate": "aft",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          55.016
+        ]
+      ]
+    },
+    "aft_4": {
+      "gate": "aft",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          56.414
+        ]
+      ]
+    },
+    "aft_5": {
+      "gate": "aft",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          57.812
+        ]
+      ]
+    },
+    "aft_6": {
+      "gate": "aft",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          59.21
+        ]
+      ]
+    },
+    "sled_7": {
+      "gate": "sled",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -35
+        ]
+      ]
+    },
+    "battery_8": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -13.19,
+          4.99,
+          43.39
+        ]
+      ]
+    },
+    "battery_9": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          27,
+          -13.19,
+          4.99,
+          43.39
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -13.19,
+          4.99,
+          43.39
+        ]
+      ]
+    },
+    "battery_10": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          13.19,
+          4.99,
+          43.39
+        ]
+      ]
+    },
+    "battery_11": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          27,
+          13.19,
+          4.99,
+          43.39
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          13.19,
+          4.99,
+          43.39
+        ]
+      ]
+    },
+    "battery_12": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          -13.87,
+          4.869,
+          51.83
+        ]
+      ]
+    },
+    "battery_13": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -27,
+          -13.87,
+          4.869,
+          51.83
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          -13.87,
+          4.869,
+          51.83
+        ]
+      ]
+    },
+    "battery_14": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          13.87,
+          4.869,
+          51.83
+        ]
+      ]
+    },
+    "battery_15": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -27,
+          13.87,
+          4.869,
+          51.83
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          13.87,
+          4.869,
+          51.83
+        ]
+      ]
+    },
+    "battery_16": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -13.0,
+          4.994,
+          61.84
+        ]
+      ]
+    },
+    "battery_17": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          27,
+          -13.0,
+          4.994,
+          61.84
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -13.0,
+          4.994,
+          61.84
+        ]
+      ]
+    },
+    "battery_18": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          13.0,
+          4.994,
+          61.84
+        ]
+      ]
+    },
+    "battery_19": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          27,
+          13.0,
+          4.994,
+          61.84
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          13.0,
+          4.994,
+          61.84
+        ]
+      ]
+    },
+    "battery_20": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -8.06,
+          -4.871,
+          32.44
+        ]
+      ]
+    },
+    "battery_21": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -27,
+          -8.06,
+          -4.871,
+          32.44
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -8.06,
+          -4.871,
+          32.44
+        ]
+      ]
+    },
+    "battery_22": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          8.06,
+          -4.871,
+          32.44
+        ]
+      ]
+    },
+    "battery_23": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -27,
+          8.06,
+          -4.871,
+          32.44
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          8.06,
+          -4.871,
+          32.44
+        ]
+      ]
+    },
+    "battery_24": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          -8.25,
+          -5.001,
+          50.71
+        ]
+      ]
+    },
+    "battery_25": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          27,
+          -8.25,
+          -5.001,
+          50.71
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          -8.25,
+          -5.001,
+          50.71
+        ]
+      ]
+    },
+    "battery_26": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          8.25,
+          -5.001,
+          50.71
+        ]
+      ]
+    },
+    "battery_27": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          27,
+          8.25,
+          -5.001,
+          50.71
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          8.25,
+          -5.001,
+          50.71
+        ]
+      ]
+    },
+    "battery_28": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          -12.754,
+          -5.035,
+          79.63
+        ]
+      ]
+    },
+    "battery_29": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          27,
+          -12.754,
+          -5.035,
+          79.63
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          -12.754,
+          -5.035,
+          79.63
+        ]
+      ]
+    },
+    "battery_30": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          12.754,
+          -5.035,
+          79.63
+        ]
+      ]
+    },
+    "battery_31": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          27,
+          12.754,
+          -5.035,
+          79.63
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          12.754,
+          -5.035,
+          79.63
+        ]
+      ]
+    },
+    "picketS_32": {
+      "gate": "picketS",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.42,
+          6.5,
+          0,
+          0
+        ],
+        [
+          0.42,
+          1,
+          13,
+          4,
+          -9
+        ]
+      ]
+    },
+    "picketP_33": {
+      "gate": "picketP",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.42,
+          -6.5,
+          0,
+          0
+        ],
+        [
+          0.42,
+          1,
+          -13,
+          4,
+          -9
+        ]
+      ]
+    },
+    "forward_34": {
+      "gate": "forward",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          40.67
+        ]
+      ]
+    },
+    "forward_35": {
+      "gate": "forward",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          42.068
+        ]
+      ]
+    },
+    "forward_36": {
+      "gate": "forward",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          43.466
+        ]
+      ]
+    },
+    "forward_37": {
+      "gate": "forward",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          44.864
+        ]
+      ]
+    },
+    "forward_38": {
+      "gate": "forward",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          46.262
+        ]
+      ]
+    },
+    "forward_39": {
+      "gate": "forward",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.648,
+          47.66
+        ]
+      ]
+    },
+    "skin_40": {
+      "layer": "skin",
+      "shell": true
+    },
+    "apron_41": {
+      "gate": "apron",
+      "layer": "service",
+      "move": []
+    },
+    "service_42": {
+      "layer": "service"
+    },
+    "lift_43": {
+      "gate": "lift",
+      "layer": "service",
+      "move": [
+        [
+          0.23,
+          1.0,
+          0,
+          -5.94,
+          0
+        ]
+      ]
+    },
+    "dock_44": {
+      "gate": "dock",
+      "layer": "service",
+      "move": [
+        [
+          0.66,
+          0.738,
+          0,
+          -0.183,
+          0
+        ],
+        [
+          0.738,
+          1.0,
+          -0.868,
+          0,
+          0
+        ]
+      ]
+    },
+    "dock_45": {
+      "gate": "dock",
+      "layer": "service",
+      "move": [
+        [
+          0.66,
+          0.738,
+          0,
+          -0.183,
+          0
+        ],
+        [
+          0.738,
+          1.0,
+          0.868,
+          0,
+          0
+        ]
+      ]
+    },
+    "lift_46": {
+      "gate": "lift",
+      "layer": "service",
+      "move": [
+        [
+          0.23,
+          1.0,
+          0,
+          -1.9800000000000002,
+          0
+        ]
+      ]
+    },
+    "lift_47": {
+      "gate": "lift",
+      "layer": "service",
+      "move": [
+        [
+          0.23,
+          1.0,
+          0,
+          -3.9600000000000004,
+          0
+        ]
+      ]
+    },
+    "scoops_48": {
+      "gate": "scoops",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.36,
+          0.0,
+          0.0,
+          0.233
+        ],
+        [
+          0.36,
+          1.0,
+          0.0,
+          -0.237,
+          0.0
+        ]
+      ]
+    },
+    "scoops_49": {
+      "gate": "scoops",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.36,
+          0.0,
+          0.0,
+          0.233
+        ],
+        [
+          0.36,
+          1.0,
+          0.0,
+          0.237,
+          0.0
+        ]
+      ]
+    },
+    "scoops_50": {
+      "gate": "scoops",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.36,
+          0.0,
+          0.0,
+          0.155
+        ],
+        [
+          0.36,
+          1.0,
+          0.0,
+          -0.158,
+          0.0
+        ]
+      ]
+    },
+    "scoops_51": {
+      "gate": "scoops",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.36,
+          0.0,
+          0.0,
+          0.155
+        ],
+        [
+          0.36,
+          1.0,
+          0.0,
+          0.158,
+          0.0
+        ]
+      ]
+    },
+    "scoops_52": {
+      "gate": "scoops",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.36,
+          0.0,
+          0.0,
+          0.083
+        ],
+        [
+          0.36,
+          1.0,
+          0.0,
+          -0.079,
+          0.0
+        ]
+      ]
+    },
+    "scoops_53": {
+      "gate": "scoops",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.36,
+          0.0,
+          0.0,
+          0.083
+        ],
+        [
+          0.36,
+          1.0,
+          0.0,
+          0.079,
+          0.0
+        ]
+      ]
+    },
+    "gear_54": {
+      "gate": "gear",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -4.8,
+          0
+        ]
+      ]
+    },
+    "gear_55": {
+      "gate": "gear",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.6857142857142857,
+          0
+        ]
+      ]
+    },
+    "gear_56": {
+      "gate": "gear",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -1.3714285714285714,
+          0
+        ]
+      ]
+    },
+    "gear_57": {
+      "gate": "gear",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -2.057142857142857,
+          0
+        ]
+      ]
+    },
+    "gear_58": {
+      "gate": "gear",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -2.742857142857143,
+          0
+        ]
+      ]
+    },
+    "gear_59": {
+      "gate": "gear",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -3.4285714285714284,
+          0
+        ]
+      ]
+    },
+    "gear_60": {
+      "gate": "gear",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -4.114285714285714,
+          0
+        ]
+      ]
+    },
+    "lift_61": {
+      "gate": "lift",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.057,
+          0,
+          -0.124,
+          0
+        ],
+        [
+          0.057,
+          0.23,
+          -1.085,
+          0,
+          0
+        ]
+      ]
+    },
+    "lift_62": {
+      "gate": "lift",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.057,
+          0,
+          -0.124,
+          0
+        ],
+        [
+          0.057,
+          0.23,
+          1.085,
+          0,
+          0
+        ]
+      ]
+    },
+    "dock_63": {
+      "gate": "dock",
+      "layer": "service",
+      "move": [
+        [
+          0.34,
+          0.65,
+          -0.879,
+          0,
+          0
+        ]
+      ]
+    },
+    "dock_64": {
+      "gate": "dock",
+      "layer": "service",
+      "move": [
+        [
+          0.34,
+          0.65,
+          0.879,
+          0,
+          0
+        ]
+      ]
+    },
+    "station_65": {
+      "gate": "station",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.84,
+          0,
+          3.935,
+          0
+        ],
+        [
+          0.84,
+          1,
+          0,
+          0.065,
+          0
+        ]
+      ]
+    },
+    "fuelP_66": {
+      "gate": "fuelP",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.03500000014901161,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          0.8690000176429749
+        ]
+      ]
+    },
+    "fuelP_67": {
+      "gate": "fuelP",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.03500000014901161,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          -0.8690000176429749
+        ]
+      ]
+    },
+    "fuelS_68": {
+      "gate": "fuelS",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.03500000014901161,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          0.8690000176429749
+        ]
+      ]
+    },
+    "fuelS_69": {
+      "gate": "fuelS",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.03500000014901161,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          -0.8690000176429749
+        ]
+      ]
+    },
+    "reactP_70": {
+      "gate": "reactP",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.027000000700354576,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          0.45399999618530273
+        ]
+      ]
+    },
+    "reactP_71": {
+      "gate": "reactP",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.027000000700354576,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          -0.45399999618530273
+        ]
+      ]
+    },
+    "reactP2_72": {
+      "gate": "reactP2",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.027000000700354576,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          0.45399999618530273
+        ]
+      ]
+    },
+    "reactP2_73": {
+      "gate": "reactP2",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.027000000700354576,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          -0.45399999618530273
+        ]
+      ]
+    },
+    "reactS_74": {
+      "gate": "reactS",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.027000000700354576,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          0.45399999618530273
+        ]
+      ]
+    },
+    "reactS_75": {
+      "gate": "reactS",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.027000000700354576,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          -0.45399999618530273
+        ]
+      ]
+    },
+    "reactS2_76": {
+      "gate": "reactS2",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.027000000700354576,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          0.45399999618530273
+        ]
+      ]
+    },
+    "reactS2_77": {
+      "gate": "reactS2",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.29,
+          0.0,
+          0.027000000700354576,
+          0.0
+        ],
+        [
+          0.29,
+          1,
+          0.0,
+          0.0,
+          -0.45399999618530273
+        ]
+      ]
+    },
+    "inside_78": {
+      "layer": "inside"
+    },
+    "liftIn_79": {
+      "gate": "liftIn",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          -0.56,
+          0,
+          0
+        ]
+      ]
+    },
+    "liftIn_80": {
+      "gate": "liftIn",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0.56,
+          0,
+          0
+        ]
+      ]
+    },
+    "cabinP_81": {
+      "gate": "cabinP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.5650000000000001
+        ]
+      ]
+    },
+    "cabinP_82": {
+      "gate": "cabinP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.5650000000000001
+        ]
+      ]
+    },
+    "cabinS_83": {
+      "gate": "cabinS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.5650000000000001
+        ]
+      ]
+    },
+    "cabinS_84": {
+      "gate": "cabinS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.5650000000000001
+        ]
+      ]
+    },
+    "watchP_85": {
+      "gate": "watchP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.5650000000000001
+        ]
+      ]
+    },
+    "watchP_86": {
+      "gate": "watchP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.5650000000000001
+        ]
+      ]
+    },
+    "plantP_87": {
+      "gate": "plantP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.63
+        ]
+      ]
+    },
+    "plantP_88": {
+      "gate": "plantP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.63
+        ]
+      ]
+    },
+    "plantS_89": {
+      "gate": "plantS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.63
+        ]
+      ]
+    },
+    "plantS_90": {
+      "gate": "plantS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.63
+        ]
+      ]
+    },
+    "fore_91": {
+      "gate": "fore",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          -0.58,
+          0,
+          0
+        ]
+      ]
+    },
+    "fore_92": {
+      "gate": "fore",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0.58,
+          0,
+          0
+        ]
+      ]
+    },
+    "dockIn_93": {
+      "gate": "dockIn",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          -0.56,
+          0,
+          0
+        ]
+      ]
+    },
+    "dockIn_94": {
+      "gate": "dockIn",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0.56,
+          0,
+          0
+        ]
+      ]
+    },
+    "workP_95": {
+      "gate": "workP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          -0.555,
+          0,
+          0
+        ]
+      ]
+    },
+    "workP_96": {
+      "gate": "workP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0.555,
+          0,
+          0
+        ]
+      ]
+    },
+    "aftP_97": {
+      "gate": "aftP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.55
+        ]
+      ]
+    },
+    "aftP_98": {
+      "gate": "aftP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.55
+        ]
+      ]
+    },
+    "aftS_99": {
+      "gate": "aftS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.55
+        ]
+      ]
+    },
+    "aftS_100": {
+      "gate": "aftS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.55
+        ]
+      ]
+    },
+    "watchS_101": {
+      "gate": "watchS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.5650000000000001
+        ]
+      ]
+    },
+    "watchS_102": {
+      "gate": "watchS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.5650000000000001
+        ]
+      ]
+    },
+    "inside_103": {
+      "layer": "inside",
+      "screen": "forward"
+    },
+    "inside_104": {
+      "layer": "inside",
+      "screen": "aft"
+    },
+    "privacy1_105": {
+      "gate": "privacy1",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.0,
+          0
+        ]
+      ]
+    },
+    "privacy1_106": {
+      "gate": "privacy1",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.11,
+          0
+        ]
+      ]
+    },
+    "privacy1_107": {
+      "gate": "privacy1",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.22,
+          0
+        ]
+      ]
+    },
+    "privacy1_108": {
+      "gate": "privacy1",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.33,
+          0
+        ]
+      ]
+    },
+    "privacy1_109": {
+      "gate": "privacy1",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ]
+    },
+    "privacy1_110": {
+      "gate": "privacy1",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
+          0
+        ]
+      ]
+    },
+    "privacy2_111": {
+      "gate": "privacy2",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.0,
+          0
+        ]
+      ]
+    },
+    "privacy2_112": {
+      "gate": "privacy2",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.11,
+          0
+        ]
+      ]
+    },
+    "privacy2_113": {
+      "gate": "privacy2",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.22,
+          0
+        ]
+      ]
+    },
+    "privacy2_114": {
+      "gate": "privacy2",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.33,
+          0
+        ]
+      ]
+    },
+    "privacy2_115": {
+      "gate": "privacy2",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ]
+    },
+    "privacy2_116": {
+      "gate": "privacy2",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
+          0
+        ]
+      ]
+    },
+    "privacy3_117": {
+      "gate": "privacy3",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.0,
+          0
+        ]
+      ]
+    },
+    "privacy3_118": {
+      "gate": "privacy3",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.11,
+          0
+        ]
+      ]
+    },
+    "privacy3_119": {
+      "gate": "privacy3",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.22,
+          0
+        ]
+      ]
+    },
+    "privacy3_120": {
+      "gate": "privacy3",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.33,
+          0
+        ]
+      ]
+    },
+    "privacy3_121": {
+      "gate": "privacy3",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ]
+    },
+    "privacy3_122": {
+      "gate": "privacy3",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
+          0
+        ]
+      ]
+    },
+    "privacy4_123": {
+      "gate": "privacy4",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.0,
+          0
+        ]
+      ]
+    },
+    "privacy4_124": {
+      "gate": "privacy4",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.11,
+          0
+        ]
+      ]
+    },
+    "privacy4_125": {
+      "gate": "privacy4",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.22,
+          0
+        ]
+      ]
+    },
+    "privacy4_126": {
+      "gate": "privacy4",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.33,
+          0
+        ]
+      ]
+    },
+    "privacy4_127": {
+      "gate": "privacy4",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ]
+    },
+    "privacy4_128": {
+      "gate": "privacy4",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
+          0
+        ]
+      ]
+    },
+    "privacy5_129": {
+      "gate": "privacy5",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.0,
+          0
+        ]
+      ]
+    },
+    "privacy5_130": {
+      "gate": "privacy5",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.11,
+          0
+        ]
+      ]
+    },
+    "privacy5_131": {
+      "gate": "privacy5",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.22,
+          0
+        ]
+      ]
+    },
+    "privacy5_132": {
+      "gate": "privacy5",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.33,
+          0
+        ]
+      ]
+    },
+    "privacy5_133": {
+      "gate": "privacy5",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ]
+    },
+    "privacy5_134": {
+      "gate": "privacy5",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
+          0
+        ]
+      ]
+    },
+    "privacy6_135": {
+      "gate": "privacy6",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.0,
+          0
+        ]
+      ]
+    },
+    "privacy6_136": {
+      "gate": "privacy6",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.11,
+          0
+        ]
+      ]
+    },
+    "privacy6_137": {
+      "gate": "privacy6",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.22,
+          0
+        ]
+      ]
+    },
+    "privacy6_138": {
+      "gate": "privacy6",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.33,
+          0
+        ]
+      ]
+    },
+    "privacy6_139": {
+      "gate": "privacy6",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ]
+    },
+    "privacy6_140": {
+      "gate": "privacy6",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
+          0
+        ]
+      ]
+    },
+    "B1P_141": {
+      "layer": "inside",
+      "tank": "B1P"
+    },
+    "B1S_142": {
+      "layer": "inside",
+      "tank": "B1S"
+    },
+    "B2P_143": {
+      "layer": "inside",
+      "tank": "B2P"
+    },
+    "B2S_144": {
+      "layer": "inside",
+      "tank": "B2S"
+    },
+    "B3P_145": {
+      "layer": "inside",
+      "tank": "B3P"
+    },
+    "B3S_146": {
+      "layer": "inside",
+      "tank": "B3S"
+    },
+    "B4P_147": {
+      "layer": "inside",
+      "tank": "B4P"
+    },
+    "B4S_148": {
+      "layer": "inside",
+      "tank": "B4S"
+    },
+    "B5P_149": {
+      "layer": "inside",
+      "tank": "B5P"
+    },
+    "B5S_150": {
+      "layer": "inside",
+      "tank": "B5S"
+    },
+    "WP_151": {
+      "layer": "inside",
+      "tank": "WP"
+    },
+    "WS_152": {
+      "layer": "inside",
+      "tank": "WS"
+    },
+    "liftAft_153": {
+      "gate": "liftAft",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          -0.56,
+          0,
+          0
+        ]
+      ]
+    },
+    "liftAft_154": {
+      "gate": "liftAft",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0.56,
+          0,
+          0
+        ]
+      ]
+    },
+    "washP_155": {
+      "gate": "washP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.4285
+        ]
+      ]
+    },
+    "washP_156": {
+      "gate": "washP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.4285
+        ]
+      ]
+    },
+    "washS_157": {
+      "gate": "washS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.4285
+        ]
+      ]
+    },
+    "washS_158": {
+      "gate": "washS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.4285
+        ]
+      ]
+    },
+    "workS_159": {
+      "gate": "workS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          -0.555,
+          0,
+          0
+        ]
+      ]
+    },
+    "workS_160": {
+      "gate": "workS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0.555,
+          0,
+          0
+        ]
+      ]
+    },
+    "battery_161": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_162": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          19,
+          -5.9,
+          6.148,
+          36.27
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_163": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_164": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          19,
+          5.9,
+          6.148,
+          36.27
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_165": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -8.53,
+          -5.237,
+          65.38
+        ]
+      ]
+    },
+    "battery_166": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -19,
+          -8.53,
+          -5.237,
+          65.38
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -8.53,
+          -5.237,
+          65.38
+        ]
+      ]
+    },
+    "battery_167": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          8.53,
+          -5.237,
+          65.38
+        ]
+      ]
+    },
+    "battery_168": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -19,
+          8.53,
+          -5.237,
+          65.38
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          8.53,
+          -5.237,
+          65.38
+        ]
+      ]
+    },
+    "strike_169": {
+      "gate": "strike",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.461,
+          62.611
+        ]
+      ]
+    },
+    "strike_170": {
+      "gate": "strike",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.461,
+          64.091
+        ]
+      ]
+    },
+    "strike_171": {
+      "gate": "strike",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.461,
+          65.571
+        ]
+      ]
+    },
+    "strike_172": {
+      "gate": "strike",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.461,
+          67.051
+        ]
+      ]
+    },
+    "strike_173": {
+      "gate": "strike",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.461,
+          68.531
+        ]
+      ]
+    },
+    "strike_174": {
+      "gate": "strike",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.461,
+          70.011
+        ]
+      ]
+    }
+  },
+  "bounds": [
+    [
+      -22.0,
+      -5.780366897583008,
+      0.0016937255859375
+    ],
+    [
+      22.0,
+      9.197527885437012,
+      96.0
+    ]
+  ],
+  "objects": 3474
+}

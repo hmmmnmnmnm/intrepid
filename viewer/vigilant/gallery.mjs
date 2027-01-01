@@ -1,0 +1,49 @@
+import {presets} from './views.js'
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const groups=[...new Set(presets.map(v=>v.group))]
+function photo(v){
+ return '<article data-group="'+esc(v.group)+'"><a class="photo" href="stills/'+v.id+'.jpg" id="'+v.id+'"><div class="print"><img width="1440" height="810" loading="lazy" src="stills/'+v.id+'.jpg" alt="'+esc(v.title)+'"></div><div class="legend"><span>'+esc(v.title)+'</span><small>'+esc(v.group)+'</small></div></a><p hidden>'+esc(v.text)+'</p><a class="visit" href="../index.html#'+v.id+'">Open in 3D ↗</a></article>'
+}
+export function gallery(){
+ return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080e16"><title>Vigilant R11 · Ship gallery</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="flight.css"><style>'+
+ 'body{min-height:100vh}main{padding:clamp(38px,5vw,98px) 0 72px}.heading{justify-content:space-between}h1{font:600 clamp(44px,5vw,77px)/1 var(--face);margin:8px 0 18px}.filters{gap:0 22px}.filters button{font-size:15px}.visit{font:700 14px var(--sans);color:var(--amber);display:inline-flex;padding-block:9px;align-items:center;min-height:42px}article .photo{display:block}article[hidden]{display:none}.print{overflow:hidden}.print img{transition:transform .4s}.photo:hover img{transform:scale(1.045)}dialog{background:var(--night);color:var(--paper);border:1px solid var(--line);padding:0;width:min(1350px,96vw);max-height:96dvh;margin:auto}dialog::backdrop{background:#03080bed}dialog img{width:100%;height:min(70dvh,54vw);object-fit:contain;background:#030811}.cap{display:flex;align-items:center;gap:10px 22px;padding:12px 22px;flex-wrap:wrap}.cap b{font:700 22px var(--sans);flex:1}.cap p{width:100%;margin:0;color:var(--copy);max-width:90ch;padding-bottom:10px}.cap button{font-size:22px;min-height:44px;min-width:44px;border:1px solid var(--bright)}.cap button:hover{color:var(--amber)}@media(max-width:620px){.cap{padding:10px 14px;gap:9px}.cap b{min-width:100%}.cap p{font-size:14px}.filters{gap:0 14px}.filters button{min-height:38px;padding:8px 0}}'+
+ '</style></head><body><header class="mast"><div class="frame bar"><a class="brand" href="index.html"><img src="mark.svg" alt="" width="38" height="38"> Field guide</a><a class="entry" href="../index.html#orbit">3D viewer ↗</a></div></header>'+
+ '<main class="frame"><p class="folio"><span></span>R11 <i></i> Survey Command</p><div class="heading"><h1>Vigilant</h1><output id="tally"></output></div><nav class="filters" aria-label="View group">'+['All',...groups].map(g=>'<button aria-pressed="'+(g==='All')+'">'+esc(g)+'</button>').join('')+'</nav><div class="grid">'+presets.map(photo).join('')+'</div></main>'+
+ '<dialog aria-labelledby="caption"><img alt=""><div class="cap"><b id="caption"></b><a class="visit"></a><button aria-label="Previous view">←</button><button aria-label="Next view">→</button><button aria-label="Close">×</button><p></p></div></dialog><script>('+start.toString()+')()</script></body></html>'
+}
+function start(){
+ document.documentElement.classList.add('enhanced')
+ const $=q=>document.querySelector(q),rows=Array.from(document.querySelectorAll('article')),buttons=Array.from(document.querySelectorAll('.filters button'))
+ const modal=$('dialog'),[prev,next,close]=modal.querySelectorAll('button')
+ let visible=rows,index=0
+ function filter(b){
+  for(const a of buttons)a.setAttribute('aria-pressed',a===b)
+  for(const r of rows)r.hidden=b!==buttons[0]&&r.dataset.group!==b.textContent
+  visible=rows.filter(r=>!r.hidden)
+  $('#tally').textContent=visible.length+' views'
+ }
+ function show(r){
+  index=visible.indexOf(r)
+  const img=r.querySelector('img')
+  $('dialog img').src=img.src;$('dialog img').alt=img.alt
+  $('#caption').textContent=img.alt
+  $('.cap p').textContent=r.querySelector('p').textContent
+  const link=$('.cap a')
+  link.href=r.querySelector('.visit').href;link.textContent='Open in 3D ↗'
+  if(!modal.open)modal.showModal()
+  history.replaceState(null,'','#'+r.querySelector('.photo').id)
+ }
+ for(const b of buttons)b.onclick=()=>filter(b)
+ for(const r of rows)r.querySelector('.photo').onclick=e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();show(r)}}
+ filter(buttons[0])
+ const current=rows.find(r=>r.querySelector('.photo').id===location.hash.slice(1))
+ if(current)show(current)
+ close.onclick=()=>modal.close()
+ prev.onclick=()=>show(visible[(index+visible.length-1)%visible.length])
+ next.onclick=()=>show(visible[(index+1)%visible.length])
+ modal.onclose=()=>history.replaceState(null,'',location.href.split('#')[0])
+ modal.onkeydown=e=>{if(e.key==='ArrowLeft')prev.click();if(e.key==='ArrowRight')next.click()}
+ let x
+ modal.ontouchstart=e=>x=e.touches[0].clientX
+ modal.ontouchend=e=>{const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>70)(dx>0?prev:next).click()}
+}

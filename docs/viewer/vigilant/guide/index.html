@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080e16">
+<title>Vigilant R11 · Field guide and plans</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="flight.css">
+<link rel="stylesheet" href="field.css">
+<link rel="stylesheet" href="escort.css">
+<script defer src="projection.js"></script>
+<script defer src="plans.js"></script>
+<script defer src="ratings.js"></script>
+<script defer src="watch.js"></script>
+</head>
+<body class="guide" id="top">
+<a class="skip" href="#main">Skip to ship file</a>
+<header class="mast"><div class="bar frame">
+  <a class="brand" href="#top"><img src="mark.svg" width="38" height="38" alt=""> Survey Command</a>
+  <nav aria-label="Ship file"><a href="gallery.html">Gallery</a><a href="#plans">Plans</a><a href="#procedure">Docking</a><a href="#load">Refuelling</a><a href="#power">Power</a><a href="#patrol">Patrol</a></nav>
+  <a class="entry" href="../index.html#orbit"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Ship viewer</a>
+</div></header>
+<main id="main">
+  <div class="cover">
+    <a class="cover-art" href="../index.html#escort"><img width="3072" height="1728" src="escort.webp" alt="Vigilant in close formation with Intrepid over Earth"><span>Escort formation ↗</span></a>
+    <div class="frame"><div class="cover-copy">
+      <p class="folio"><span></span>R11 <i></i> Escort field guide</p>
+      <h1>Vigilant</h1>
+      <p class="intro">Six crew escort Intrepid on a 90-day patrol. Walk the 96 m destroyer, match her to a berth and budget both ships’ return.</p>
+      <div class="actions"><a href="#plans" class="button">Read the plans ↓</a><a href="gallery.html" class="link">Ship gallery ↗</a></div>
+    </div></div>
+  </div>
+  <nav class="chapters" aria-label="In this guide"><div class="frame">
+    <a href="#plans"><span>01</span> Deck plans</a><a href="#procedure"><span>02</span> Port calls</a><a href="#load"><span>03</span> Fuel pickup</a><a href="#power"><span>04</span> Power &amp; jump</a><a href="#patrol"><span>05</span> Joint patrol</a><a href="#charter"><span>06</span> The charter</a>
+  </div></nav>
+  <noscript><p class="frame block">Enable JavaScript to operate the drawings and calculators. The watch orders and comparison below remain available.</p></noscript>
+  <section class="frame block" id="plans">
+    <div class="kicker"><span>01</span> Ship register <i></i><small>96.00 × 44.00 m &nbsp; / &nbsp; Flight trim</small></div>
+    <div class="story"><h2>Deck plans</h2></div>
+    <div id="sheets" aria-label="Choose a drawing" role="group"></div>
+    <div class="board">
+      <div class="diagram">
+        <div class="plot-tool"><span id="sheetlabel"></span><button type="button" id="zoom" aria-pressed="false">Enlarge part</button></div>
+        <div id="chart"></div>
+        <p id="caption" class="fine"></p>
+      </div>
+      <div class="card">
+        <div class="part-nav"><button id="prev" aria-label="Previous part">‹</button><select id="part" aria-label="Part index"></select><button id="next" aria-label="Next part">›</button></div>
+        <div aria-live="polite" id="record"></div>
+        <a class="button" id="inspect" href="../index.html#deckplan">View in 3D ↗</a>
+      </div>
+    </div>
+    <div class="under"><p class="fine">Select a part or use the arrow keys on the drawing. Stations run aft from the muzzle. Starboard lies above the centreline on every sheet, including the keel projection.</p>
+    <div class="actions"><button id="vector" class="link">Save SVG ↓</button><button id="manifest" class="link">Tank register ↓</button></div></div>
+    <div class="split lower story">
+      <div><h3>From the watch to the jump coil</h3><p>Follow the <a href="../index.html#command">port watch</a> aft past the <a href="../index.html#berth">three bunks</a>. Turn inboard at the crossing. The two-metre passage runs between five pairs of beds. At station 51, one transverse aisle serves all four converter faces. Beyond the second aisle, keep to the centre for the <a href="../index.html#jump">jump coil</a>.</p></div>
+      <div><h3>Change of watch</h3><p>Three pairs cover the rotation. Hand off the local picture to <a href="../index.html#watch">starboard watch</a> and confirm both picket feeds before leaving. The <a href="../index.html#galley">galley</a> sits to port, the <a href="../index.html#medical">medical station</a> to starboard. The <a href="../index.html#workshop">workshop</a> and opposing EVA space share the aft crossing with the lift.</p></div>
+    </div>
+  </section>
+  <section class="band" id="procedure"><div class="frame block">
+    <div class="kicker"><span>02</span> Port calls <i></i><small>Orbital transfer &nbsp; / &nbsp; Surface service</small></div>
+    <div class="story"><h2>Alongside Intrepid</h2>
+    <p class="wide standfirst">The two ships can call at the same equipped port. An arm set for Intrepid’s side lock must reach under Vigilant. Ask for the ventral berth before arrival.</p></div>
+    <div id="compat" class="table-wrap" role="region" aria-label="Fleet compatibility"><table>
+      <thead><tr><th>Interface</th><th>Intrepid SC-07</th><th>Vigilant R11</th><th>What the port needs</th></tr></thead><tbody>
+      <tr><th>Pressure transfer</th><td>Two side collars</td><td>One keel collar</td><td>1.556 m bore, 2.372 m outer ring. Verify reach, load limits, keys and seal at the berth.</td></tr>
+      <tr><th>Apron</th><td>Three pads, forward lift, vehicle ramp</td><td>Six pads, service lift</td><td>Check the 3,160 t departure case. Turn the supply cart below the keel. Route vehicles and bulk freight through Intrepid.</td></tr>
+      <tr><th>Reaction mass</th><td>137 beds · 1,115.14 t</td><td>10 beds · 1,120 t</td><td>Port P 01 takes graphite. Starboard S 02 takes treated water. Move the hoses to station 43.37.</td></tr>
+      <tr><th>Atmospheric pass</th><td>Two intakes · 5 t/h of methane</td><td>Two intakes · 2.5 t/h of methane</td><td>Same feed chemistry. Plan around the escort’s single processor and its longer collection window.</td></tr>
+      <tr><th>Plant fuel</th><td>2 × 5.2 kg · 10.4 kg usable</td><td>4 × 5.2 kg · 17.68 kg usable</td><td>Use the standard cartridge and service one socket at a time. The escort clamps retain 15% of each rod.</td></tr>
+      <tr><th>Freight</th><td>Carrier plus eight TEU or 24 TEU</td><td>Two sensor pickets and mission stores</td><td>Keep the handling gantry on the scout. Vigilant has no container deck or interchangeable survey bays.</td></tr>
+      </tbody></table></div>
+    <div class="split lower">
+      <div class="story"><h3>In orbit</h3>
+        <ol class="sequence">
+          <li><h3>Match the port</h3><p>Match velocity and roll for a clear approach to <a href="#plans?sheet=access&amp;part=dock">station 68.61</a>. Retract the gear and lift. Stow the pickets, seal the scoops and make the battery safe. Keep cargo and hoses outside the mating corridor.</p></li>
+          <li><h3>Prove the seal</h3><p>Bring the <a href="../index.html#approach">station arm</a> to the keel. Verify mechanical capture, pressure and atmosphere. Shut the inner lock and the shared aft lift door before cycling the outer leaves. The viewer’s equalisation pause stands in for the pressure check.</p></li>
+          <li><h3>Transfer through the lock</h3><p><a href="../index.html#transfer">Descend the tube</a> with Q and return with E. Admit the party, shut the outer seal and match cabin pressure before opening inboard. Reverse the order on departure. Verify both seals shut before pulling the arm clear. A direct ship-to-ship bridge would need a compatible transfer trunk.</p></li>
+        </ol>
+      </div>
+      <div class="story"><h3>On the apron</h3>
+        <ol class="sequence">
+          <li><h3>Take the weight</h3><p>Survey the pad and confirm capacity for all <a href="../index.html#gear">six feet</a>. Reduce vertical speed under gravity assist. Confirm that every pair is planted, the engines are safe and the ground team has cleared the <a href="../index.html#apronkeel">centreline</a>.</p></li>
+          <li><h3>Cycle the lift</h3><p>Verify local conditions or suit up. Close both passage doors around the <a href="../index.html#lift">service platform</a> at station 64.42 before lowering it. Keep the orbital collar shut. Allow for the step between platform and apron. Retest the compartment before returning to the passage.</p></li>
+          <li><h3>Service in sequence</h3><p>Bond the cart and key each hose to its socket. Close caps before moving to the rod pairs. Isolate the selected converter, prove the field down and secure the feed brake. Exchange the cartridge, verify seating and close the cover. Clear the apron and confirm all six covers sealed before departure.</p></li>
+        </ol>
+      </div>
+    </div>
+    <div class="actions"><a class="button outline" href="#plans?sheet=access">Keel drawing ↑</a><a class="link" href="../index.html#landed">Inspect the apron ↗</a></div>
+  </div></section>
+  <section class="frame block" id="load">
+    <div class="kicker"><span>03</span> Fuel pickup <i></i><small>Pellet beds &nbsp; / &nbsp; P 01 + S 02</small></div>
+    <div class="split story">
+      <div><h2>Fly the pass</h2>
+      <p class="standfirst">Keep enough mass and power in hand to climb out with both shutters closed. Count new stores when they reach the tanks.</p>
+      <p>Brief a shallow track with room to turn clear of shear and lightning. Open both <a href="../index.html#scoops">shutters</a> together. A rise in yaw or an asymmetric flow reading calls for closing both. Track heating and vertical speed as mass builds.</p>
+      <p>Screen the gas in the starboard separator and send methane to the <a href="../index.html#processor">port processor</a>. Hydrogen goes straight to the torches. Crack methane into carbon and more hydrogen, then cool and screen the graphite. Isolate the feed if dust escapes. A fault in the shared processor can stop both scoops.</p>
+      <div class="actions"><a href="../index.html#jovian" class="link">Fly the Jovian pass ↗</a><a href="../index.html#carbon?open=fuelP" class="link">Inspect P 01 ↗</a></div></div>
+      <div><h2>Balance the load</h2>
+      <p class="standfirst">At the berth, feed pellets to port and treated torch water to starboard. Fill mirrored beds together and check fore-and-aft trim.</p>
+      <p>The screened bed occupies half the working liner. Pellets fill 60% of that bed, leaving pores for water. Drain entrained water back before metering the carbon. Keep both <a href="../index.html#water">crew water tanks</a> isolated.</p>
+      <p>For ice or raw surface water, use the separate pickup and treatment train. Test the source, filter the melt, hold concentrate for disposal and drain the hose. Hose and refinery capacities here are planning assumptions.</p>
+      <div class="actions"><a href="#plans?tank=B1P" class="link">Bed register ↓</a><a href="../index.html#refuel?open=fuelS" class="link">Inspect S 02 ↗</a></div></div>
+    </div>
+    <form class="console" id="collector" aria-label="Reaction mass pickup">
+      <div class="controls">
+        <label class="select-world">Gas giant<select name="giant"><option value="jupiter">Jupiter</option><option value="saturn">Saturn</option><option value="neptune" selected>Neptune</option></select></label>
+        <label class="adjust">Tank load on arrival <b></b><input type="range" name="remaining" min="0" max="100" step="1" value="70"></label>
+        <label class="adjust">Methane captured <b></b><input type="range" name="capture" min="30" max="100" step="5" value="90"></label>
+        <label class="adjust">Water recovery <b></b><input type="range" name="yield" min="20" max="95" step="5" value="45"></label>
+        <button class="link" type="reset">Reset pickup ↺</button>
+      </div><div class="outputs" aria-live="polite" id="pickup"></div>
+    </form>
+    <p class="annotation"><b>Working volume</b> Each bed allows 80 mm per face for lining. Hold back another 5% for manifolds and corners. The ten beds could carry 1,150.12 t at reference fill. The departure order limits them to 1,120 t. An equal percentage of capacity in each bed defines the register load.</p>
+  </section>
+
+  <section class="band" id="power"><div class="frame block">
+    <div class="kicker"><span>04</span> Power &amp; jump <i></i><small>Four plants &nbsp; / &nbsp; 1,800 GW installed</small></div>
+    <div class="split story"><div><h2>Budget the rods</h2>
+      <p class="standfirst">Each field converter supplies 450 GW and holds one keyed 5.2 kg diamond rod. A full set carries 20.8 kg. Count 4.42 kg usable per plant.</p>
+      <p>Two pairs of <a href="../index.html#canisters">ventral cartridges</a> serve the four plants. The clamps hold the final 0.78 kg of each rod. A tripped field leaves solid diamond in the brake. Isolate that rod along with the plant. Stored charge and hot coolant remain hazards.</p>
+      <p>Count diamond for all electrical loads, including the field. Rate each jump at 100 GW and 450 c. The ship spends no torch propellant during the crossing. Allow for approach, velocity matching and braking on either side.</p>
+      <div class="actions"><a href="../index.html#engineering" class="link">Plant aisle ↗</a><a href="../index.html#aftercanisters" class="link">Aft cartridges ↗</a></div>
+    </div><div><h2>Clear the track</h2>
+      <p class="standfirst">The entry velocity vector carries through jump. Plot every body along the entire corridor, including entry and exit.</p>
+      <p>For each body, check its nearest approach at the time of passage. Its radial tidal gradient must stay strictly below 10⁻¹¹ s⁻². Touching the exclusion boundary inhibits the field. Opposing pulls do not cancel the test.</p>
+      <p>Bring both <a href="../index.html#pickets">sensor pickets</a> aboard, confirm covers sealed and establish a clear corridor before engaging. Reserve 20% of usable rods and 20% of the torch load independently. The calculator tests stores and power. A navigator must still clear the route.</p>
+      <div class="actions"><a href="../index.html#power" class="link">Inspect the power train ↗</a><a href="../index.html#jump" class="link">Jump coil ↗</a></div>
+    </div></div>
+    <form class="console" id="passage" aria-label="Jump and burn calculator">
+      <div class="controls">
+        <fieldset class="selector"><legend>Converters online</legend>
+        <label><input type="radio" name="plants" value="1"><span>1</span></label><label><input type="radio" name="plants" value="2"><span>2</span></label><label><input type="radio" name="plants" value="3"><span>3</span></label><label><input type="radio" name="plants" value="4" checked><span>4</span></label></fieldset>
+        <label class="adjust">Time in jump <b></b><input name="days" type="range" min="0" max="90" value="24" step=".5"></label>
+        <label class="adjust">Jump services <b></b><input name="service" type="range" min="0" max="80" value="18" step="1"></label>
+        <label class="adjust">Burn hours, total <b></b><input name="hours" type="range" min="0" max="90" value="9" step=".5"></label>
+        <label class="adjust">Acceleration <b></b><input name="g" type="range" min=".5" max="10" value="1" step=".5"></label>
+        <button type="reset" class="link">Reset crossing ↺</button>
+      </div><div class="outputs" aria-live="polite" id="budget"></div>
+    </form>
+    <details class="math"><summary>Flight assumptions and calculations</summary>
+      <p>Use the 2,040 t loaded ship before torch supplies. The 1,120 t departure load includes 224 t reserved. The twin torches share 320 MN and a 10 g sustained governor. Demand at 10 g from 3,160 t is about 310 MN. A 12 g emergency command would require reducing mass to 2,719 t and remains a proposed short-duration limit.</p>
+      <p>At constant acceleration <i>a</i> and electrical input <i>P</i> the reciprocal mass increases by a²t / (2 × 100 × 0.8 × P), in SI units. Apply the project’s 100× field gain only to jet power. The full pair draws 1,200 GW, with 40 GW reserved for services during a burn. Reduce the feed if fewer converters are online. At fixed thrust that costs more propellant.</p>
+      <p>Convert bus energy to diamond using E / (0.99999999 × c²), with c = 299,792,458 m/s. Subtract isolated rods before computing the reserve. The display shows the requested burn even if the stores run out. Time to reserve applies to the available stores after jump. It excludes deliberate cooling holds and acceleration ramps.</p>
+    </details>
+  </div></section>
+  <section class="frame block" id="patrol">
+    <div class="kicker"><span>05</span> Joint patrol <i></i><small>Two 24-day jumps &nbsp; / &nbsp; 42 days in system</small></div>
+    <div class="split story">
+      <div><h2>Ninety days out</h2><p class="standfirst">The scout sets the route. The escort covers arrival, 36 days on watch and recovery of the surface party.</p>
+      <p>Allow 18 hours at 1 g across arrival and recovery, 12 cumulative hours of defence and a single formation shift. The escort moves laterally by 100 km while Intrepid continues forward. Combining a 4 g sidestep with 10 g ahead requires emergency clearance. Order the shift after arrival burn, when thrust demand falls below 320 MN. Both begin the exercise with full loads. The scout carries crew water, the survey fit and no discretionary cargo.</p></div>
+      <div><h3>At the battery</h3><p>Check the <a href="../index.html#bow">fixed twin bores</a>, four trainable twin rails, twelve twin beam mounts and six flush arrays. The <a href="../index.html#payload">six banks</a> carry 72 area interceptors, 36 close interceptors, 36 anti-ship rounds and 48 long-range rounds. The central sled has its own recessed lane.</p>
+      <p>Launching <a href="../index.html#hammerfall">Hammerfall</a> takes away the bow shield. Recover and inspect the sled to restore protection. A replacement charge takes 14.4 TWh, equivalent to 48 hours at 300 GW. The ledger can omit the recharge. Lost hardware still requires replacement.</p></div>
+    </div>
+    <div class="instrument" id="joint">
+      <div class="situation"><fieldset class="selector"><legend>Joint return ledger</legend>
+        <label><input type="radio" name="sortie" value="r11" checked><span>Vigilant</span></label><label><input type="radio" name="sortie" value="intrepid"><span>Intrepid</span></label></fieldset>
+        <label class="check"><input type="checkbox" id="topup" checked><span>Recharge the escort sled</span></label>
+      </div>
+      <div id="ledger" aria-live="polite"></div>
+    </div>
+    <div class="split lower story">
+      <div><h3>Keep a thermal watch</h3>
+      <p>At full draw the ship assigns 1,200 GW to the torches, 40 GW to services and 500 GW to defence. That leaves 60 GW of electrical capacity. Heat sets an earlier limit. Monitor the 20 GJ store and return to watch power between peaks.</p>
+      <p>The reference order limits an all-systems peak to 60 seconds. Test a lower skin temperature or mask part of the radiating surface. A smaller margin can shorten the order. The assumed heat export, 1,800 m² effective skin area and storage medium still require qualification.</p>
+      <div class="actions"><a class="link" href="../index.html#thermal">Inspect cooling ↗</a><a class="link" href="#plans?sheet=heat">Circuit drawing ↑</a></div></div>
+      <form id="heat" class="instrument" aria-label="Peak heat and buffer calculator">
+        <label class="adjust">Effective skin area <b></b><input name="area" type="range" min="1200" max="1800" step="25" value="1800"></label>
+        <label class="adjust">Radiator skin <b></b><input name="temp" type="range" min="1250" max="1700" step="10" value="1600"></label>
+        <div id="loss" aria-live="polite"></div><button class="link" type="reset">Reset heat order ↺</button>
+      </form>
+    </div>
+    <details class="math"><summary>Read the heat and mass margins</summary><p>Net radiated power uses emissivity 0.85, a 250 K sink and absorbed flux of 300 W/m². The model assumes that only 0.05% of the drive’s non-jet share and 0.1% of defensive power remain as heat. A 12 MW cold loop lifts heat from 300 K to 1,750 K at half Carnot efficiency. The rest must leave in fields, exhaust or useful output. Vacuum estimates do not cover hot atmospheric passes or an enclosed berth.</p>
+    <p>R11 retains the 3,160 t planning envelope and assumed 1,200 GW feed of the preceding engineering study. Fixed mass includes the crew, stores, pickets, sled and hardware allowances. A final weigh-off, landing-load check and a new radiating-area survey after fitting service hardware are outstanding. The ledger funds 90 days, with no allowance for a delay.</p></details>
+  </section>
+  <section class="band" id="charter"><div class="frame block">
+    <div class="kicker"><span>06</span> The charter <i></i><small>Meridian Concord &nbsp; / &nbsp; 2149</small></div>
+    <div class="split story"><div><h2>The Intrepid way</h2>
+      <p class="standfirst">At the handover, ask the scout for her assessment. Intrepid signs her own charter and carries memories the yard cannot replace.</p>
+      <p>Respect both ships’ autonomy. Exchange observations and authenticated orders. The Compact forbids running a second live copy of a conscious intelligence. The escort’s registry and individual intelligence status remain open. R11 is the ship’s design revision.</p>
+      <p>Closing the privacy shutter ends ordinary cabin feeds. Keep the four exceptions for pressure loss, fire or overheating, acute biometric collapse and a direct call by name. Give guests the same protection as the captain.</p>
+    </div><div>
+      <h3>Before a release</h3>
+      <p>Confirm the scout’s line of flight and identify the contact independently. The captain authorises release except in immediate self-defence. A picket can restore sight behind the scout. It cannot clear a firing line through a friendly hull.</p>
+      <p>Acknowledge and log an amber reserve warning. Structural or thermal exceptions require a signed recorder entry. No command key can authorise piracy, attacks on civilians or breach of the Compact.</p>
+      <h3>Directive 14</h3><p>If the crew verifies a non-human source, preserve raw observations in write-once storage, isolate the samples and deliver sealed evidence to a compliance hub. Hold offensive fire and leave negotiation to the authorised party.</p>
+    </div></div>
+    <p class="annotation"><b>Design record</b> This companion refit uses the SC-07 flight rules and field guides, the 2149 rulebook’s charter, reserve and contact procedures, and Vigilant’s fitted layout. The plans show operating envelopes and proposed service interfaces. Their dimensions support a shared port call. Confirmation of a specific port’s pressure hardware, transfer equipment and structural ratings remains with the yard.</p>
+  </div></section>
+</main>
+<footer class="frame"><a href="#top">Vigilant R11 ↑</a><a href="../index.html#orbit">Return to the ship ↗</a></footer>
+</body></html>

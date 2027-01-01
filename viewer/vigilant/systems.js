@@ -1,0 +1,127 @@
+import spec from './ship.json' with {type:'json'}
+import {inAtmosphere} from '../environments.js'
+export const liftRect=[-.97,62.89,.97,65.94]
+export function inside([a,b,c,d],x,z,gap=0){return x>=a-gap&&x<=c+gap&&z>=b-gap&&z<=d+gap}
+export const height=t=>5.94*smooth((t-.23)/.77)
+export function smooth(t){t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
+const groups={door:'Pressure doors',fitting:'Crew fittings',ground:'Ground servicing',mission:'Mission equipment',dock:'Orbital transfer',station:'Orbital transfer',lift:'Boarding',scoops:'Collection',gear:'Landing'}
+export function systems(state){
+ const g=state.gateIndex={}
+ const gates=state.gates=Object.entries(spec.gates).map(([id,def])=>{
+   const gate={...def,id,group:groups[def.kind]||'Service',open:false,progress:0,held:0,deploy:['station','lift','gear','mission'].includes(def.kind)}
+   if(def.kind==='door')gate.autoClose=20
+   return g[id]=gate
+ })
+ const pairs={lift:['liftIn','liftAft'],dock:['liftAft','dockIn'],liftIn:['lift'],liftAft:['lift','dock'],dockIn:['dock']}
+ const active=id=>g[id]&&(g[id].open||g[id].progress>0||g[id].pending)
+ function occupied(a){
+   return a.rect&&state.mode==='walk'&&!state.ghost&&!state.chase&&inside(a.rect,state.position[0],state.position[2],.26)
+ }
+ function restriction(a){
+   if(state.landing&&(a.id==='lift'||a.kind==='ground'))return 'Wait for pad contact'
+   if(a.id==='gear')return 'Automatic with landing'
+   if(a.id==='scoops')return 'Automatic in atmospheric flight'
+   if(a.id==='station')return state.environment!=='dock'?'Choose orbital docking':a.open&&active('dock')?'Seal the outer hatch first':''
+   if(a.id==='dock'){
+     if(state.environment!=='dock')return 'Choose orbital docking'
+     if(!g.station?.open||g.station.progress<1)return 'Mate the station collar first'
+     if(state.inTube)return 'Clear the docking tube first'
+     if(!a.open&&state.mode==='walk'&&state.zone==='deck'&&Math.hypot(state.position[0],state.position[2]-68.61)<.83)return 'Stand clear of the floor plugs'
+   }
+   if(a.kind==='mission'&&(state.landed||state.environment==='dock'||state.environment==='warp'||inAtmosphere(state)))return 'Stowed for this location'
+   if(a.id==='lift'&&state.zone==='apron'&&state.mode==='walk'&&inside(liftRect,state.position[0],state.position[2],.22))return 'Step clear of the lift'
+   if((a.kind==='ground'||a.id==='lift')&&!state.landed)return 'Land on Caldera 09 first'
+   if(a.id==='lift'&&state.zone==='car'&&state.mode==='walk'&&!state.ghost&&(Math.abs(state.position[0])>.57||state.position[2]<63.04||state.position[2]>65.79))return 'Move to the centre of the platform'
+   if(a.open&&occupied(a))return 'Clear the threshold'
+   return ''
+ }
+ function set(a,open){
+   a.open=open;a.held=0;a.pending=false;a.wait=0
+ }
+ function request(id,open){
+   const a=g[id];if(!a||restriction(a))return false
+   if(open===undefined)open=!(a.open||a.pending)
+   if(!open){set(a,false);return true}
+   if(a.open&&!a.pending)return true
+   const peers=pairs[id]||[]
+   if(peers.some(active)||id==='lift'||id==='dock'){
+     if(peers.some(p=>g[p]&&occupied(g[p]))||state.inTube)return false
+     for(const p of peers)if(g[p])set(g[p],false)
+     a.pending=true;a.wait=1.35;return true
+   }
+   set(a,true);return true
+ }
+ function configure(env,reset=false,open=[]){
+   const changed=state.environment!==env
+   state.environment=env;state.landed=env==='berth';state.inTube=false
+   for(const a of gates){
+     if(reset||(changed&&(!['door','fitting'].includes(a.kind)||pairs[a.id]))){
+       set(a,false);a.progress=0
+     }
+     if(a.id==='gear'||a.id==='scoops'){
+       set(a,a.id==='gear'?state.landed:inAtmosphere(state))
+       if(reset||a.id==='gear')a.progress=+a.open
+     }
+   }
+   // Use exactly the same exclusion rules for an imported configuration.
+   const ordered=[...open].sort((a,b)=>Number(b==='station')-Number(a==='station'))
+   for(const id of ordered){
+     const a=g[id]
+     if(a&&!restriction(a)&&!(pairs[id]||[]).some(active)){
+       set(a,true);a.progress=1
+     }
+   }
+   tick(0)
+ }
+ function tick(dt){
+   for(const a of gates){
+     if(a.pending&&!(pairs[a.id]||[]).some(active)){
+       a.wait-=dt
+       if(a.wait<=0)set(a,!restriction(a))
+     }
+     if(a.id==='gear'&&a.progress===1)state.landing=false
+     if(a.autoClose&&a.open&&a.progress===1&&!state.holdDoors){
+       if(occupied(a))a.held=0
+       else if((a.held+=dt)>=a.autoClose)set(a,false)
+     }
+     const step=dt/(a.seconds||1.65)
+     if(!(occupied(a)&&!a.open))a.progress=a.open?Math.min(1,a.progress+step):Math.max(0,a.progress-step)
+     a.blocked=restriction(a)
+     state.pose[a.id]=a.progress
+   }
+ }
+ function canWalk(x,z){
+   const hit=r=>inside(r,x,z)
+   const lift=g.lift?.progress||0
+   if(state.zone==='apron'){
+     if(Math.abs(x)>70||z< -33||z>140)return false
+     if(inside(liftRect,x,z,.04)&&lift<1)return false
+     for(const [u,v] of [[3.05,31.68],[12,59.7],[10.7,73.4]])if(Math.abs(Math.abs(x)-u)<1.2&&Math.abs(z-v)<1.6)return false
+     return true
+   }
+   if(state.zone==='car'&&lift===1)return Math.abs(x)<=.56&&z<=65.76
+   if(state.zone==='car'&&lift>0&&lift<1)return inside(liftRect,x,z,-.15)
+   if(!(spec.walk||[]).some(hit)&&!hit(liftRect))return false
+   if(hit(liftRect)&&lift>.23&&state.zone!=='car')return false
+   if((spec.blocks||[]).some(r=>inside(r,x,z,.095)))return false
+   if(gates.some(a=>a.rect&&a.progress<.97&&inside(a.rect,x,z,.11)))return false
+   if(g.dock?.progress>0&&Math.hypot(x,z-68.61)<.82)return false
+   return true
+ }
+ function focus(){
+   const [x,,z]=state.position
+   if(state.mode!=='walk')return state.focus
+   if(state.ghost||state.seat||state.inTube)return ''
+   if(state.environment==='dock'&&Math.hypot(x,z-68.61)<1.38)return 'dock'
+   if(state.zone==='car'&&g.lift.progress===0&&z<63.37)return 'liftIn'
+   if(state.zone==='car'||(state.zone==='apron'&&inside(liftRect,x,z,1.4)))return 'lift'
+   if(state.zone==='apron')return ''
+   let nearest='',dist=2.1
+   for(const a of gates)if(a.rect){
+     const [u,v,w,t]=a.rect,d=Math.hypot(x-(u+w)/2,z-(v+t)/2)
+     if(d<dist){nearest=a.id;dist=d}
+   }
+   return nearest
+ }
+ return {g,request,configure,tick,canWalk,focus}
+}

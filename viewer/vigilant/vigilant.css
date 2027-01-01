@@ -1,0 +1,18 @@
+.iv #iv-mission .iv-option,.iv #iv-locations .iv-option{display:flex;gap:11px;width:100%;justify-content:flex-start;text-align:left;min-height:39px;padding-inline:14px}
+.iv #iv-mission .iv-option span,.iv #iv-locations .iv-option span{flex:1}
+.iv #iv-mission .iv-option svg,.iv #iv-locations .iv-option svg{opacity:1;color:var(--muted)}
+.iv #iv-locations .iv-option:not([aria-current=true]) svg:last-child{opacity:0}
+.iv #iv-locations .iv-option[aria-current=true] svg,.iv #iv-mission .iv-option:hover svg{color:var(--gold)}
+.iv .iv-location b{font-size:10.5px}
+.iv .iv-mission+.iv-doors{white-space:nowrap}
+.iv #iv-mission .iv-intro,.iv #iv-mission .iv-links{margin-inline:12px}
+.iv .r-help{color:var(--silver);line-height:1.6;font-size:13px}
+.iv .r-toast{position:absolute;left:50%;top:calc(var(--top) + 2 * var(--edge-y));transform:translateX(-50%);font-size:14px;padding:12px 18px;min-width:210px;text-align:center;color:var(--gold);pointer-events:none;z-index:6}
+.iv .iv-failure a{padding:8px}
+.iv .iv-choose-sky{max-width:145px}
+.iv .iv-preview svg .escort-chart{display:inline}
+.iv .iv-scope .escort-you{color:var(--gold)}
+@media(max-width:740px){.iv .r-toast{top:auto;bottom:30%;width:74vw}}
+
+.iv #iv-mission .iv-option svg,.iv #iv-locations .iv-option svg{visibility:visible}
+.iv #iv-locations .iv-option:not([aria-current=true]) svg:last-child{visibility:hidden}

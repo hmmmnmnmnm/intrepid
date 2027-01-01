@@ -1,0 +1,184 @@
+import '../interface/interface.css'
+import {template,icon} from '../interface/markup.js'
+import {createPicker} from '../interface/picker.js'
+import {createGates} from '../interface/gates.js'
+import {attachViewSwipe,attachStick} from '../interface/stick.js'
+import {fleet} from './fleet.js'
+import {environments} from '../environments.js'
+import spec from './ship.json' with {type:'json'}
+import {presets} from './views.js'
+import './vigilant.css'
+export const places=[...environments,{id:'dock',title:'Orbital docking'}]
+const symbol=id=>icon(id==='dock'?'bulkhead':id)
+export function controls(root,canvas,state,on,act){
+ root.innerHTML='<div class="iv">'+template+'</div>'
+ const $=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)]
+ const show=(s,yes)=>$(s).hidden=!yes, write=(s,value)=>{const el=$(s);if(el.textContent!==value)el.textContent=value}
+ const pressed=(b,p)=>b.setAttribute('aria-pressed',!!p)
+ for(const el of all('.iv-name'))el.innerHTML='<svg class="iv-wordmark" viewBox="0 0 167 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h6l6 12L18 0h6l-9 16H9ZM30 0h5v16h-5ZM46 0h17v4H47v8h11v-2h-6V7h11v9H45l-3-3V3ZM71 0h5v16h-5ZM84 0h5v12h13v4H84ZM106 16l9-16h7l9 16h-6l-1.5-3h-10l-1.5 3Zm9-6h7l-3.5-7ZM135 16V0h5l10 10V0h5v16h-5L140 6v10ZM159 0h21v4h-8v12h-5V4h-8Z" transform="scale(.927 1)"/></svg><span class="iv-registration"><b>R11</b>Picket destroyer</span>'
+ $('.iv-brand').setAttribute('aria-label','Vigilant, return to orbit')
+ write('.iv-failure h2','Unable to display Vigilant')
+ $('.iv-failure>div').innerHTML='<button class="iv-retry">Reload viewer</button><a href="guide/index.html">Plans</a><a download href="Vigilant.glb">Model</a>'
+ show('.iv-surface',false);show('.iv-status',true)
+ const removeFleet=fleet(root,1)
+ const locator=$('.iv-scope svg')
+ const rect=([a,b,c,d])=>'<rect x="'+a+'" y="'+b+'" width="'+(c-a)+'" height="'+(d-b)+'"/>'
+ locator.innerHTML='<g class="escort-chart"><path fill="#273b4c" stroke="#93a6ba" stroke-width=".4" d="M-4 0H4L10 22 19 30 22 46 18 71 14 90 10 96H-10L-14 90 -18 71 -22 46 -19 30 -10 22Z"/><g fill="#a2bdcf">'+spec.walk.map(rect).join('')+'</g><g fill="#506072">'+spec.blocks.map(rect).join('')+'</g><g fill="#ce8b29">'+state.gates.filter(g=>g.rect).map(g=>rect(g.rect)).join('')+'</g></g><path class="escort-you" d="M0-1.2 .85.9 0 .56 -.85.9Z" fill="#ffc04c" stroke="#080e15" stroke-width=".16"/>'
+ const views=createPicker({picker:$('#iv-picker'),presets,chart:$('.escort-chart'),on,select:v=>act('view',v.id)})
+ $('.iv-preview svg').setAttribute('viewBox','-5 -25 106 50')
+ const gates=createGates({panel:$('#iv-doors'),near:$('.iv-near'),canvas,on,read:()=>state,action:act})
+ const routeList=ids=>ids.split(' ').map(id=>'<button class="iv-option" data-view="'+id+'">'+icon(views.byId.get(id).mode)+'<span>'+views.byId.get(id).title+'</span>'+icon('next')+'</button>').join('')
+ const link=(route,title)=>'<a href="guide/index.html#'+route+'">'+title+icon('link')+'</a>'
+ const mission=$('#iv-mission .iv-scroll')
+ mission.innerHTML='<div class="iv-intro"><h3>Vigilant · R11</h3><p>Six crew · 192 cells · two pickets</p></div><h3>Escort</h3>'+routeList('escort alongside pickets hammerfall battery payload')+'<h3>Flight and collection</h3>'+routeList('jovian scoops processor tankage plant')+'<h3>Orbital transfer</h3>'+routeList('collar approach dock dockshaft transfer')+'<h3>Surface operations</h3>'+routeList('landed gear lift ride walkout refuel carbon canisters forwardport afterstarboard aftercanisters')+'<nav class="iv-links">'+link('procedure','Service procedures')+link('load','Load and reserves')+link('power','Power and cooling')+'</nav>'
+ const guide=$('#iv-guide .iv-scroll')
+ const tips=guide.querySelector('.iv-tips')
+ for(const c of [...guide.children])if(!c.classList.contains('iv-intro')&&!c.classList.contains('iv-quality')&&c!==tips&&!c.classList.contains('iv-credit'))c.remove()
+ tips.outerHTML='<nav class="iv-links">'+link('top','Vigilant field guide')+'<a href="guide/gallery.html">Ship gallery '+icon('link')+'</a>'+'<a id="r-plan">Plans'+icon('link')+'</a>'+link('charter','The Intrepid Way')+'<a download href="Vigilant.glb">3D model '+icon('download')+'</a></nav><div class="r-help"><p><kbd>Shift V</kbd> Switch ships &nbsp; <kbd>V</kbd> Views &nbsp; <kbd>/</kbd> Search</p><p><kbd>O</kbd> Doors &nbsp; <kbd>M</kbd> Mission &nbsp; <kbd>I</kbd> Nearby control</p><p><kbd>B</kbd> Cycle magazine covers &nbsp; <kbd>L</kbd> Lift</p><p><kbd>Q</kbd> Descend tube &nbsp; <kbd>E</kbd> Ascend</p><p>Drag to look around. Scroll to zoom. Click a service cover to operate it or select a bed in cutaway.</p><p><kbd>W A S D</kbd> Walk &nbsp; <kbd>Shift</kbd> Hurry &nbsp; <kbd>G</kbd> Fly</p><p><kbd>P</kbd> Pilot &nbsp; <kbd>X</kbd> Sit or stand &nbsp; <kbd>Y</kbd> Chase</p><p>In a chair use W/S for pitch, A/D to turn and Q/E to bank. In free flight use E/Q to rise or descend.</p><p><kbd>R</kbd> Reset &nbsp; <kbd>F</kbd> Full screen &nbsp; <kbd>H</kbd> Hide controls</p></div>'
+ const locations=$('#iv-locations .iv-scroll')
+ locations.innerHTML=places.map(e=>'<button class="iv-option" data-env="'+e.id+'">'+symbol(e.id)+'<span>'+e.title+'</span>'+icon('check')+'</button>').join('')
+ const more=$('.iv-location-stills')
+ more.href='guide/index.html#procedure';more.innerHTML='Read service procedures '+icon('link')
+ const cut=$('#iv-cut'),level=$('.iv-level select'),tank=$('#iv-tank')
+ cut.min=-5;cut.max=9.3
+ for(const v of presets.filter(v=>v.mode==='cutaway'))level.add(new Option(v.title,v.id))
+ tank.add(new Option('All tanks',''))
+ const names=new Set(Object.values(spec.groups).map(g=>g.tank).filter(Boolean))
+ for(const t of [...names].sort())tank.add(new Option(t,t))
+ const chairs=$('.iv-stations')
+ chairs.replaceChildren(...spec.seats.map(s=>new Option(s.title,s.id)))
+ let panel,trigger,active,map=false,toastTimer
+ const toast=document.createElement('output')
+ toast.className='r-toast iv-bar';toast.hidden=true;$('.iv-surface').append(toast)
+ function notify(message){toast.textContent=message;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,3300)}
+ function close(focus=false){
+   if(!panel)return
+   panel.hidden=true;trigger?.setAttribute('aria-expanded','false')
+   if(focus)trigger?.focus({preventScroll:true})
+   panel=null;views.reset();gates.reset()
+ }
+ function toggle(id,search=false){
+   if(panel?.id===id&&!search)return close(true)
+   close();document.exitPointerLock?.()
+   panel=$('#'+id);trigger=$('button[aria-controls="'+id+'"]')
+   trigger.setAttribute('aria-expanded','true');panel.hidden=false
+   if(id==='iv-picker')views.open(active,search)
+   else if(id==='iv-doors')gates.open()
+   else {panel.querySelector('.iv-scroll').scrollTop=0;(panel.querySelector('[aria-current=true]')||panel.querySelector('.iv-close')).focus({preventScroll:true})}
+ }
+ const step=n=>act('view',views.views[(active.index+n+views.views.length)%views.views.length].id)
+ const release=attachStick($('.iv-stick'),on,p=>act('stick',p))
+ const swipe=attachViewSwipe($('.iv-choose'),on,()=>toggle('iv-picker'),step)
+ const click=(q,fn)=>on($(q),'click',fn)
+ for(const b of all('.iv-top button[aria-controls]'))on(b,'click',()=>toggle(b.getAttribute('aria-controls')))
+ for(const b of all('[data-tool]:not([data-tool=gate])'))on(b,'click',()=>act(b.dataset.tool))
+ for(const b of all('.iv-close'))on(b,'click',()=>close(true))
+ for(const b of all('[data-view]'))on(b,'click',()=>act('view',b.dataset.view))
+ for(const b of all('[data-env]'))on(b,'click',()=>act('env',b.dataset.env))
+ for(const b of all('[data-mode]'))on(b,'click',()=>act('view',({orbit:'orbit',cutaway:'deckplan',walk:'command'})[b.dataset.mode]))
+ for(const b of all('[data-quality]'))on(b,'click',()=>act('quality',b.dataset.quality))
+ for(const b of all('.iv-sound'))on(b,'click',()=>act('sound',!state.sound))
+ for(const b of all('[data-steer]')){
+    on(b,'pointerdown',e=>{b.setPointerCapture(e.pointerId);act('steer',[b.dataset.steer,true])})
+    on(b,'lostpointercapture',()=>act('steer',[b.dataset.steer,false]))
+ }
+ on($('#iv-volume'),'input',e=>act('volume',Number(e.target.value)/100))
+ on(chairs,'change',()=>act('seat',chairs.value))
+ on(tank,'change',()=>act('tank',tank.value))
+ on(cut,'input',()=>act('cut',Number(cut.value)))
+ on(level,'change',()=>act('view',level.value))
+ write('[data-climb=down] span','Descend');write('[data-climb=up] span','Ascend')
+ show('[data-ladder-gate]',false)
+ click('[data-climb=down]',()=>act('climb','down'));click('[data-climb=up]',()=>act('climb','up'))
+ click('.iv-pilot',()=>act('pilot'));click('.iv-sit',()=>act('sit'))
+ click('.iv-prev',()=>step(-1));click('.iv-next',()=>step(1))
+ click('.iv-choose-sky',()=>toggle('iv-locations'))
+ click('.iv-brand',()=>act('view','orbit'))
+ click('.iv-retry',()=>location.reload());click('.iv-full',()=>act('full'))
+ on(document,'pointerdown',e=>{if(panel&&!panel.contains(e.target)&&!trigger.contains(e.target))close()})
+ on(document,'keydown',e=>{
+   if(e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+   if(e.key==='Escape'){if(panel)close(true);else act('escape');return}
+   if(e.target.matches('input,textarea,select')||e.repeat)return
+   if(e.key==='/'||e.code==='KeyV'){e.preventDefault();toggle('iv-picker',e.key==='/');return}
+   if(e.key==='?'){toggle('iv-guide');return}
+   if(['KeyO','KeyM'].includes(e.code)){toggle(e.code==='KeyO'?'iv-doors':'iv-mission');return}
+   if(panel)return
+   if(e.key==='['||e.key===']')return step(e.key==='['?-1:1)
+   if(/^[1-7]$/.test(e.key))return act('view',['orbit','stern','deckplan','command','galley','workshop','magazine'][Number(e.key)-1])
+   const key={KeyL:'lift',KeyB:'doors',KeyI:'local',KeyG:'ghost',KeyF:'full',KeyH:'hide',KeyN:'sound',KeyP:'pilot',KeyX:'sit',KeyY:'chase',KeyR:'reset'}[e.code]
+   if(key)act(key)
+ })
+ function progress(n){$('.iv-track').setAttribute('aria-valuenow',n);$('.iv-track span').style.transform='scaleX('+(n/100)+')';write('.iv-percent',n+'%')}
+ function fail(e){show('.iv-surface',false);show('.iv-status',true);show('.iv-loading',false);show('.iv-failure',true);write('.iv-failure p',e.message)}
+ function sound(){
+   for(const b of all('.iv-sound')){pressed(b,state.sound);b.innerHTML=icon(state.sound?'sound':'silent');b.title=(state.sound?'Mute':'Enable')+' ship ambience (N)'}
+   $('#iv-volume').value=Math.round(state.volume*100);write('output[for=iv-volume]',state.sound?$('#iv-volume').value+'%':'Off')
+ }
+ function current(){
+   close();release();swipe()
+   active?.button.removeAttribute('aria-current')
+   active=views.byId.get(state.id);active.button.setAttribute('aria-current','true')
+   write('.iv-category>b',active.group);write('.iv-category>span',String(active.index+1).padStart(2,'0')+' / '+views.views.length)
+   write('.iv-title',active.title)
+   write('#iv-guide .iv-intro h3',active.title);write('#iv-guide .iv-intro p',active.text)
+   for(const b of all('[data-mode]'))pressed(b,b.dataset.mode===state.mode&&!state.seat)
+   pressed($('.iv-pilot'),state.seat)
+   for(const b of all('[data-in]'))b.hidden=!b.dataset.in.split(' ').includes(state.mode)
+   $('.iv').classList.toggle('iv-landed',state.landed)
+   const env=places.find(e=>e.id===state.environment)
+   $('.iv-location').title='Change location · '+env.title
+   $('.iv-location').setAttribute('aria-label','Location, '+env.title)
+   $('.iv-location').innerHTML=symbol(env.id)+'<span>Location<b>'+env.title+'</b></span>'+icon('up')
+   for(const b of all('[data-env]'))b.dataset.env===env.id?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')
+   show('.iv-tank',['tankage','water'].includes(state.id))
+   show('[data-covers]',state.mode!=='walk'&&$('.iv-tank').hidden&&!state.view.env&&!state.view.formation&&!state.gateIndex.forward.blocked)
+   show('[data-lift]',state.landed&&state.mode==='orbit')
+   show('[data-tool=lock]',!!canvas.requestPointerLock);show('[data-tool=chase]',!!state.seat);show('[data-tool=ghost]',!state.seat)
+   show('.iv-locator',map&&state.mode==='walk'&&!state.chase)
+   const isBridge=['command','watch'].includes(state.id)
+   show('.iv-seating',isBridge&&!state.ghost&&(state.seat||state.position[2]<35.2))
+   show('.iv-flight',state.seat&&!state.landed&&state.environment!=='dock');show('.iv-choose-sky',state.seat&&(state.landed||state.environment==='dock'))
+   chairs.hidden=!state.seat;chairs.value=state.seat?.id||'captain'
+   write('.iv-sit b',state.seat?'Stand':'Sit')
+   show('.iv-full',document.fullscreenEnabled)
+   $('.iv-full').setAttribute('aria-label','Full screen');$('.iv-full').title='Full screen (F)'
+   for(const b of all('[data-quality]'))pressed(b,state.high===(b.dataset.quality==='high'))
+   sound();update()
+ }
+ function update(){
+   gates.update(state)
+   show('.iv-ladder',state.atLadder)
+   if(state.atLadder){
+     show('[data-climb=up]',state.inTube&&state.down)
+     show('[data-climb=down]',!state.down)
+     write('.iv-ladder-name',state.descent===1?'Station bulkhead':'Docking tube')
+   }
+   if(state.message){notify(state.message);state.message=''}
+   for(const [id,flag] of Object.entries({spin:state.spin,lift:state.gateIndex.lift.open,doors:state.gateIndex.forward.open,map,ghost:state.ghost,chase:state.chase}))pressed($('[data-tool="'+id+'"]'),flag)
+   if(state.mode==='cutaway'){
+     cut.value=state.section;write('output[for=iv-cut]',state.section.toFixed(2)+' m')
+     level.value=state.section===state.view.section?state.id:'';tank.value=state.tank
+   }
+   $('#r-plan').href='guide/index.html#plans'+(state.tank?'?tank='+state.tank:state.landed||state.environment==='dock'?'?sheet=access':'')
+   if(state.mode==='walk'){
+     const [x,,z]=state.position
+     const watching=z>=31.1&&z<35.1&&Math.abs(x)>=3.96&&Math.abs(x)<=7.61
+     show('.iv-seating',!state.ghost&&(state.seat||watching))
+   }
+   if(state.seat){
+     const {pitch,heading,bank}=state.instruments
+     all('.iv-axis output').forEach((o,i)=>o.textContent=[pitch,heading,bank][i]+'°')
+     $('.iv-attitude i').style.transform='translateY('+(pitch*.24)+'px) rotate('+(-bank)+'deg)'
+   }
+   if(!$('.iv-locator').hidden){
+     const [x,,z]=state.position
+     locator.setAttribute('viewBox',[x-12,z-12,24,24].join(' '))
+     $('.escort-you').setAttribute('transform','translate('+x+' '+z+') rotate('+state.heading+')')
+     write('.iv-locator figcaption',state.zone==='apron'?'Apron':state.zone==='car'?'Lift':'Station '+z.toFixed(1))
+   }
+ }
+ on(document,'pointerlockchange',()=>$('.iv-surface').classList.toggle('iv-captured',document.pointerLockElement===canvas))
+ on(document,'fullscreenchange',()=>$('.iv-full').innerHTML=icon(document.fullscreenElement?'exit':'expand'))
+ return {progress,fail,current,update,close,sound,notify,ready(){show('.iv-status',false);show('.iv-surface',true)},map(){map=!map;current()},hide(h){$('.iv').hidden=h??!$('.iv').hidden},busy:()=>!!panel||!!$('.fleet-menu[open]'),dispose(){removeFleet();release();swipe();clearTimeout(toastTimer)}}
+}

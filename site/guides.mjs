@@ -132,7 +132,7 @@ export function publishGuides({put,stamp,icon,e,byId,register}) {
   <meta name="description" content="${e(g.about)}">
   <meta property="og:title" content="Intrepid SC-07 · ${g.title}">
   <meta property="og:description" content="${e(g.about)}">
-  <meta property="og:image" content="https://gersham.github.io/intrepid/photos/${g.photo}.webp">
+  <meta property="og:image" content="https://hmmmnmnmnm.github.io/intrepid/photos/${g.photo}.webp">
   <meta property="og:image:alt" content="${e(byId.get(g.photo).caption)}">
   <meta property="og:type" content="article">
   <meta name="twitter:card" content="summary_large_image">
@@ -185,7 +185,7 @@ ${body}
         <summary>Technical references</summary>
         <ul>${library[id].map(([name,url])=>`<li><a href="${e(url)}">${e(name)}</a></li>`).join('\n')}</ul>
       </details>
-      <p><a href="https://github.com/gersham/intrepid/blob/main/FLIGHT.md">Flight manual</a> &nbsp;·&nbsp; <a href="https://github.com/gersham/intrepid/blob/main/CREDITS.md">Credits and licences</a></p>
+      <p><a href="https://github.com/hmmmnmnmnm/intrepid/blob/main/FLIGHT.md">Flight manual</a> &nbsp;·&nbsp; <a href="https://github.com/hmmmnmnmnm/intrepid/blob/main/CREDITS.md">Credits and licences</a></p>
     </div>
   </div>
 </footer>

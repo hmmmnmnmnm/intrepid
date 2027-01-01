@@ -6,6 +6,7 @@ import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
+import {checkVigilant} from '../viewer/vigilant/check.mjs'
 import {viewRoute} from '../viewer/routes.js'
 import {tankRegister} from './tanks.mjs'
 import {presets} from '../viewer/presets.js'
@@ -97,7 +98,7 @@ function verify(href,from=base){
   const url=new URL(href,from)
   if(url.origin!==new URL(base).origin){
     assert.equal(url.protocol,'https:')
-    assert(['github.com','www.solarsystemscope.com','creativecommons.org','gersham.github.io'].includes(url.hostname),url.hostname)
+    assert(['github.com','www.solarsystemscope.com','creativecommons.org','hmmmnmnmnm.github.io'].includes(url.hostname),url.hostname)
     return
   }
   assert(url.href.startsWith(base),url.href)
@@ -183,7 +184,13 @@ assert.equal(guideLink.getAttribute('href'), guide+'?v='+version(guide))
 assert(guideLink.textContent.includes('38 pages · PDF · '+(statSync(local(guide)).size/1e6).toFixed(1)+' MB'))
 assert.equal(readFileSync(local(guide)).subarray(0,5).toString(), '%PDF-')
 for (const route of Object.values(JSON.parse(readFileSync(new URL('./guide-views.json',import.meta.url))))) verify(viewerUrl+route)
-const expectedExtra=new Set(['.nojekyll','cover.jpg','viewer/payload/Intrepid.glb'])
+const escortUrl='viewer/vigilant/?v='+version('viewer/vigilant/index.html')+'#'
+for(const id of ['orbit','escort'])assert($('.hero a[href="'+escortUrl+id+'"]'),'Missing Vigilant link to '+id)
+for(const path of ['viewer/index.html','viewer/vigilant/index.html']){
+  for(const textToFind of ['fleet-choose','Choose a ship','Vigilant','Intrepid'])
+    assert(text(path).includes(textToFind),'Missing ship picker in '+path)
+}
+const expectedExtra=new Set([...checkVigilant(),'.nojekyll','cover.jpg','viewer/payload/Intrepid.glb'])
 for(const name of readdirSync(root,{recursive:true})){
   const info=statSync(local(name))
   if(!info.isFile())continue
@@ -311,11 +318,11 @@ console.log('Passed filters, stations, portraits, lightbox, keyboard, swipe, his
 // Read the same directory URLs and versioned GLB a visitor receives. Keep
 // ordinary local checks offline and report every stale file in one pass.
 if (process.argv.includes('--live')) {
-  const origin = 'https://gersham.github.io/intrepid/'
+  const origin = 'https://hmmmnmnmnm.github.io/intrepid/'
   // Also check bookmarks that go straight to the plan or the ship, and
   // the return trip from the viewer to the same plan.
   const requests = publicFiles.map(file => [file, versions.get(file)])
-  requests.push(['viewer/index.html'], ['plans.html'], ['plans.html', version('viewer/index.html')])
+  requests.push(['viewer/index.html'], ['viewer/vigilant/index.html'], ['plans.html'], ['plans.html', version('viewer/index.html')])
   const pending = requests.values()
   const failures = []
   async function verifyPublishedFiles() {
