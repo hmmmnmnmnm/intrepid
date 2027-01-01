@@ -52,6 +52,8 @@ const surface=`
 const lampPars=`
 uniform highp sampler3D roomFlux;
 uniform vec3 fieldOrigin, fieldScale;
+uniform vec2 bridgeRooms;
+uniform sampler2D bowRadiance;
 uniform int stripCount;
 uniform float interiorWeight;
 uniform vec4 stripPoint[4], stripAxis[4], stripAim[4], stripColor[4];
@@ -68,6 +70,30 @@ if (interiorWeight>0.) {
   irradiance+=bounce*(.15+.39*max(0.,N.y)+.08*abs(N.x));
   ivec3 cell=ivec3(uvw*vec3(textureSize(roomFlux,0)));
   float receiver=round(texelFetch(roomFlux,cell,0).a*255.);
+  // Let the console wash and overhead coves read on vertical bezels and
+  // shoulder restraints even when the nearest four reflections change.
+  if(receiver==bridgeRooms.x || receiver==bridgeRooms.y) {
+    float edge=pow(1.-saturate(dot(N,V)),2.);
+    irradiance+=min(bounce,vec3(5.))*(.18+.23*edge)*(1.-abs(N.y));
+    irradiance+=vec3(.14,.21,.27)*(.6+edge);
+  }
+  if(receiver==bridgeRooms.x) {
+    // Approximate the curved display as three broad luminous panels.
+    // A high mip integrates the actual horizon, so the wash fades with
+    // the planet when the ship turns away and never crosses the liner.
+    for(int j=-1;j<=1;j++) {
+      float offset=float(j);
+      vec3 delta=vec3(2.37*offset,-1.63,43.82+.15*abs(offset))-P;
+      float d2=dot(delta,delta);
+      vec3 L=delta*inversesqrt(.01+d2);
+      vec3 sky=textureLod(bowRadiance,vec2(.5+.31*offset,.42),8.4).rgb;
+      float incidence=max(0.,dot(N,L));
+      irradiance+=sky*(1.6+9.2*incidence)/(2.4+d2);
+      // Broad, low-contrast reflection on the brushed deck and armrests.
+      float glint=pow(max(0.,dot(R,L)),9.);
+      reflectedLight.directSpecular+=sky*glint*incidence*.21/(1.+.15*d2);
+    }
+  }
   for(int j=0;j<stripCount;j++) {
     vec3 offset=stripPoint[j].xyz-P;
     float d2=dot(offset,offset);
@@ -130,7 +156,8 @@ export function fitMaterials(hull,scene,spec,grain){
  flux.needsUpdate=true
  const slots=()=>({value:Array.from({length:4},()=>new T.Vector4())})
  const uniforms={
-   roomFlux:{value:flux},fieldOrigin:{value:new T.Vector3(...field.origin)},fieldScale:{value:new T.Vector3(...field.scale)},
+   bowRadiance:{value:null},roomFlux:{value:flux},fieldOrigin:{value:new T.Vector3(...field.origin)},fieldScale:{value:new T.Vector3(...field.scale)},
+   bridgeRooms:{value:new T.Vector2(field.ids.get('01-C09')??-1,field.ids.get('01-P07')??-1)},
    stripCount:{value:0},interiorWeight:{value:0},stripPoint:slots(),stripAxis:slots(),stripAim:slots(),stripColor:slots()
  }
  const seen=new Set(),plates=new Map(),holes=coamings(spec),opened={value:new T.Vector3()}
@@ -195,6 +222,7 @@ export function fitMaterials(hull,scene,spec,grain){
  // is independent of the scout's probe bounds and deck packing.
  const overhead=new T.Data3DTexture(new Uint8Array([128,255,128,255]),1,1,1)
  overhead.needsUpdate=true
+ update.bow=uniforms.bowRadiance
  update.uniforms={cabinDirection:{value:overhead}}
  update.dispose=()=>{marks.dispose();flux.dispose();overhead.dispose()}
  return update

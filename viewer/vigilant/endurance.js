@@ -1,6 +1,6 @@
 import ratings from '../../docs/viewer/vigilant/guide/ratings.js'
 
-// The guide retains 'r11' as the profile key for the current R14 fit.
+// The guide retains 'r11' as the profile key for the current R15 fit.
 const ship=ratings.profiles.r11
 const {standby,transfer,fire,all,watchRecovery}=ratings.heatCheck()
 const loads={watch:standby,drive:transfer,defence:fire,full:all}

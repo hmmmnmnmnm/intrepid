@@ -1,7 +1,6 @@
 // All positions and extents in [starboard, height, station] metres. The
 // pressure deck, service tubes and upper deck overlap in plan.
-const contains=([a,b,c,d],x,z)=>a<=x&&x<=c&&b<=z&&z<=d
-const area=({rect:[x,y,u,v]})=>(u-x)*(v-y)
+import {roomLayout} from './routes.js'
 const sat=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>sat(x)**2*(3-2*sat(x))
 const deckFor=y=>y>1.57?'upper':y>0?'service':'deck'
@@ -10,20 +9,16 @@ const defaultRGB=warm=>warm?[1,.66,.38]:[.68,.86,1]
 // and the smaller task wells at the back of the crew quarters.
 const ceilingGain={
   '01-P02':.25,'01-S02':.25, '01-P03':.30,'01-S03':.30,
-  '01-P05':.58,'01-S05':.56, '01-P07':.31,'01-S07':.31,
+  '01-P05':.58,'01-S05':.56, '01-P07':.37,'01-S07':.31,
+  '01-C09':.36,
   '01-P10':.078,'01-P12':.205,
   '02-P01':.176,'02-S01':.176,'01-S12':.31,
   '03-P01':.32,'03-P02':.31,'03-S01':.39,'03-S02':.36
 }
 
 export function lightLayout(spec){
-  const rooms=[...spec.compartments].sort((a,b)=>area(a)-area(b))
+  const {rooms,tubes,zoneAt}=roomLayout(spec)
   const byId=new Map(rooms.map(r=>[r.id,r]))
-  const tubes=spec.levels.service.clearance
-  const zoneAt=(zone,x,z)=>{
-    if(zone==='service'&&tubes.some(r=>contains(r.rect,x,z)))return 'tube'
-    return rooms.find(r=>r.zone===zone&&contains(r.rect,x,z))?.id
-  }
   // Old export pairs are useful when reviewing the new rig against R13.
   const records=spec.lighting||spec.fixtures.map(([x,y,z,p,w],i)=>{
     const zone=deckFor(y),room=zoneAt(zone,x,z)
@@ -34,11 +29,16 @@ export function lightLayout(spec){
     const task=f.role==='task',tube=f.room==='tube',eva=f.room==='01-P10'
     // Luminous rectangles are in linear RGB. Roll off the near-field
     // response by the emitter's width to protect the helmet and chrome.
+    const bridge=f.room==='01-C09',battle=f.room==='01-P07'
     const gain=task ? (eva ? .111 : f.id.startsWith('d8') ? .225 : .32) : tube ? .215 : ceilingGain[f.room]||.223
     // Alternate warm and cool work pools. Retain a neutral overhead at
     // the forward consoles to separate the flight displays from the seats.
     let color=f.color
-    if(task&&!eva)color=[1,.64,.36]
+    // Warm segments of the command ring against the cool longitudinal rails.
+    // Preserve the separate rescue light on the Relief bridge's port wall.
+    if(bridge)color=f.color[0]>.9?[1,.58,.26]:[.49,.81,1]
+    else if(battle)color=f.color[0]>.9?[1,.56,.28]:[.45,.79,1]
+    else if(task&&!eva)color=[1,.64,.36]
     else if(f.room==='01-P12'&&f.position[2]>74)color=[.62,.81,1]
     else if(f.room==='01-S12'||f.room==='03-P02')color=[1,.77,.54]
     else if(f.room==='03-S01')color=[1,.83,.625]
@@ -46,8 +46,21 @@ export function lightLayout(spec){
     else if(!task&&color[0]===1)color=[1,.68,.416]
     const flux=color.map(v=>v*f.power*gain)
     const radius=task?2.32:tube?2.12:f.power<15?2.7:4.86
-    return {...f,flux,task,radius,soft:task?.068:tube?.086:.21}
+    return {...f,flux,task,radius,soft:task?(battle?.14:.068):tube?.086:bridge?.32:.21}
   })
+  // Diffuse screen spill follows the exported seat heights, including the
+  // raised captain. Keep the four reflection slots for real light fixtures.
+  const spill=[]
+  for(const {id,eye:[x,y,z],target} of spec.seats||[]){
+    const room=zoneAt('deck',x,z)
+    if(room!=='01-C09'&&room!=='01-P07')continue
+    const battle=room==='01-P07'
+    const dx=battle?0:target[0]-x,dz=battle?-1:target[2]-z
+    const len=Math.hypot(dx,dz),reach=battle?.70:.83
+    spill.push({room,position:[x+reach*dx/len,y-(battle?0:id==='captain'?.43:.37),z+reach*dz/len],
+      aim:[-.97*dx/len,battle?-.24:.24,-.97*dz/len],
+      flux:id==='battleDefence'?[2.15,.95,.36]:[.32,1.64,2.18],radius:1.72})
+  }
   // A door plane joins the compartments immediately to either side. This
   // includes the wash cells nested in a cabin and the eight tube entries.
   const doors=[]
@@ -98,13 +111,13 @@ export function lightLayout(spec){
     for(const f of near)f.weight*=smooth((f.score-cutoff)/(.007+.57*cutoff))
     return {room,near}
   }
-  return {rooms,tubes,zoneAt,lights,doors,select}
+  return {rooms,tubes,zoneAt,lights,spill,doors,select}
 }
 
 // Low-frequency bounce stays attached to the deck as the four glossy
 // highlights move. Rasterize owner cells from large to small at 3 x 4 x 2.5
 // samples/m. All axes fit the WebGL2 minimum 3-D texture limit.
-export function deckField({rooms,tubes,lights}){
+export function deckField({rooms,tubes,lights,spill=[]}){
   const nx=132,ny=30,nz=240
   const dx=3,dy=4,dz=2.5,x0=-22,y0=-3.125
   const cells=nx*ny*nz,owner=new Uint8Array(cells)
@@ -121,13 +134,13 @@ export function deckField({rooms,tubes,lights}){
   }
   for(const r of [...rooms].reverse()){
     const [lo,hi]=r.zone==='upper'?[1.57,4]:r.zone==='service'?[-.31,1.57]:[-2.93,-.31]
-    paint(r.id,r.rect,lo,hi)
+    for(const rect of r.rects)paint(r.id,rect,lo,hi)
   }
   for(const r of tubes)paint('tube',r.rect,r.height-.65,r.height+.51)
   const rgb=new Float32Array(cells*3)
-  for(const f of lights){
+  for(const f of [...lights,...spill]){
     const [u,h,v]=f.position,[r,g,b]=f.flux,R=f.radius
-    const a=ix(u-R),c=ix(u+R),start=iy(h-R),end=iy(h+.25),last=iz(v+R)
+    const a=ix(u-R),c=ix(u+R),start=iy(h-R),end=iy(h+(f.aim[2]>.9?R:.25)),last=iz(v+R)
     const room=ids.get(f.room)
     if(!room)continue
     for(let z=iz(v-R);z<last;z++)for(let y=start;y<end;y++){

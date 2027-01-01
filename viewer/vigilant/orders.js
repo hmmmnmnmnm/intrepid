@@ -20,15 +20,20 @@ export const stations={
 export const loads={watch:'Watch',drive:'Drive',defence:'Defence',full:'Full'}
 // The shorter patrol has 360 watch hours available for 48 h recharges.
 export const maxRecharges=Math.floor(360/48)
+// The restricted watch bill leaves Okoro ashore. Preserve a transfer to Park.
+export function officerFor(crew,officer){
+  return crew===8&&officer==='Okoro'?'Tan':officer
+}
 export function readOrder(query=new URLSearchParams()){
   const option=(key,map,fallback)=>Object.hasOwn(map,query.get(key))?query.get(key):fallback
   const posture=option('posture',postures,'patrol')
   const flag=key=>query.get(key)==='1'
   const count=(key,max)=>Math.min(max,Math.max(0,Math.floor(Number(query.get(key)))||0))
+  const crew=[6,8,10].includes(+query.get('crew'))?+query.get('crew'):10
   return {posture,station:option('station',stations,'solo'),load:option('load',loads,'watch'),
-    crew:[6,8,10].includes(+query.get('crew'))?+query.get('crew'):10,
+    crew,
     survivor:flag('survivor'),dash:option('dash',{none:1,fast:1,slow:1},'none'),legacy:flag('legacy'),outage:flag('outage'),
-    officer:option('officer',{Tan:1,Okoro:1,Relief:1},'Tan'),hold:flag('hold'),used:count('used',96),isolate:flag('isolate'),
+    officer:officerFor(crew,option('officer',{Tan:1,Okoro:1,Relief:1},'Tan')),hold:flag('hold'),used:count('used',96),isolate:flag('isolate'),
     lost:flag('lost'),mixed:flag('mixed'),heat:Math.round(count('heat',100)/5)*5,check:flag('check'),spent:flag('spent'),cycles:count('cycles',maxRecharges)}
 }
 const defaults=readOrder()
@@ -37,8 +42,8 @@ export function bridgeState(order,pose){
   const isolated=order.isolate?36:0
   const ready=132-(order.used||0)-isolated
   const shield=order.lost?'LOST':pose.sled>0?'AWAY':order.check?'INSPECT':'READY'
-  const officer=order.officer||'Tan'
-  const refusal=officer==='Relief'?'CONN ONLY':(order.crew||10)<10?'RESTRICTED':order.hold?'HOLD':'ON WATCH'
+  const officer=officerFor(order.crew,order.officer||'Tan')
+  const refusal=officer==='Relief'?'DEFENCE ONLY':(order.crew||10)<10?'RESTRICTED':order.hold?'HOLD':'ON WATCH'
   return {ready,open,isolated,shield,officer,refusal,contact:order.posture==='intercept'?'K4 / 1.11 km':order.posture==='screen'?'B2 / 4.8 km':'CLEAR'}
 }
 // URL values describe the drill. A missing sled belongs to the local ship and
@@ -52,7 +57,8 @@ export function missing(){
 }
 export function writeOrder(q,order){
   for(const k of Object.keys(defaults)){
-    if(order[k]!==defaults[k])q.set(k,order[k]===true?'1':order[k])
+    const value=k==='officer'?officerFor(order.crew,order.officer):order[k]
+    if(value!==defaults[k])q.set(k,value===true?'1':value)
   }
 }
 export function matches(order,g){

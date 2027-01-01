@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {applyPosture,matches,readiness,readOrder,sledStep,stow,writeOrder} from './orders.js'
+import {applyPosture,bridgeState,matches,officerFor,readiness,readOrder,sledStep,stow,writeOrder} from './orders.js'
 import {systems} from './systems.js'
 
 function vessel(){
@@ -92,11 +92,24 @@ test('order URL round trip preserves plan, manually selected station and pending
  const q=new URLSearchParams()
  writeOrder(q,readOrder())
  assert.equal(q.size,0)
- const order={...readOrder(),crew:8,officer:'Okoro',used:6,hold:true,isolate:true,dash:'slow',legacy:true,survivor:true,posture:'screen',station:'trail',load:'drive',mixed:true,heat:35,check:true,spent:true,cycles:2}
+ const order={...readOrder(),crew:8,officer:'Relief',used:6,hold:true,isolate:true,dash:'slow',legacy:true,survivor:true,posture:'screen',station:'trail',load:'drive',mixed:true,heat:35,check:true,spent:true,cycles:2}
  writeOrder(q,order)
  assert.deepEqual(readOrder(new URLSearchParams(q.toString())),order)
  assert.deepEqual(readOrder(new URLSearchParams('posture=unknown&load=constructor&station=bad&heat=-5')),readOrder())
  assert.equal(readOrder(new URLSearchParams('heat=48')).heat,50)
+})
+
+test('the eight-person watch bill returns command to Tan when the deputy is absent',()=>{
+ const full=readOrder(new URLSearchParams('officer=Okoro'))
+ assert.equal(full.officer,'Okoro')
+ assert.equal(officerFor(8,full.officer),'Tan')
+ assert.equal(officerFor(8,'Relief'),'Relief')
+ const stale={...full,crew:8}
+ const q=new URLSearchParams()
+ writeOrder(q,stale)
+ assert.equal(q.toString(),'crew=8')
+ assert.equal(bridgeState(stale,{}).officer,'Tan')
+ assert.deepEqual(readOrder(new URLSearchParams('crew=8&officer=Okoro')),readOrder(q))
 })
 
 test('a saved spent sled can be recovered, but a camera cannot deploy it again',()=>{

@@ -1,7 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {reading} from './instruments.js'
+import {bridgeFeedsActive,instrument,plateUV,reading} from './instruments.js'
+import {BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute} from 'three'
 import {readOrder,applyPosture} from './orders.js'
+import {project} from './endurance.js'
 import {systems} from './systems.js'
 import {flightControls} from '../control/flight.js'
 import spec from './ship.json' with {type:'json'}
@@ -16,13 +18,14 @@ test('helm, relief and navigation follow the flight axes independently of where 
   assert.deepEqual(helm,{...state.instruments,environment:'moon'})
   assert(helm.heading>0&&helm.pitch>0&&helm.bank>0)
   assert.deepEqual(reading('RELIEF HELM',state),helm)
-  assert.deepEqual(reading('navigation',state),{environment:'moon',heading:helm.heading})
+  assert.deepEqual(reading('navigation',state),{environment:'moon',heading:helm.heading,pickets:[0,0]})
+  assert.deepEqual(reading('battleHelm',state),helm)
   flight.reset()
   assert.deepEqual(reading('pilot',state),level)
   assert.equal(reading('FEED 1',state),null)
 })
 
-test('the two watches distinguish the order from actual equipment travel',()=>{
+test('the command and defence desks distinguish the order from actual equipment travel',()=>{
   const state={order:readOrder(),pose:{},mode:'orbit'}
   const sys=systems(state)
   sys.configure('earth')
@@ -43,6 +46,137 @@ test('the two watches distinguish the order from actual equipment travel',()=>{
   assert.equal(reading('operations',state).open,12)
   assert.deepEqual(reading('sensor',state).pickets,[100,100])
   assert.deepEqual(reading('captain',state).pickets,[100,100])
+})
+
+test('both arrays run for the full bridge and its open approaches',()=>{
+  const state={mode:'walk',zone:'deck',pose:{}}
+  for(const x of [-3,0,3])for(const z of [44,49]){
+    state.position=[x,-1.3,z]
+    assert.equal(bridgeFeedsActive(state,'01-C09'),true)
+  }
+  for(const room of ['01-P02','01-S02','01-P07','01-C03','01-P13'])assert.equal(bridgeFeedsActive(state,room),false)
+  state.pose.watchP=.5
+  assert.equal(bridgeFeedsActive(state,'01-P13'),true)
+  assert.equal(bridgeFeedsActive(state,'01-C03'),false)
+  state.pose.watchS=1
+  assert.equal(bridgeFeedsActive(state,'01-C03'),true)
+  assert.equal(bridgeFeedsActive({...state,chase:true},'01-C09'),false)
+  assert.equal(bridgeFeedsActive({...state,mode:'cutaway',id:'watchPlan'}),true)
+})
+
+test('merged desk and wall glass repeat the whole plate, only the aft target needs bottom-up V',()=>{
+  const g=new BufferGeometry()
+  g.setAttribute('position',new Float32BufferAttribute([
+    2,0,47,3,0,47,3,1,47,2,1,47, 3.7,0,46,3.7,0,48,3.7,1,48,3.7,1,46
+  ],3))
+  const corners=[0,1,1,1,1,0,0,0]
+  const set=values=>g.setAttribute('uv',new Uint16BufferAttribute(values.map(v=>709+v*1832),2,true))
+  set([...corners,...corners])
+  for(const key of ['operations','captain','systems','sensor','navigation','RELIEF HELM','LOOP P','BRIDGE DC','COMMAND NET']){
+    assert.deepEqual([...plateUV(g,'panel/'+key)],[...corners,...corners])
+  }
+  const upright=[0,0,1,0,1,1,0,1]
+  assert.deepEqual([...plateUV(g,'aft')],[...upright,...upright])
+  set([...upright,...upright])
+  assert.deepEqual([...plateUV(g,'aft')],[...upright,...upright])
+})
+
+test('Relief bridge reads real links, train and pressure state without release controls',()=>{
+  const state={order:{...readOrder(),station:'port',posture:'screen',spent:true},
+    pose:{battery:.999,watchP:1,watchS:.34,alcoveP:.002,picketP:1,picketS:.3,sled:.5}}
+  const defence=reading('battleDefence',state)
+  assert.deepEqual(defence,{contact:'B2 / 4.8 km',shield:'AWAY',station:'port',battery:99,
+    pickets:[100,30],seal:1,sled:50,spent:true})
+  assert.deepEqual(reading('captain',state).seals,[100,34])
+  assert.equal(reading('battleNav',state).seal,1)
+  assert.deepEqual(reading('navigation',state).pickets,defence.pickets)
+  assert.equal(reading('sensor',state).contact,defence.contact)
+})
+
+test('Bridge pressure and voice panels track separate doors, relay strokes and the watch officer',()=>{
+  const state={order:{station:'starboard',officer:'Okoro'},
+    pose:{watchP:.002,watchS:.8,passageP:.45,plantP:.37,alcoveP:.999,splitFore:1,splitAft:0,picketP:1,picketS:.632}}
+  assert.deepEqual(reading('BRIDGE DC',state),{seals:[1,80,45,37,99,100,0]})
+  assert.deepEqual(reading('COMMAND NET',state),{station:'starboard',officer:'Okoro',seal:99,pickets:[100,63]})
+  assert.deepEqual(reading('LOOP P',state),{seals:[100,0,0,0,99]})
+  assert.deepEqual(reading('COMMAND NET'),{station:'solo',officer:'Tan',seal:0,pickets:[0,0]})
+})
+
+test('relief flight study pairs actual attitude with the ordered shift, return stores and heat study',()=>{
+  const state={order:readOrder(),instruments:{heading:31,pitch:19,bank:-22}}
+  assert.equal(reading('reliefFlight',state).thrust,'0.0')
+  Object.assign(state.order,{posture:'intercept',load:'full',heat:95,outage:true})
+  const {shiftMN,left,power,spare}=project(state.order)
+  assert.ok(shiftMN>0&&spare<0)
+  assert.deepEqual(reading('reliefFlight',state),{...reading('pilot',state),
+    heat:95,power,spare,thrust:shiftMN.toFixed(1),left:left.toFixed(1)})
+})
+
+test('all exported displays paint and update, including shared panel names on the relief system',()=>{
+  const original=globalThis.document
+  const labels=[]
+  const ctx=new Proxy({
+    fillText(s){labels.push(String(s))},measureText(s){return {width:String(s).length*16}},
+    createLinearGradient(){return {addColorStop(){}}}
+  },{get:(target,k)=>target[k]??(()=>{})})
+  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  try{
+    const panels=Object.values(spec.groups).filter(t=>t.screen?.startsWith('panel/'))
+    for(const key of ['navigation','sensor','operations','RELIEF HELM','LOOP P'])panels.push({screen:'panel/'+key,system:'relief'})
+    for(const key of ['BRIDGE DC','COMMAND NET'])panels.push({screen:'panel/'+key,system:'deck'})
+    for(const {screen,system} of panels){
+      labels.length=0
+      const tex=instrument(screen.slice(6),system)
+      const state={order:{...readOrder(),posture:'intercept',station:'trail',load:'full',outage:true},
+        pose:{picketP:1,forward:1,battery:.43},instruments:{heading:359,pitch:12,bank:-17}}
+      tex.updateWatch?.(state)
+      const stamp=tex.version
+      tex.updateWatch?.(state)
+      assert.equal(tex.version,stamp,screen)
+      assert.ok(labels.length>2&&!labels.some(s=>/NaN|undefined/.test(s)),screen)
+      if(screen==='panel/captain'){
+        for(const label of ['PROP FLOOR','ROD FLOOR','25 m / DIV','100 m / DIV'])assert.ok(labels.includes(label),label)
+        for(const [order,status] of [[{},'STANDBY'],[{hold:true},'HOLD'],[{officer:'Relief'},'LOCKED'],[{crew:8},'LOCKED']]){
+          labels.length=0
+          tex.updateWatch({order})
+          assert.ok(labels.includes('LR RELEASE  /  '+status))
+        }
+      }
+      if(screen==='panel/WATCH'){
+        assert.deepEqual(labels.filter(s=>s.includes(' / ')&&!s.includes('MESS')),
+          ['BELL / COSTA / CHEN','PARK / ADEYEMI / SEN','OKORO / VARGA / VALE'])
+        assert.ok(labels.some(s=>s.includes('FIVE PLACES')))
+      }
+      if(screen==='panel/operations'){
+        assert.ok(labels.includes('43%'))
+        assert.equal(labels.includes('STRIKE'),system!=='relief')
+        assert.equal(labels.includes('CLOSE DEFENCE'),system==='relief')
+      }
+      if(screen==='panel/RELIEF HELM'){
+        assert.ok(labels.includes('THRUST')&&labels.includes('PROP'))
+        assert.ok(labels.some(s=>s.includes('OVERLOAD')&&s.includes('HEAT')))
+        state.order.heat=90
+        tex.updateWatch(state)
+        assert.ok(tex.version>stamp&&labels.some(s=>s.includes('90%')))
+      }
+      if(screen==='panel/BRIDGE DC'||screen==='panel/LOOP P'){
+        assert.ok(labels.some(s=>s.includes('ISOLATED')))
+        state.pose[screen==='panel/BRIDGE DC'?'watchP':'alcoveP']=.001
+        tex.updateWatch(state)
+        assert.ok(tex.version>stamp&&labels.some(s=>s.includes('SHARED')))
+      }
+      if(screen==='panel/COMMAND NET'){
+        assert.ok(labels.includes('TRAIL')&&labels.includes('OUT'))
+        state.order.officer='Okoro'
+        tex.updateWatch(state)
+        assert.ok(tex.version>stamp&&labels.includes('OKORO'))
+      }
+      tex.dispose()
+    }
+  }finally{
+    if(original===undefined)delete globalThis.document
+    else globalThis.document=original
+  }
 })
 
 test('dock inspection face, camera and feed remain forward of the port strike drawer',()=>{

@@ -7,16 +7,17 @@ const color={access:'#8ac7e0',crew:'#67decd',support:'#b0adc7',tank:'#72bee9',wa
 const n=(v,k=2)=>v.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k});
 const sheets={
  crew:['D1 · Crew deck','Follow the lit route between the two cross-aisles. The narrow passages outside beds 3 and 4 allow a second approach from either side. Paired white strokes mark sliding doors.','command'],
- watch:['D1 · Watch rooms','Bow up. Three consoles face each curved 6.06 × 1.72 m display. Port sees the bow and starboard sees the stern. Choose a seat to take that post.','pilot'],
- service:['D2 · Service deck','Midships detail. Follow D2 across the beds to the galleries or out through the tube doors. The lower strip shows D3 above the same stations. See the service index for routes beyond the galleries.','galleryP'],
- upper:['D3 · Upper rooms','The ladders rise from D1 through D2 behind the sled receiver. Follow the broken lines to the mess on the port side or the machine shop to starboard. The two sliding doors separate the forward rooms.','mess'],
- rescue:['D1 · After stations','Bow up. Follow the locker galleries past the narrow beds to the two aft watch rooms. The lift, transfer trunk and field controls have separate thresholds.','resupplyP'],
- longitudinal:['Long sections','Two port cuts at a common scale. A passes through a fixed gun, the protected watch room, the relief cabin, the B6 liner and three banks of sleeves. B passes through the plant faces and torch. The outlines include stowed fittings.','breechP'],
- transverse:['Fore sections','Looking forward. C crosses both watch rooms. D cuts the relief cabins over the first pair of beds. The broken horizontal line marks muzzle height.','coreP'],
- after:['Aft sections','Looking forward. E crosses the lift, rescue bays, locker galleries and stacked heat and pulse equipment. F crosses the jump plant between the two torches.','storeP'],
+ watch:['D1 · Bridge','Bow up. Seats 01–06 share the flight and tactical picture on the Bridge. The Relief bridge occupies the port end of the converter aisle. Park and Adeyemi staff 07 and 08 on alert. Select a numbered seat to take that post.','captain'],
+ service:['D2 · Service deck','Midships detail. Follow D2 over the bridge to the galleries or out through the Jeffries tube doors. The lower strip shows D3 above the same stations. The Jeffries tubes sheet follows each run beyond the galleries.','galleryP'],
+ tubes:['Jeffries tubes','Bow to the left. Amber identifies the raised forward tubes. Blue marks the lower runs. Broken lines show the walking route on D2. Select a ring to inspect the entrance.','jtbowP'],
+ upper:['D3 · Upper deck','The ladders rise from D1 through D2 behind the sled receiver. Follow the broken lines to the mess on the port side or the machine shop to starboard. The two sliding doors separate the forward rooms.','mess'],
+ rescue:['D1 · Aft stations','Bow up. Follow the locker galleries past the narrow beds to damage control and the signals office. The lift, transfer trunk and field controls have separate thresholds.','resupplyP'],
+ longitudinal:['Long sections','Two port cuts at a common scale. A passes through a fixed gun, B1P, the port relief cabin, the B6 liner and three banks of sleeves. B passes through the plant faces and torch. The outlines include stowed fittings.','breechP'],
+ transverse:['Fore sections','Looking forward. C crosses the receiver and the forward pair of beds. D cuts the relief and rescue cabins above the bridge approach. The broken horizontal line marks muzzle height.','coreP'],
+ after:['Aft sections','Looking forward. E crosses the lift, rescue bays, locker galleries and stacked heat and pulse equipment. F crosses the jump drive between the two torches.','storeP'],
  battery:['Battery','Both faces projected. Solid circles locate upper twins and dashed circles locate lower twins. Diamonds mark tracking windows. Violet bars mark array faces. Symbols identify centres and do not show clearance.','breechP'],
  magazine:['Magazines','Numbering runs inboard to outboard, then aft. Select a sleeve for its location and depth. Each forward strip has six positions. Each after bank has 36. Each strike bank has 24.','ForwardP31'],
- tankage:['Tankage','The twelve B liners share 1,200 tonnes of graphite and water. The W pair serves the crew. Select B2P for a cut through the screened bed.','B2P'],
+ tankage:['Tankage','Fourteen B liners share 1,200 tonnes of graphite and water. The W pair serves the crew. B6 sits above the bridge and appears separately at right. Select B2P for a cut through the screened bed.','B2P'],
  systems:['Power & drive','Longitudinal buses pass above the centre passage. Follow a cross-tie out to a pair of converters. Each cold line enters a transverse manifold ahead of its torch.','gen1P'],
  heat:['Cooling','The upper pipe carries the return. The primary sits directly below it. The two side elevations between the banks separate the pipes at true height and station.','storeP'],
  access:['Dock & apron','Keel fittings projected from above. The pad symbols show contact footprints. The circular collar has a 1.556 m clear bore. Choose a supply port to inspect it with the cover open.','dock']
@@ -36,38 +37,39 @@ function service(id,label,kind,x,s,w,l,z,view,reason,code='',shape='rect'){
 const tanks=[];
 for(const side of ['P','S']){
  const p=side==='P', dir=p?-1:1, word=p?'Port':'Starboard', sideName=p?'port':'starboard';
- // R13 widens each watch room and shifts its potable tank outboard.
  const read=stem=>{
    const box=D.boxes.find(b=>b[0]===stem+' '+side);
-   const bounds={'Watch floor':[3.96,31.10,10.32,35.05],'Crew water':[10.48,31.19,12.28,34.03]}[stem];
-   if(!bounds)return box;
-   const [l,a,r,b]=bounds;
-   return [box[0],box[1],p?-r:l,a,box[4],p?-l:r,b,box[7]];
+   // The forward end of each cabin passage serves the B1 valve station.
+   if(stem!=='Crew corridor')return box;
+   const corridor=box.slice();corridor[3]=34.95;
+   return corridor;
  };
- const part=(sheet,id,name,stem,view,description,code)=>add(sheet,id+side,word+' '+name,read(stem),view,description,code);
+ const part=(sheet,id,name,stem,view,description,code)=>add(sheet,id+side,id==='crew'?name:word+' '+name,read(stem),view,description,code);
  const crew=(id,name,stem,view,desc,code)=>part('crew',id,name,stem,view,desc,code);
- add('crew',p?'command':'watch',word+' watch',read('Watch floor'),p?'command':'watch',p?'The buried bridge takes a live view from the prow. Check the approach track and confirm the watch handover.':'Hand over the traffic picture and confirm both remote pickets against the local feed.','W');
- crew('cab','berths','Three berths',p?'berth':'berths',p?'Three bunks and the shared galley serve the staggered watch.':'Three bunks with the medical station nearby. Leave the aisle clear for a casualty.','3');
+ add('crew','station'+side,'B1'+side+' isolation station',['','access',p?-3.96:2.62,31.10,-2.86,p?-2.62:3.96,34.95,-.51],p?'b1Port':'b1Starboard','Follow the cabin passage forward beside the receiver. Read the local isolation panel before working on the forward bed.','');
+ crew('cab','cabin','Three berths',p?'berth':'berths',p?'Three bunks and the shared galley serve the staggered watch.':'Three bunks with the medical bay nearby. Leave the aisle clear for a casualty.','3');
  crew('air','life support','Life support','life','Air treatment lies outboard of the sleeping spaces. Preserve the breathable side during isolation.','LS');
  crew('craft','picket support','Picket support','support','Recover both observation craft before a jump or a port approach. Confirm restraint and feed handover.','PK');
  for(const [stem,id] of [['Crew corridor','crew'],['Crossing','cross'],['Plant aisle','plant'],['Aft aisle','aft']]){
-   crew(id,stem.toLowerCase(),stem,id==='plant'?'engineering':'spine',id==='plant'?'Cross here for the forward and aft converter faces. Verify isolation before opening the service route.':'Keep the pressure route clear. A closed leaf can isolate the passage during a casualty.','');
+   const label={crew:word+' cabin passage',cross:'crossing',plant:'converter aisle',aft:'cooling aisle'}[id];
+   const view={crew:p?'flightHall':'watchHall',cross:'junction',plant:p?'engineering':'aftPlant',aft:p?'afterCross':'control'}[id];
+   crew(id,label,stem,view,id==='plant'?'Cross here for the forward and aft converter faces. Verify isolation before opening the service route.':'Keep the pressure route clear. A closed leaf can isolate the passage during a casualty.','');
  }
  const l=p?-3.8:1.2;
- add('crew','work'+side,p?'EVA & utility':'Workshop',['','crew',l,62.74,-2.86,l+2.6,70.80,-.30],p?'suits':'workshop',p?'Use the port space to prepare the surface party and inspect equipment before entering the lift.':'Stow loose tools and retain the centre aisle for passage to the after lock.',p?'EVA':'W/S');
- for(let i=1;i<=6;i++){
+ add('crew','work'+side,p?'Port EVA room':'Workshop',['','crew',l,62.74,-2.86,l+2.6,70.80,-.30],p?'suits':'workshop',p?'Use the port space to prepare the surface party and inspect equipment before entering the lift.':'Stow loose tools and retain the centre aisle for passage to the after lock.',p?'EVA':'W/S');
+ for(let i=1;i<=7;i++){
    const id='B'+i+side, box=read('Bed '+i);
-   const t=add('tankage',id,id+' · '+sideName+' bed',box,(id==='B2P'?'liner':i===6?'fuelCrown':'tankage')+'?tank='+id,'Screened graphite pellets and torch water share this bed. Match the opposite tank before proceeding aft.',id);
+   const t=add('tankage',id,id+' · '+sideName+' bed',box,(id==='B2P'?'liner':i===6?'fuelCrown':'tankage')+'?tank='+id,'Screened graphite pellets and torch water share this bed. Check the scheduled load on each side before balancing trim.',id);
    const net=(t.x2-t.x1-.16)*(t.b-t.a-.16)*(t.z2-t.z1-.16);
    t.net=net;t.cap=net*.95*.999118;
    tanks.push(t);
  }
- add('tankage','W'+side,word+' crew water',read('Crew water'),'water?tank=W'+side,'Isolated potable supply. The box marks the tank allocation. No part of this volume counts toward the 1,200 t torch order.','W'+side);
+ add('tankage','W'+side,word+' fresh water',read('Crew water'),'water?tank=W'+side,'Isolated potable supply. The box marks the tank allocation. No part of this volume counts toward the 1,200 t torch order.','W'+side);
  for(const [id,name,stem,view,desc,code] of [
    ['gen1','forward converter','Forward converter','engineering','450 GW plant. Isolate its rod and prove the field down before exchange.','G1'],
    ['gen2','aft converter','After converter','plant','Second pair, each on its own 5.2 kg cartridge. The 15% heel stays under the clamps.','G2'],
    ['feed','cold feed','Cold feed','inlet','Two mirrored feed runs supply the torch inlets. Keep treated water separate from crew water.',''],
-   ['torch','torch','Torch pack','stern','One of two propulsion units. Together the pair can draw 1,200 GW with a thrust ceiling of 320 MN.','TORCH'],
+   ['torch','torch','Torch pack','stern','The twin propulsion units draw up to 1,200 GW. Combined thrust is 320 MN continuous or 360 MN for a 120 s sprint.','TORCH'],
    ['line','power trunk','Power trunk','transverse','An overhead bus alongside the passage carries the common plant supply.',''],
    ['cap1','forward capacitor','Fore capacitor','pulse','Pulse equipment lies outboard of the forward plant. Stored charge can remain after shutdown.',''],
    ['cap2','aft capacitor','Aft capacitor','pulse','This bank serves transient loads. The generator rating is a sustained bus limit.',''],
@@ -85,77 +87,111 @@ for(const side of ['P','S']){
    const view=i===1?(p?'forwardport':'canisters'):(p?'aftercanisters':'afterstarboard');
    service(key,word+(i===1?' forward':' aft')+' rod','plant',dir*11,s,.854,.88,-4.12,view+'?open='+key,'One keyed crystal cartridge. Isolate the corresponding 450 GW machine, exchange one rod, seat and verify before moving on.');
  }
- service('intake'+side,word+' scoop','scoop',dir*10.38,36.57,1.875,.646,-4.463,'scoops','The mouth is 1.875 m wide and 0.646 m high. Both sides share the same 2.5 t/h processing limit.');
+ service('intake'+side,word+' fuel scoop','scoop',dir*10.38,36.57,1.875,.646,-4.463,'scoops','The mouth is 1.875 m wide and 0.646 m high. Both sides share the same 2.5 t/h processing limit.');
  for(const [i,x,s] of [[1,3.05,31.68],[2,11.6,53.8],[3,6.3,75.75]]){
    service('gear'+i+side,word+' landing pad '+i,'gear',dir*x,s,2.1,2.8,-9,'gear','One of three mirrored pairs. Verify apron bearing capacity, extension and individual contact before unloading.',String(i));
  }
 }
-add('crew','spine','Centre passage',D.boxes.find(b=>b[0]==='Passage'),'spine','Two metres across between the beds. Follow this route to the plant aisles, lift and after machinery.','SPINE');
-add('crew','lift','Lift compartment',D.boxes.find(b=>b[0]==='Service lift'),'lift','Seal both neighbouring passages before descent. The platform moves down to the surface team.','L');
+// The bridge passage runs between the port shutter and B2P.
+// The two legs of the port passage share one compartment and service card.
+const base=(kind,x1,s1,x2,s2,z1=-2.86,z2=-.51)=>['',kind,x1,s1,z1,x2,s2,z2];
+add('crew','approach','Forward spine',base('access',-1,37.17,1,42.14),'sightGlass','From the forward ladders, pass the crew seal and the B7 sight glasses. Turn to port for the bridge.','');
+add('crew','turn','Bridge passage · Forward turn',base('access',-5.38,42.14,1,43.40),'spine','Follow the turn to port, then turn aft along the outside of the armour. The port bridge shutter is on the inboard wall.','');
+add('crew','dogleg','Bridge passage',base('access',-5.38,43.40,-4.20,49.95),'bridgePass','This 1.18 m passage connects the forward spine to the port converter aisle without entering the Bridge. The 840 mm seal at station 49.95 separates the port and aft approaches. Pass through it single file.','');
+add('crew','spine','Transfer spine',base('access',-1,49.95,1,72.07,-2.86,-.22),'seal','The bed isolation aisle runs between the crossings at the converters and the cooling plant. Continue aft through the lift and orbital transfer lock to reach the drive lock.','SPINE');
+add('crew','command','Bridge',D.boxes.find(b=>b[0]==='Bridge'),'command','Flight control and the combat information centre share one armoured room. The captain sits on the centreline above the forward row. The 7.12 m panorama faces the crew. A repeater on the after bulkhead carries the view astern.','');
+
+add('crew','lift','Boarding lift',D.boxes.find(b=>b[0]==='Service lift'),'lift','Seal both neighbouring passages before descent. The platform moves down to the surface team.','L');
 for(const [stem,id,desc] of [['Jump coil','jump','The 100 GW jump field holds 450 c. Check entry, path and exit against every tidal boundary.'],['Cold restart','restart','Keep the emergency starting supply isolated from the routine watch load.']]){
- add('systems',id,stem,D.boxes.find(b=>b[0]===stem),id==='jump'?'drive':'restart',desc,id==='jump'?'JUMP':'R');
+ add('systems',id,id==='jump'?'Jump drive':stem,D.boxes.find(b=>b[0]===stem),id==='jump'?'drive':'restart',desc,id==='jump'?'JUMP':'R');
 }
 for(const [i,box] of D.boxes.entries())if(box[1]==='cell'){
  const [bank,_,index,side]=box[0].split(' ');
- add('magazine',bank+side+index,bank+' '+side+' · cell '+index,box,'magazine',bank==='Strike'?'Long-range sleeve in one of two 24-round banks. Verify the door and clearance before any launch.':bank==='Forward'?'One of six surviving positions behind B6.': 'One mixed-load sleeve in a bank of 36. Keep covers seated in the berth and during jump.');
+ add('magazine',bank+side+index,bank+' '+side+' · cell '+index,box,'magazine',bank==='Strike'?'Long-range sleeve in one of two 24-round banks. Verify the door and clearance before any launch.':bank==='Forward'?'One of six forward launch positions behind B6.': 'One mixed-load sleeve in a bank of 36. Keep covers seated in the berth and during jump.');
 }
-service('dock','Orbital collar','slot',0,68.61,2.372,2.372,-4.57,'docking','The 1.556 m clear bore matches the scout. The arm approaches from below. Confirm full capture before cycling the outer leaves.','','circle');
+service('dock','Orbital docking collar','slot',0,68.61,2.372,2.372,-4.57,'docking','The 1.556 m clear bore matches the scout. The arm approaches from below. Confirm full capture before cycling the outer leaves.','','circle');
 service('lift','Boarding lift','slot',0,64.415,1.94,3.05,-2.86,'lift','The car descends to 0.20 m above the apron. Seal the shared aft gate and forward passage before moving.','L');
 const cap=tanks.reduce((sum,b)=>sum+b.cap,0);
 for(const b of tanks){
- b.load=b.id.startsWith('B6')?40:1120*b.cap/tanks.filter(t=>!t.id.startsWith('B6')).reduce((n,t)=>n+t.cap,0);
+ b.load=b.id.startsWith('B6')?50:1100*b.cap/tanks.filter(t=>!t.id.startsWith('B6')).reduce((n,t)=>n+t.cap,0);
  b.graphite=b.load*.51/.999118;
  b.litres=(b.load-b.graphite)*1000/.9982;
 }
-if(Math.abs(cap-1251.42118)>.01||items.magazine.length!==132)throw Error('Review register geometry');
+if(cap<1200||tanks.some(b=>b.cap<b.load)||items.magazine.length!==132)throw Error('Review register geometry');
 
 // Each row retains its measured box in (X, station, Z), even on an elevation.
 // Seats use the footprint of the console and seat rails together.
 const lookup=(key,id)=>items[key].find(v=>v.id===id);
+for(const id of ['turn','dogleg','command'])copyTo('watch',lookup('crew',id));
+add('watch','approach','Forward spine',base('access',-1,39.74,1,42.14),'sightGlass','Turn to port at B7, then aft for the port bridge shutter.','');
+add('watch','crossing','Forward crossing',base('access',-1,49.95,1,52.26),'seal','The aft Bridge shutter opens on the centreline. Turn to port and pass the converter door for the Relief bridge.','');
 function copyTo(sheet,row,attrs={}) {
  const it=Object.assign({},row,attrs);
  if(items[sheet].some(q=>q.id===it.id))throw Error('Duplicate '+sheet+' / '+it.id);
  items[sheet].push(it);
  return it;
 }
-const base=(kind,x1,s1,x2,s2,z1=-2.86,z2=-.51)=>['',kind,x1,s1,z1,x2,s2,z2];
+// Rotate both outlines around the seat pivot. The equipment register gives
+// the fixed-axis extent of their union, including the raised deck if fitted.
+function watchStation(id,x,s,num,label,help,view){
+ const command=id==='captain',step=command?.28:s===47.74?.15:0;
+ const yaw=step?0:-12*Math.sign(x),a=yaw*Math.PI/180;
+ const xs=[],ss=[];
+ function include(width,fore,aft){
+   for(const dx of [-width/2,width/2])for(const ds of [fore,aft]){
+     xs.push(x+dx*Math.cos(a)-ds*Math.sin(a));
+     ss.push(s+ds*Math.cos(a)+dx*Math.sin(a));
+   }
+ }
+ include(1.322,-1.148,-.474);
+ include(.668,-.348,.348);
+ if(command)include(1.74,-1.17,.59);
+ else if(step)include(1.52,-1.18,.54);
+ // Top of the captain's fixed yoke or the standard head pad. The shorter
+ // forward pedestals sit 65 mm below nominal. The after wings use an
+ // additional 80 mm of post travel above the 150 mm platform.
+ const aboveDeck=step+(command?1.461:1.3455+(yaw?-.065:.080));
+ const box=base('crew',Math.min(...xs),Math.min(...ss),Math.max(...xs),Math.max(...ss),-2.86,-2.86+aboveDeck);
+ const row=add('watch',id,num+' · '+label,box,view+'?seat='+id,help,num,'seat');
+ row.seat={x,s,yaw,step};
+}
 for(const side of ['P','S']){
  const p=side==='P',d=p?-1:1,word=p?'Port':'Starboard',cabin=p?'berth':'berths';
  const sideBox=(l,a,r,b,kind='crew',z1,z2)=>base(kind,p?-r:l,a,p?-l:r,b,z1,z2);
  const fitted=(name)=>D.boxes.find(b=>b[0]===name+' '+side);
  const room=(sheet,id,title,box,view,why,tag)=>add(sheet,id+side,title,box,view,why,tag);
  room('crew','bypass',word+' bypass',sideBox(8.46,52.26,9.52,61.16,'access'),'bypass'+side,'Pass between beds 3 and 4 and the after converter with a repair pack. Each end has its own seal. Allow one person at a time between the handrails.','');
- room('crew','resupply',word+' locker gallery',sideBox(7.05,62.74,8.41,71.30,'access'),'resupply'+side,'Enter from the after cross-aisle. The narrow bed lies inboard. The racks serve '+(p?'the repair party at the port control post.':'the watch at the relay station.'),'');
- room('crew','post',p?'Damage control':'Relay station',sideBox(6.60,71.30,9.32,76.65),p?'dcport':'relayS',p?'Compare the after report with the converter watch before reopening a sealed run. The port locker gallery is the way back to the crossing.':'Check the picket feed against the local picture. Report loss of a link to the starboard watch before switching sources.',p?'DC':'COM');
- room('crew','out',p?'Reserve helm':'Trauma station',sideBox(12.79,49.95,14.58,52.26),p?'backuphelm':'trauma',p?'The port plant aisle leads to a second conning position beyond the four plant faces. Make a positive handover with the forward watch.':'Receive a casualty at the starboard end of the converter aisle. The auto-doctor is farther forward beside the starboard berths.',p?'H':'✚');
+ room('crew','resupply',p?'Repair lockers':'Ship stores',sideBox(7.05,62.74,8.41,71.30,'access'),'resupply'+side,'Enter from the after cross-aisle. The narrow bed lies inboard. The racks serve '+(p?'the repair party at the port control post.':'the watch in the signals office.'),'');
+ room('crew','post',p?'Damage control':'Signals office',sideBox(6.60,71.30,9.32,76.65),p?'dcport':'relayS',p?'Compare the after report with the converter watch before reopening a sealed run. The port locker gallery is the way back to the crossing.':'Check the picket feed against the local picture. Report loss of a link to the bridge before switching sources.',p?'DC':'COM');
+ room('crew','out',p?'Relief bridge':'Casualty station',p?D.boxes.find(b=>b[0]==='Relief bridge'):sideBox(12.79,49.95,14.58,52.26),p?'backuphelm':'trauma',p?'Two stations provide helm, thrust, navigation, communications and local defence. Long-range release remains on the Bridge.':'Receive a casualty at the starboard end of the converter aisle. The medical bay is farther forward beside the starboard bunks.',p?'':'✚');
  room('systems','pulse',word+' pulse store',fitted('Pulse store'),'pulse','Four induction drums sit under the temperature lift. A cold converter does not prove that the pulse bank has discharged.','PS');
  room('systems','tie',word+' cross-tie',fitted('Rail tie'),'plant','This transverse run crosses the plant aisle overhead. Check the state of the adjacent bus before connecting either side.','');
  room('systems','inlet',word+' torch inlet',fitted('Torch inlet'),'inlet','Two metering valves sit on the transverse manifold between the cold feed and the first torch ring.','');
  room('systems','field',word+' field service',fitted('Field service'),'drive','Access to the field plant lies aft of the pressure deck. The jump coil sits between the two service racks.','');
- for(const id of [p?'command':'watch','cab'+side,'air'+side,'crew'+side,'cross'+side])copyTo('watch',lookup('crew',id));
+ for(const id of ['station','cab','air','crew','cross','out','plant'])copyTo('watch',lookup('crew',id+side));
  copyTo('watch',lookup('tankage','W'+side));
  for(const [i,[id,label,help]] of (p?[
    ['pilot','Helm','Hold the assigned station. A clear range report from the pickets leaves the helm responsible for the scout’s flight path.'],
    ['navigation','Navigation','Carry the pre-jump velocity through transition. Budget braking before committing to the jump.'],
-   ['captain','Command','Confirm identity and the scout’s separation. Weapons release stays with the captain except in immediate self-defence.']
+   ['captain','Command','Confirm identity and the scout’s separation. The guarded HOLD / RELEASE control governs long-range authority. Each engagement needs separate clearance.']
  ]:[
    ['systems','Engineering','Read the four converter states and the heat stores before accepting a request for full thrust.'],
    ['sensor','Sensors','Resolve disagreements between the two pickets and the twelve independent tracking windows.'],
    ['operations','Defence','Compare the line of fire with the scout’s track. A picket can restore sight past a friendly hull. It cannot clear that line.']
  ]).entries()){
-   const x=d*[5.17,9.11,7.14][i],s=i===2?33.40:33.01,w=1.532;
+   const [x,s]=(p?[[1.60,45.32],[-1.60,45.32],[0,47.74]]:[[-2.50,47.74],[3.10,45.32],[2.50,47.74]])[i];
    const num='0'+(1+i+(p?0:3));
-   add('watch',id,num+' · '+label,base('crew',x-w/2,s-1.032,x+w/2,s+.369,-2.86,-1.286),(p?'command':'watch')+'?seat='+id,help,num,'seat');
+   watchStation(id,x,s,num,label,help,p?'command':'watch');
  }
  room('watch','bunk',p?'Berths 01–03':'Berths 04–06',sideBox(6.5485,35.418,7.5635,37.644,'crew',-2.799,-.18),cabin,'Three racks share a ladder. Closing the screen preserves emergency and spoken-call channels. The bottom shutter is down in the inspection view.',p?'1–3':'4–6').view+='?open=privacy'+(p?'1':'4');
- room('watch','wash',word+' wet cell',sideBox(4.053,35.326,5.353,37.24,'water',-2.86,-.30),cabin+'?open=wash'+side,'The basin, vacuum head and overhead shower share a small enclosure. The sliding screen opens toward the bunk ladder.','');
- room('watch','fit',p?'Galley and mess':'Auto-doctor',p?sideBox(6.10,37.702,7.535,39.584,'crew',-2.86,-.51):sideBox(6.40,37.71,7.49,39.67,'crew',-2.86,-.83),p?'galley':'medical',p?'Two stools and a short worktop serve a watch pair at a time. The drinking supply comes from the outboard potable liner.':'The scanner rides the outboard rail. Keep the cabin aisle clear between the treatment couch and the shared junction.','');
+ room('watch','wash',word+' cabin ensuite',sideBox(4.053,35.326,5.353,37.24,'water',-2.86,-.30),(p?'wash':'washS')+'?open=wash'+side,'The basin, vacuum head and overhead shower share a small enclosure. The sliding screen opens toward the bunk ladder.','');
+ room('watch','fit',p?'Galley':'Medical bay',p?sideBox(6.10,37.702,7.535,39.584,'crew',-2.86,-.51):sideBox(6.40,37.71,7.49,39.67,'crew',-2.86,-.83),p?'galley':'medical',p?'Two stools and a short worktop serve a watch pair at a time. The drinking supply comes from the outboard potable liner.':'The autodoctor’s scanner rides the outboard rail. Keep the cabin aisle clear between the treatment couch and the shared junction.','');
  for(const id of ['work','resupply','post'])copyTo('rescue',lookup('crew',id+side));
  copyTo('rescue',lookup('tankage','B5'+side));
  room('rescue','gear',p?'Suits 01–06':'Repair bench',p?sideBox(2.97,62.97,3.73,67.72):sideBox(2.93,63.066,3.73,68.556),p?'suits':'workshop',p?'Disconnect the numbered suit at its purge line. Keep the route to the crossing clear for the next pair.':'Two crawlers occupy the forward worktop. Inspect wheels and seals here before returning them to station.','');
  room('rescue','stock',p?'Breathing bottles':'Fabricator',p?sideBox(3.02,67.851,3.72,70.007):sideBox(2.70,68.70,3.75,70.24),p?'rescuePacks':'workshop',p?'Four local bottles stand just forward of the survival locker. The six packs remain together at the end of the bay.':'Clamp small parts on the bed and secure the travelling head before departure. Precision jump optics remain yard items.','');
  room('battery','yoke',word+' fixed bore',sideBox(5.42,0,6.38,27.28,'rail',-.48,.48),'yoke','The bow line is fixed at 5.90 m off centre. The supporting structure runs aft to the breech. This line marks the axis.','').axis=true;
- room('battery','breech',word+' breech',sideBox(4.45,27.30,7.35,30.55,'rail',-1.48,1.48),'breech','The breech finishes ahead of the watch room. Its support is separate from the shield sled’s centreline receiver.','');
+ room('battery','breech',word+' breech',sideBox(4.45,27.30,7.35,30.55,'rail',-1.48,1.48),'breech','The breech ends just forward of B1'+side+'. Its support is separate from the shield sled’s centreline receiver.','');
  function point(id,title,kind,x,s,z,view,reason,r){
    room('battery',id,title,sideBox(x-r,s-r,x+r,s+r,kind,z,z),view,reason,id).datum=true;
  }
@@ -168,12 +204,20 @@ for(const side of ['P','S']){
    point('E'+(i+1),word+' '+name.toLowerCase()+' EM array','em',x,s,z,'emfaces','Face reference on the shoulder. Six flush panels share the 110 GW allocation for electronic countermeasures.',1.15);
  }
  for(const [i,[name,x,s,z]] of [['Fore',5.9,0,-1.058],['Outboard',22,69.518,-.087],['Quarter',22,71.202,-.087],['Aft',1.182,90.539,1.012],['Upper',4.683,75.113,4.183],['Lower',7.481,46.124,-4.130]].entries()){
-   point('T'+(i+1),word+' '+name.toLowerCase()+' tracker','sensor',x,s,z,'tracker','A fixed tracking window feeds operations independently of the twin mounts. Compare its line of sight with the remote picket picture.',.79);
+   point('T'+(i+1),word+' '+name.toLowerCase()+' tracker','sensor',x,s,z,'tracker','A fixed tracking window feeds the bridge independently of the twin mounts. Compare its line of sight with the remote picket picture.',.79);
  }
 }
-add('battery','receiver','Hammerfall receiver',base('buffer',-2.49,26.83,2.49,36.92,-1.49,2.23),'receiver','The centreline receiver sits between the two watch passages. The shield projector moves forward, leaving the bow exposed until a sound sled is recovered.','');
+add('battery','receiver','Hammerfall receiver',base('buffer',-2.49,26.83,2.49,36.92,-1.49,2.23),'receiver','The centreline receiver sits between the B1 isolation stations. The shield projector moves forward, leaving the bow exposed until a sound sled is recovered.','');
 add('battery','sled','Hammerfall sled',base('buffer',-2.25,.96,2.25,26.75,-1.315,2.132),'hammerfall','The 4.50 m sled travels between the bores. A spent projector needs inspection and 14.4 TWh of charging.','');
-add('watch','fore','Crew seal',base('access',-.575,39.93,.575,40.07,-2.86,-.73),'junction?open=fore','The forward pressure boundary separates both watch rooms and both cabins from the transfer spine at station 40.','');
+// The local pair use the same seat identifiers as the exported model.
+for(const [role,num,x,label,help] of [
+ ['Helm','07',-13.635,'Relief helm','Park takes this seat on alert. Cross-check the inertial reference and report the transfer of steering and thrust over the command net.'],
+ ['Defence','08',-14.795,'Relief defence','Adeyemi takes this seat on alert. Maintain local tracks and direct close defence. Long-range release is unavailable here.']
+]){
+ const row=add('watch','relief'+role,num+' · '+label,base('crew',x-.5675,49.95,x+.5675,51.352,-2.86,-.8765),'backuphelm?seat=battle'+role,help,num,'seat');
+ row.seat={x,s:50.97,yaw:0,step:0};
+}
+add('watch','fore','Crew seal',base('access',-.575,39.93,.575,40.07,-2.86,-.73),'junction?open=fore','The crew seal isolates the cabins and ladder wells from the bridge approach at station 40.','');
 add('watch','junction','Crew junction',base('access',-1,37.17,1,39.74),'junction','Both cabin passages converge here. The single seal to the spine is just aft of the junction.','');
 copyTo('rescue',lookup('access','lift'));
 copyTo('rescue',lookup('access','dock'));
@@ -182,13 +226,13 @@ add('rescue','drivewatch','Drive lock',base('access',-1,70.42,1,72.07),'drivewat
 function upper(id,label,x1,a,x2,b,view,desc,kind='crew'){
  return add('upper',id,label,base(kind,x1,a,x2,b,1.57,3.82),view,desc);
 }
-upper('reliefBerths','D3 · Port refuge',-8.19,40.72,-1,43.38,'reliefBerths','Berths 07 and 08, washroom 3, two suits and the port raft.');
-upper('dryStore','D3 · Starboard refuge',1,40.72,8.19,43.38,'dryStore','Berths 09 and 10, survival gear, dry stores and a casualty restraint. The starboard raft lies above the aisle.');
-upper('companion','D3 · Landing',-2.68,37.18,2.68,39.76,'companion','Both ladders rise from the forward junction. Turn aft of the trunk to cross into the mess or the shop. Keep the landing clear of stock.','access');
+upper('reliefBerths','D3 · Port relief cabin',-8.19,40.72,-1,43.38,'reliefBerths','Berths 07 and 08, cabin ensuite 3, two suits and the port raft.');
+upper('dryStore','D3 · Starboard rescue cabin',1,40.72,8.19,43.38,'dryStore','Berths 09 and 10, survival gear, dry stores and a casualty restraint. The starboard raft lies above the aisle.');
+upper('companion','D3 · Upper landing',-2.68,37.18,2.68,39.76,'companion','Both ladders rise from the forward junction. Turn aft of the trunk to cross into the mess or the shop. Keep the landing clear of stock.','access');
 upper('mess','D3 · Mess',-7.68,35.45,-2.68,39.76,'mess','Five places surround the table. Magnetic pieces hold the game in position during a change of thrust. A pantry backs onto the sports room. The small galley below serves the working watch.');
-upper('exercise','D3 · Recreation',-7.68,31.14,-2.68,35.45,'exercise','The cycle sits against the port wall. A crewmember can use the forward desk without blocking the passage to the mess.');
-upper('fabrication','D3 · Fabrication',2.68,35.45,7.68,39.76,'fabrication','Load stock from the after lockers. Print the blank at the forward wall and finish the mating surfaces at the outboard lathe. Carry the cleaned part forward for fitting.');
-upper('droneline','D3 · Drone assembly',2.68,31.14,7.68,35.45,'droneline','Inboard bins feed the D8 chassis, drive and link jigs from left to right. Test the assembled unit at the outboard stand before sending it below.');
+upper('exercise','D3 · Library and exercise',-7.68,31.14,-2.68,35.45,'exercise','The cycle sits against the port wall. A crewmember can use the forward desk without blocking the passage to the mess.');
+upper('fabrication','D3 · Fabrication shop',2.68,35.45,7.68,39.76,'fabrication','Load stock from the after lockers. Print the blank at the forward wall and finish the mating surfaces at the outboard lathe. Carry the cleaned part forward for fitting.');
+upper('droneline','D3 · Crawler assembly',2.68,31.14,7.68,35.45,'droneline','Inboard bins feed the D8 chassis, drive and link jigs from left to right. Test the assembled unit at the outboard stand before sending it below.');
 for(const side of ['P','S']){
  const p=side==='P',x=p?-1.8:1.8,word=p?'Port':'Starboard';
  const trunk=add('upper','ladder'+side,word+' ladder',base('access',x-.48,37.32,x+.48,38.42,-2.86,1.57),'upperForward','Nineteen rungs link the three decks. From the D1 crossing it is 2.55 m to D2, then another 1.88 m to D3. Both routes are aft of the receiver.','');
@@ -222,15 +266,15 @@ function passage(id,label,x1,a,x2,b,view,desc,high=false){
  if(high)row.strip=true;
  return row;
 }
-passage('serviceFore','D2 · Landing',-2.68,37.18,2.68,39.76,'serviceFore','Both forward ladders stop here. Leave space to turn aft onto the low service deck.');
-passage('serviceDeck','D2 · Service passage',-1,39.76,1,72,'serviceDeck','Four galleries open off the 1.72 m passage. Eight sliding doors give access to the Jefferies tubes. At the forward landing three steps take each rail tube over the watch room.');
-passage('galleryP','D2 · Port taps',-8.36,50.06,-1,52.15,'galleryP','Five pairs of feed valves line the forward wall between beds 2 and 3. Hold the rail opposite the valves while taking a reading.');
-passage('galleryS','D2 · Starboard taps',1,50.06,8.36,52.15,'galleryS','Follow the starboard gallery to check the plant taps. The bed valves are accessible from here without descending to the converter aisle.');
-passage('airPlant','D2 · Air plant',-8.36,61.19,-1,62.58,'airPlant','Five pairs of recirculation cylinders fit between beds 4 and 5. The port unit can be serviced while the starboard plant recovers water.');
-passage('reclaim','D2 · Waste recovery',1,61.19,8.36,62.58,'reclaim','Waste treatment is on the opposite side from the air plant. Access is from the service passage just forward of the last pair of beds.');
+passage('serviceFore','D2 · Service landing',-2.68,37.18,2.68,39.76,'serviceFore','Both forward ladders stop here. Leave space to turn aft onto the low service deck.');
+passage('serviceDeck','D2 · Inspection passage',-1,39.76,1,72,'serviceRun','Four galleries open off the 1.72 m passage above the bridge. Eight pressure doors give access to the Jeffries tubes. At the forward landing three steps take the rail tubes above the cabin passages.');
+passage('galleryP','D2 · Port feed gallery',-8.36,50.06,-1,52.15,'galleryP','Five pairs of feed valves line the forward wall between beds 2 and 3. Hold the rail opposite the valves while taking a reading.');
+passage('galleryS','D2 · Starboard feed gallery',1,50.06,8.36,52.15,'galleryS','Follow the starboard gallery to check the plant taps. The bed valves are accessible from here without descending to the converter aisle.');
+passage('airPlant','D2 · Air recirculation',-8.36,61.19,-1,62.58,'airPlant','Five pairs of recirculation cylinders fit between beds 4 and 5. The port unit can be serviced while the starboard plant recovers water.');
+passage('reclaim','D2 · Water recovery',1,61.19,8.36,62.58,'reclaim','Waste treatment is on the opposite side from the air plant. Access is from the service passage just forward of the last pair of beds.');
 for(const id of ['ladderP','ladderS'])copyTo('service',lookup('upper',id),{view:'serviceFore'});
 copyTo('service',lookup('upper','companion'),{view:'upperForward',strip:true});
-passage('topside','D3 · Upper passage',-1,39.76,1,62.66,'topside','The two refuge cabins open off this walk before the beds and launch banks. Stay on the centreline to reach the strike watch and the after ladder.',true);
+passage('topside','D3 · Magazine gangway',-1,39.76,1,62.66,'topside','The relief and rescue cabins open off this walk before the beds and launch banks. Stay on the centreline to reach the strike watch and the after ladder.',true);
 passage('strikeWatch','D3 · Strike watch',-1,62.66,1,72,'strikeWatch','The deeper strike sleeves flank the last stretch of passage. The after ladder returns to the drive lock below.',true);
 const aftTrunk=add('service','ladderA','After ladder',base('access',-.48,70.69,.48,71.79,-2.86,1.57),'aftLadder','The single after trunk links the D1 drive lock, D2 service passage and the D3 strike watch. Forward there are two separate ladders.');
 copyTo('service',aftTrunk,{id:'ladderTop',strip:true,view:'upperdeck',label:'D3 · After descent'});
@@ -248,9 +292,9 @@ for(const [key,pair] of Object.entries(panels)){
   .filter(row=>!row.datum&&!row.fixture&&row.shape!=='gate'&&!['sled','lift','spine','receiver'].includes(row.id));
  for(const side of ['P','S']){
    for(const [id,stem,label,view,reason,kind] of [
-     ['core','Sensor fusion',side==='P'?'Cognitive core':'Sensor fusion',side==='P'?'core':'transverse',side==='P'?'The port rack sits above the watch room and below the low rail mount. A separate processor to starboard handles sensor traffic.':'The starboard processor merges data from the hull and remote pickets. The port core remains the only live ship intelligence.','crew'],
+     ['core','Sensor fusion',side==='P'?'Cognitive core':'Sensor fusion',side==='P'?'core':'transverse',side==='P'?'The port rack sits above B1P and below the low rail mount. A separate processor to starboard handles sensor traffic.':'The starboard processor merges data from the hull and remote pickets. The port core remains the only live ship intelligence.','crew'],
      ['stores','Mission stores','Mission stores','longitudinal','Shallow overhead cassettes above the cabin hold sealed mission supplies.','support'],
-     ['rail','Rail stores','Rail stores','transverse','The narrow row of stores lies over the watch and aft of the breech bridge. The forward tube gives access to the rail fittings.','buffer']
+     ['rail','Rail stores','Rail stores','transverse','The narrow row of stores lies over the forward beds and aft of the breech bridge. The forward tube gives access to the rail fittings.','buffer']
    ]){
      const [name,,l,fore,z1,r,b,z2]=D.boxes.find(b=>b[0]===stem+' '+side);
      // Keep the breech bridge and its inboard approach clear.
@@ -274,40 +318,42 @@ for(const [key,pair] of Object.entries(panels)){
 // Sliding leaves. Width is measured at the opening and depth across the jamb.
 function gate(id,title,X,S,width,normal,view){
  const w=normal==='x'?.14:width,d=normal==='x'?width:.14;
- const row=add('crew',id.replace('Door','')+'Door',title,base('access',X-w/2,S-d/2,X+w/2,S+d/2,-2.86,-.726),view+'?open='+id.replace('Door',''),'Threshold width '+n(width,3)+' m. The inspection view requests this door open. Stand clear of the sill to let the two leaves close.','','gate');
+ const row=add('crew',id.replace('Door','')+'Door',title,base('access',X-w/2,S-d/2,X+w/2,S+d/2,-2.86,-.726),view+'?open='+id.replace('Door',''),'Threshold width '+n(width,3)+' m. Stand clear of the sill. The inspection view shows this opening from inside.','','gate');
  row.normal=normal;
- if(S<=40&&id!=='fore')copyTo('watch',row);
+ if((S<=40&&id!=='fore')||/^(watch|plant|alcove|passageP)/.test(id))copyTo('watch',row);
  if(S>61.2&&Math.abs(X)<9.5)copyTo('rescue',row);
 }
 for(const s of ['P','S']){
  const p=s==='P',d=p?-1:1;
  const side=p?'Port':'Starboard';
  for(const [key,label,x,a,approach] of [
-   ['bow','rail',2.68,39.05,'Take three steps up from the landing and follow the inboard tube over the watch room. The bridge at station 31.71 leads to the outer run.'],
+   ['bow','rail',2.68,39.05,'Take three steps up from the landing and follow the inboard tube over the '+side.toLowerCase()+' cabin passage. The crossover at station 31.71 leads to the outer run.'],
    ['waist','array',8.36,51.47,'Pass the feed taps and go outboard for the converter service run. It turns aft to meet the heat plant.'],
    ['wing','torch',8.324,62,'Raise the overhead shutter and continue outboard from the after gallery to reach the heat exchanger, wing trackers and torch.'],
    ['keel','field',7.74,62.53,'Raise the separate field shutter and turn aft beside the outboard door to follow the field plant to the starter and the stern.']
  ]){
    const id='jt'+key+s,through=key==='keel',half=through?.54:.067,depth=through?.067:.54,floor=key==='bow'?.16:-.31;
    const box=base('access',x*d-half,a-depth,x*d+half,a+depth,floor,floor+1.16);
-   const door=add('service',id,side+' '+label+' tube',box,id,approach+' Press I to operate the shutters.','','gate');
+   const door=add('service',id,side+' '+label+' tube',box,id,approach+' Press I to open the Jeffries tube.','','gate');
    door.normal=through?'s':'x';
+   copyTo('tubes',door);
  }
- gate('watch'+s,side+' watch door',d*3.96,34.27,1.12,'x',p?'command':'watch');
+ gate('watch'+s,p?'Bridge port shutter':'Bridge aft shutter',p?-3.90:0,p?45.35:49.70,1.20,p?'x':'s',p?'bridgePass':'command');
  gate('cabin'+s,side+' cabin door',d*3.96,38.56,1.12,'x',p?'berth':'berths');
- gate('wash'+s+'Door',side+' wash screen',d*5.329,36.276,.847,'x',p?'berth':'berths');
- gate('plant'+s,side+' plant door',d*1.25,51.105,1.25,'x','spine');
- gate('alcove'+s,p?'Relief helm door':'First aid door',d*12.79,51.105,1.05,'x',p?'backuphelm':'trauma');
+ gate('wash'+s+'Door',side+' cabin ensuite screen',d*5.329,36.276,.847,'x',p?'berth':'berths');
+ gate('plant'+s,side+' plant door',d*1.25,51.105,1.25,'x','seal');
+ gate('alcove'+s,p?'Relief bridge door':'Casualty station door',d*12.79,51.105,1.05,'x',p?'backuphelm':'trauma');
  gate('north'+s,side+' bypass forward',d*8.99,52.01,.90,'s','bypass'+s);
  gate('south'+s,side+' bypass aft',d*8.99,61.32,.90,'s','bypass'+s);
- gate('aft'+s,side+' after crossing',d*1.25,61.95,1.09,'x','control');
- gate('work'+s,p?'EVA door':'Workshop door',d*2.4,62.74,1.1,'s',p?'suits':'workshop');
+ gate('aft'+s,side+' after crossing',d*1.25,61.95,1.09,'x',p?'afterCross':'control');
+ gate('work'+s,p?'EVA room door':'Workshop door',d*2.4,62.74,1.1,'s',p?'suits':'workshop');
  gate('annex'+s,side+' gallery door',d*7.73,62.74,.94,'s','resupply'+s);
- gate('office'+s,p?'Damage control door':'Signals door',d*7.73,71.30,.94,'s',p?'dcport':'relayS');
+ gate('office'+s,p?'Damage control door':'Signals office door',d*7.73,71.30,.94,'s',p?'dcport':'relayS');
 }
+gate('passageP','Bridge passage seal',-4.72,49.95,.84,'s','bridgePass');
 for(const [id,title,s,w,view] of [
- ['fore','Crew seal',40,1.15,'junction'],['splitFore','Spine forward seal',52.76,1.14,'spine'],
- ['splitAft','Spine after seal',60.66,1.14,'control'],['liftIn','Apron lift door',62.74,1.11,'ride'],
+ ['fore','Crew seal',40,1.15,'junction'],['splitFore','Spine forward seal',52.76,1.14,'seal'],
+ ['splitAft','Spine after seal',60.66,1.14,'afterCross'],['liftIn','Boarding lift door',62.74,1.11,'ride'],
  ['liftAft','Transfer door',66.07,1.11,'ride'],['dockIn','Drive lock door',70.42,1.11,'drivewatch']
 ])gate(id,title,0,s,w,'s',view);
 
@@ -345,7 +391,10 @@ function txt(x,y,text,size,c=light,anchor='middle',extra=''){
 function repeat(k,fn){return Array.from({length:k},(_,i)=>fn(i)).join('')}
 function centered(x,y,w,h,fill,c,t,r,extra){return rect(x-w/2,y-h/2,w,h,fill,c,t,r,extra)}
 function isRotated(){return sheet==='upper'||sheet==='watch'||sheet==='rescue'}
+// Enlarged details often put neighbouring equipment under the scale rail.
+let labelBottom=Infinity;
 function note(x,y,word,size,c=light) {
+ if((isRotated()?x:y)+.68*size>labelBottom)return '';
  return txt(x,y,word,size,c,'middle',isRotated()?'transform="rotate(-90 '+x+' '+y+')"':'');
 }
 function projection(row){
@@ -353,6 +402,7 @@ function projection(row){
    const long=sheet==='longitudinal',y=(long?23:18)*row.panel;
    return [long?row.a:row.x1,y-row.z2,long?row.b:row.x2,y-row.z1];
  }
+ if(sheet==='tankage'&&/^B6/.test(row.id))return [row.a+35,-row.x2,row.b+35,-row.x1];
  const dy=sheet==='service'&&row.strip?14:0;
  return [row.a,dy-row.x2,row.b,dy-row.x1];
 }
@@ -368,6 +418,7 @@ function part(row,active,shadow=false) {
  const cbar=(dx,dy,a,c)=>centered(x+dx*w,y+dy*h,w*a,h*c,dim,ink,.033);
  const ring=(X,Y,R)=>dot(X,Y,R,'#0a1e29',ink,R*.09)+dot(X,Y,R*.70,dim,ink,R*.055)+dot(X,Y,R*.38,ink,'none');
  const label=(value,size,offset=0)=>{
+   if(!value)return '';
    const f=Math.min(size,(isRotated()?h:w)/(.67*value.length+1),(isRotated()?w:h)*.58);
    return centered(x,y+offset,isRotated()?1.35*f:f*(value.length*.62+.7),isRotated()?f*(value.length*.62+.7):f*1.35,paper,'none',0,.08)+note(x,y+offset,value,f,active?amber:light);
  };
@@ -472,11 +523,23 @@ function part(row,active,shadow=false) {
  }else if(/^(react|fuel|intake)/.test(id)){
    body+=id.startsWith('intake')?repeat(6,i=>cbar(0,(i-2.5)/6,.79,.115)):ring(x,y,Math.min(w,h)*.36);
  }else if(row.shape==='seat'){
-   body=centered(l+.285,y,.57,h,dim,ink,.036,.046)+centered(l+.206,y,.136,h*.86,ink,paper,.024);
-   body+=repeat(5,i=>centered(l+.415,t+(i+.5)*h/5,.075,h*.13,ink,paper,.01,.014));
-   body+=centered(r-.369,y,.57,.596,'#1e4a55',ink,.046,.107)+centered(r-.11,y,.139,.578,dim,light,.026,.06);
-   for(const d of [-1,1])body+=centered(r-.365,y+d*.317,.409,.09,deep,ink,.031,.024);
-   body+=note(r-.369,y,row.code,.294,active?amber:light);
+   const command=id==='captain',relief=id.startsWith('relief'),trim=command?amber:ink;
+   const {s,yaw,step}=row.seat,v=-row.seat.x;
+   const panel=relief?1.135:1.322,desk=s-(relief?1.02:1.148),depth=relief?.57:.674;
+   body=step?centered(x,y,w,h,command?'#493922':'#1d3945',command?amber:line,.045,.2)
+      +centered(x,y,1.50,command?1.36:1.31,deep,command?amber:light,.03,.164):'';
+   body+='<g transform="rotate('+yaw+' '+s+' '+v+')">';
+   // The two console wings sweep aft, following the curve of the bow glass.
+   if(relief)body+=centered(desk+depth/2,v,depth,panel,dim,trim,.036,.046)+centered(desk+.206,v,.136,panel-.185,ink,paper,.024);
+   else{
+     const sweep=(a,r,bow)=>'M'+(a+bow)+' '+(v-r)+' Q'+(a-bow)+' '+v+' '+(a+bow)+' '+(v+r);
+     body+=path(sweep(desk,panel/2,.194)+'H'+(desk+depth)+'V'+(v-panel/2)+'Z',trim,.036,dim);
+     body+=path(sweep(desk+.153,.56,.14),ink,.099);
+   }
+   body+=repeat(5,i=>centered(desk+depth-.155,v+(i-2)*panel/5,.075,.17,ink,paper,.01,.014));
+   body+=centered(s,v,.57,.518,'#1e4a55',trim,.046,.107)+centered(s+.278,v,.14,.491,dim,light,.026,.06);
+   for(const d of [-1,1])body+=centered(s,v+d*.296,.409,.076,deep,trim,.031,.024);
+   body+='</g>'+note(s,v,row.code,.304,active||command?amber:light);
  }else if(id.startsWith('ladder')){
    body+=centered(x,y,w-.11,h-.13,paper,ink,.051)+repeat(5,i=>centered(l+.15+i*.2,y,.055,h-.16,light,'none',0));
  }else if(row.fixture&&id!=='quiet'){
@@ -509,10 +572,6 @@ function part(row,active,shadow=false) {
  }else if(isSection){
    if(row.kind==='crew'||row.kind==='access'){
      body+=seg(l,b-.062,r,b-.062,ink,.111);
-     if(id==='command'||id==='watch')body+=repeat(front?3:1,i=>{
-        const q=front?x+(i-1)*1.97:33.01;
-        return centered(q,b-.48,.53,.143,ink,paper,.03)+centered(q,b-.26,.14,.37,ink,paper,.03)+centered(q+(front?0:.22),b-1.01,front?.48:.1,.944,ink,dim,.046);
-     });
      if(['mess','exercise','fabrication','droneline'].includes(id)){
         body+=cbar(0,.26,.81,.088)+cbar(.31,.1,.14,.66)+cbar(-.31,.1,.14,.66);
         body+=label('D3',.72);
@@ -541,6 +600,48 @@ function door(row,active){
  body+=centered(0,0,w,.41,active?'#ffb34a59':'transparent',active?amber:'none',.05);
  return '<g data-id="'+row.id+'" style="cursor:pointer"><title>'+esc(row.label)+'</title><g transform="translate('+x+' '+y+') rotate('+(horizontal?0:90)+')">'+body+'</g></g>';
 }
+// Plan projection of the grated runs. The two elevations meet only by way
+// of their own D2 thresholds. Members are drawn on the duct centreline.
+function tubeFit(row){
+ let g=rect(37.17,-1,34.8,2,deep,line,.132);
+ for(const d of [-1,1]){
+    const point=([s,x])=>s+','+(-d*x);
+    const run=(ink,...nodes)=>{
+      const route='M'+nodes.map(point).join('L');
+      g+=path(route,ink,1.10)+path(route,deep,.78);
+      g+=path(route,ink,.52,'none','stroke-dasharray=".069 .285"');
+    };
+    for(const s of [51.47,62]){
+      g+=seg(s,0,s,-d*8.3,line,1.36)+seg(s,0,s,-d*8.3,deep,1.13);
+    }
+    const walk='M'+[[39.05,2.68],[39.05,0],[62,0],[62,8.324]].map(point).join('L')+'M51.47 0V'+(-d*8.36)+'M62 '+(-d*7.74)+'H62.53';
+    g+=path(walk,light,.192,'none','stroke-dasharray=".56 .39"');
+    run(amber,[39.05,2.68],[39.05,3.425],[1.87,3.425]);
+    run(amber,[31.71,3.425],[31.71,13.15],[40.29,13.15]);
+    run(amber,[31.71,8.64],[2.3,8.64]);
+    run(amber,[26.8,8.64],[26.8,10.08]);
+    run(cyan,[51.47,8.36],[51.47,16.46],[62,16.46]);
+    run(cyan,[62,8.324],[62,17.65],[72.25,17.65],[72.25,15.99],[81.49,15.99]);
+    run(cyan,[69.52,17.65],[69.52,20.44],[71.21,20.44]);
+    run(cyan,[62.53,7.74],[75.94,7.74],[75.94,6.97],[82.05,6.97],[82.05,4.61],[88.74,4.61],[88.74,0]);
+    for(const [s,x] of [[31.71,3.425],[31.71,8.64],[26.8,8.64],[62,16.46],[69.52,17.65]]){
+       g+=dot(s,-d*x,.53,paper,x>15?cyan:amber,.15);
+    }
+    for(const [s,x] of [[1.87,3.425],[2.3,8.64],[26.8,10.08],[40.29,13.15],[71.21,20.44],[81.49,15.99]]){
+       g+=centered(s,-d*x,.845,1.23,line,light,.16,.096);
+    }
+ }
+ for(const q of items.tubes){
+    const s=(q.a+q.b)/2,side=-(q.x1+q.x2)/2;
+    // Offset the adjacent wing and field rings to keep independent targets.
+    const x=q.id.startsWith('jtkeel')?s+1.51:s;
+    const y=q.id.startsWith('jtwing')?side+Math.sign(side)*1.41:side;
+    if(x!==s||y!==side)g+=seg(s,side,x,y,light,.17);
+    const fill=row===q?'#684717':'#0a1626';
+    g+='<g pointer-events="auto" data-id="'+q.id+'" style="cursor:pointer"><title>'+esc(q.label)+'</title><g>'+dot(x,y,.99,fill,row===q?amber:light,row===q?.26:.157)+'</g></g>';
+ }
+ return g;
+}
 function fitted(){
  // Wall cabinets, local readouts, transfer locks, and approaches.
  let body='';
@@ -548,27 +649,29 @@ function fitted(){
  const trace=(d)=>path(d,'#86faca',.077,'none','stroke-dasharray=".25 .22"');
  for(const d of [-1,1]){
    const x=d*5.785;
-   body+=path('M31.878 '+(-d*7.14-3.03)+'q-1.292 3.03 0 6.06',cyan,.09);
-   for(const sign of [-1,1])for(let i=0;i<4;i++)body+=unit(34.935,d*7.14+sign*(.467+i*.682),.153,.63,line);
-   for(const s of [34.061,34.786])body+=seg(s,-d*7.14-3.07,s,-d*7.14+3.07,amber,.017);
    for(let i=-1;i<=1;i++)body+=unit(39.502,x+i*.456,.336,.448,light);
    body+=unit(35.569,d*2.77,.452,.287,'#f88c72');
-   body+=trace('M34.27 '+(-4.655*d)+'H34.27V'+(-3.29*d)+'H38.451V0');
+   body+=trace('M32.24 '+(-3.29*d)+'H38.451V0');
+   body+=unit(33.98,d*3.83,1.51,.257,amber);
    body+=trace('M38.56 '+(-4.77*d)+'V'+(-3.29*d));
-   for(const s of [42.484,47.515,54.41,58.92])body+=unit(s,d*.894,1.141,.164,amber);
+   for(const s of sheet==='watch'?[41.06]:[41.06,54.41,58.92])body+=unit(s,d*.894,1.141,.164,amber);
    for(const s of [50.156,52.055,61.35]){
      body+=unit(s,d*11,.27,2.189);
      for(let i=-1;i<=1;i++)body+=dot(s,-d*11+i*.544,.107,cyan,'none');
    }
-   for(let i=0;i<5;i++)body+=unit(50.108,(3.075+i*1.39)*d,.21,.732,cyan);
+   // The port alarm bank clears the bridge passage at station 49.95.
+   const alarms=d<0?[2.36,3.413,6.04,7.39,8.715]:[3.075,4.465,5.855,7.245,8.635];
+   for(const v of alarms)body+=unit(50.108,v*d,.21,.732,cyan);
    if(d<0){
-      body+=unit(50.373,-13.713,.518,1.526);
-      for(const i of [-1,1])body+=dot(50.42,13.713+i*.56,.108,amber,'none');
-      body+=unit(51.74,-14.335,.796,.302);
+      body+=unit(52.09,-14.215,.19,2.12,line);
    }else{
       for(const i of [13.16,13.49])body+=dot(50.222,-i,.123,light,'none');
       body+=unit(51.475,14.412,.571,.18,amber)+unit(52.097,13.823,.21,1.177);
       body+=seg(51,-13.74,51.48,-13.74,'#ffab89',.162)+seg(51.24,-13.5,51.24,-13.98,'#ffab89',.162);
+   }
+   if(sheet==='watch'){
+     body+=trace('M51.105 0V'+(-d*8.99));
+     continue;
    }
    for(let i=0;i<7;i++)body+=unit(53.1+1.2*i,d*8.99,.402,.342,line);
    body+=trace('M51.105 0V'+(-d*8.99)+'H61.95V0');
@@ -590,7 +693,22 @@ function fitted(){
      body+=unit(75.508,8.957,1.034,.63,amber);
    }
  }
- body+=trace('M38.45 0H61.95');
+ // The offset shutters leave a continuous path around the port side.
+ body+=trace('M38.45 0H42.77V4.79H48.97L49.7 4.72H51.105V0'+(sheet==='watch'?'':'H61.95'));
+ body+=rect(43.48,-4.08,6.38,8.16,'none',amber,.053,.115);
+ body+=rect(43.58,-3.975,6.18,7.95,'none',light,.032,.064);
+ for(const d of [-1,1]){
+    for(let i=0;i<8;i++)body+=unit(43.9+i*.79,d*4.02,.715,.081,amber);
+    if(d>0)body+=unit(45.29,3.76,1.84,.146);
+    body+=unit(47.44,d*3.76,1.879,.146);
+    body+=unit(49.54,d*2.46,.141,1.813);
+    body+=trace('M46.10 '+(d*1.3)+'H48.97V0');
+ }
+ body+=path('M44.16 3.56Q43.48 0 44.16 -3.56',cyan,.14);
+ body+=rect(49.70,-.60,.26,1.2,deep,'none',0);
+ body+=rect(44.75,3.90,1.2,.30,deep,'none',0);
+ body+=trace('M45.35 4.79V2.55H46.1V-1.3M48.97 0H51.105');
+ body+=trace('M51.105 8.99V12.2L51.63 13.21V14.8');
  body+=unit(71.944,0,.163,1.673);
  return '<g pointer-events="none">'+body+'</g>';
 }
@@ -617,14 +735,20 @@ function cuts(){
 function additional(){
  let body='';
  const stage=(k,ids)=>items[k].filter(row=>ids.test(row.id)).map(r=>part(r,false,true)).join('');
- if(sheet==='service')body+=stage('tankage',/^B/);
- if(sheet==='crew')body+=stage('tankage',/^B|^W/)+stage('systems',/^gen|^jump/);
- if(sheet==='tankage')body+=stage('crew',/^(spine|plant|aft|bypass|resupply)/);
+ if(sheet==='service'){
+   body+=stage('tankage',/^B[2-57]/);
+   // Show the inboard launch sleeves beside the D3 inspection gangway.
+   for(const row of items.magazine)if(Math.max(Math.abs(row.x1),Math.abs(row.x2))<2.7){
+     body+=part({...row,strip:true},false,true);
+   }
+ }
+ if(sheet==='crew')body+=stage('tankage',/^B[1-57]|^W/)+stage('systems',/^gen|^jump/);
+ if(sheet==='tankage')body+=rect(75.65,-12,10.36,24,deep,line,.11)+stage('crew',/^(spine|command|turn|approach|dogleg|plant|aft|bypass|resupply)/);
  if(sheet==='systems')body+=stage('tankage',/^B/);
  if(sheet==='heat')body+=stage('systems',/^(gen|inlet)/);
  if(sheet==='battery')body+=stage('magazine',/./);
  if(sheet==='rescue')body+=stage('crew',/^(aft|spine)/)+stage('systems',/^jump/);
- if(sheet==='watch')body+=stage('battery',/^receiver/);
+ if(sheet==='watch')body+=stage('battery',/^receiver/)+stage('tankage',/^B[127]/);
  return '<g opacity="'+(sheet==='crew'?.39:sheet==='rescue'?.52:.24)+'" pointer-events="none">'+body+'</g>';
 }
 function details(row){
@@ -636,6 +760,7 @@ function details(row){
  }
  if(['crew','watch','rescue'].includes(sheet))g+=fitted();
  if(sheet==='upper')g+=upperFit();
+ if(sheet==='tubes')g+=tubeFit(row);
  if(sheet==='service')g+=serviceFit();
  if(sheet==='heat'){
     for(const [suffix,y] of [['S',-1.14],['P',6.4]]){
@@ -665,7 +790,18 @@ function upperFit(){
    g+=unit(2.68*d,38.92,.14,1.14,'none','#174758');
    g+=run('M38.45 '+(-1.8*d)+'H38.92V'+(-4.25*d)+'H34.76');
  }
- g+=unit(0,39.77,2,.23,'none','#164759')+run('M38.92 -1.8V1.8 M38.92 0H40.9');
+ g+=unit(0,41.62,2,3.72,'none','#164759')+run('M38.92 -1.8V1.8 M38.92 0H43.48');
+ // Each cabin has two suit bays, two stacked berths and an overhead raft hatch.
+ for(const d of [-1,1]){
+   for(const x of [2.215,3.015])g+=unit(d*x,41.143,.797,.756)+wheel(d*x,41.1,.174);
+   g+=unit(d*4.53,41.099,1.913,.643)+wheel(d*4.53,42.09,.514);
+   g+=unit(d*6.854,41.236,2.414,.934)+unit(d*7.62,41.236,.463,.777,light);
+   for(let j=-2;j<=2;j++)g+=unit(d*(3.378+j*.67),42.993,.627,.708,line);
+   g+=run('M42.09 0V'+(-3.85*d));
+ }
+ g+=unit(-7.44,42.687,1.312,1.15)+wheel(-7.57,42.823,.235);
+ g+=unit(6.7,42.958,2.36,.722)+unit(7.467,42.96,.439,.52,light);
+ for(const x of [5.949,6.551,7.051])g+=unit(x,42.963,.083,.662,amber);
  // Pantry, table and seats, exercise cycle, library and reading chair.
  g+=unit(-6.331,35.854,2.556,.708);
  for(let i=0;i<3;i++)g+=unit(-7.11+i*.779,35.731,.746,.389,line);
@@ -720,7 +856,9 @@ function serviceFit(){
    g+=run('M38.56 '+(t-1.8)+'V'+(t+1.8)+' M38.56 '+t+'H70.60');
    for(const d of [-1,1]){
      if(t)g+=part({...lookup('upper',d<0?'ladderS':'ladderP'),strip:true},false,true);
-     for(const s of [42.5,47.5,54.4,58.92,64.56,68.57]){
+     const panels=t?[47.5,54.4,58.92,64.56,68.57]:[40.72,42.5,45,47.5,54.4,58.92,64.56,68.57];
+     if(t)g+=centered(45,t+d*.934,1.041,.16,amber,light,.023);
+     for(const s of panels){
        g+=centered(s,t+d*.863,1.74,.204,deep,cyan,.033);
        for(let i=0;i<(t?6:3);i++)g+=centered(s+(t?.24*i-.6:.48*i-.48),t+d*.837,.163,.117,t?light:amber,'none',0,.014);
      }
@@ -732,14 +870,15 @@ function serviceFit(){
 const areas={
  crew:[27,-18.7,80,18.4],
  service:[34.4,-11.33,74.8,19.45],
- upper:[-9.8,29.25,9.8,41.62],
- watch:[-12.85,28.95,12.85,42],
+ upper:[-9.8,29.25,9.8,45.65],
+ tubes:[-4,-29,100,29.4],
+ watch:[-17.1,29.05,17.1,55.27],
  rescue:[-11.6,59.5,11.6,78.51],
  longitudinal:[-3,-13,99,36],
  transverse:[-24,-9.8,24,27.62],after:[-24,-9.8,24,27.62],
- battery:[-4,-28,100,28],
+ battery:[-4,-29,100,29.4],
  magazine:[37,-11.7,75,11.7],
- tankage:[27,-13.9,75,13.9],
+ tankage:[27,-15.1,87.5,15.1],
  systems:[26,-21,98,21],
  heat:[28,-20.73,80,20.73],
  access:[24,-17.65,81,17.65]
@@ -752,7 +891,7 @@ function background(x,y,w,h,f){
  for(let s=Math.ceil(y/step)*step;s<=y+h;s+=step)g+=seg(x,s,x+w,s,'#142b3d',w*.00078);
  if(cut)return g+cuts();
  if(!rotated) {
-   if(sheet!=='service'){
+   if(sheet!=='service'&&sheet!=='tankage'){
    g+='<g transform="translate(0 -22) scale(0.07142857143)" pointer-events="none">';
    g+=path(D.outline,'#587c92',1.5,'#10283a','fill-rule="evenodd"');
    g+=path(sheet==='access'?D.lower:D.upper,'#365268',.88);
@@ -761,12 +900,12 @@ function background(x,y,w,h,f){
    }
    if(!zoom){
      const a=y+1.08*f,unit=w>75?10:5;
-     for(let i=Math.max(0,Math.ceil((x+.75*f)/unit)*unit);i<Math.min(97,x+w-.55*f);i+=unit){
+     for(let i=Math.max(0,Math.ceil((x+.75*f)/unit)*unit);i<Math.min(sheet==='tankage'?75:97,x+w-.55*f);i+=unit){
        g+=txt(i,a,i,f,line)+seg(i,a+.64*f,i,y+h-f*2,'#486478',w*.00094,'.19 .45');
      }
    }
- } else {
-   for(let s=Math.ceil(y/2)*2;s<y+h;s+=2){
+ } else if(!zoom) {
+   for(let s=Math.ceil(y/2)*2;s<y+h-3.08*f;s+=2){
      g+=txt(x+.75*f,s,s,f,line)+seg(x+1.62*f,s,x+2.57*f,s,line,.033);
    }
  }
@@ -786,95 +925,126 @@ function lettering(row,f){
     g+=txt(x,y,t,size,light);
  }
  if(sheet==='crew'){
-    key(37.1,-12.27,'OPERATIONS',34.39,-7.14);
-    key(37.1,12.27,'COMMAND',34.39,7.14);
-    key(46.45,-15.07,'FIRST AID',51.1,-13.69);
-    key(46.45,15.07,'RELIEF HELM',51.1,13.69);
+    key(35.75,-14.17,'STBD CABIN',37.1,-5.5);
+    key(35.75,14.17,'PORT CABIN',37.1,5.5);
+    key(41.53,-5.19,'BRIDGE',43.76,-2.5);
+    key(46.45,-15.07,'CASUALTY STATION',51.1,-13.69);
+    key(45.49,15.07,'RELIEF BRIDGE',51.1,13.69,.87);
     key(57.54,-13.42,'BYPASS S',56.6,-8.8);
     key(57.54,13.42,'BYPASS P',56.6,8.8);
-    key(73.18,-13.02,'SIGNALS',74,-7.96);
+    key(73.18,-13.02,'SIGNALS OFFICE',74,-7.96);
     key(73.18,13.02,'DAMAGE CONTROL',74,7.96);
-    key(45.55,0,'SPINE');
+    key(56.55,0,'SPINE');
  }else if(sheet==='watch'){
-    key(-7.14,30.43,'PORT  /  COMMAND');
-    key(7.14,30.43,'STARBOARD  /  OPS');
-    key(0,31.4,'↑ BOW');key(0,33.46,'SLED');key(0,34.03,'RECEIVER');
-    key(-8.14,40.44,'MESS',-6.69,38.41);
-    key(8.14,40.44,'MEDICAL',7.16,38.66);
+    key(-7.14,30.43,'PORT  /  B1P');
+    key(7.14,30.43,'STARBOARD  /  B1S');
+    key(0,31.4,'↑ BOW');key(0,33.08,'SLED');key(0,34.34,'RECEIVER');
+    key(-8.14,40.44,'GALLEY',-6.69,38.41);
+    key(8.14,40.44,'MEDICAL BAY',7.16,38.66);
     key(0,39.07,'JUNCTION');
     key(0,37.71,'↑ D2');
+    key(-10.64,43.02,'BRIDGE PASSAGE',-4.74,44.75);
+    key(-10.64,46.61,'PORT SHUTTER',-3.9,45.35);
+    key(-10.64,49.05,'AFT REPEATER',-2.46,49.54);
+    key(10.64,43.02,'FORWARD DISPLAY',2.34,43.94);
+    key(10.64,46.61,'BRIDGE',3.96,46.61);
+    key(10.64,49.05,'COMMON PLOT',2.46,49.54);
+    key(-12.64,52.96,'RELIEF BRIDGE',-14.16,51.83);
+    key(11.28,52.96,'CASUALTY STATION',13.61,51.68);
+    key(0,52.96,'CONVERTER AISLE',0,51.1);
+ }else if(sheet==='tubes'){
+    key(12,-15.45,'OUTER RAIL',12,-8.64);
+    key(31.71,-19.8,'CROSSOVER',31.71,-8.64);
+    key(49.7,-22.87,'CONVERTER',51.47,-16.46);
+    key(65,-22.87,'WING',69.52,-20.44);
+    key(81,-20.1,'TORCH',81.49,-15.99);
+    key(84,-10.9,'STARTER',85.45,-4.61);
+    key(12,13.87,'INBOARD RAIL',13,3.425);
+    key(24.14,17.9,'RANGE BAY',26.8,10.08);
+    key(37,20.21,'PICKET',37,13.15);
+    key(50,20.21,'ARRAY',51.47,12.25);
+    key(62,22.5,'HEAT',62,16.46);
+    key(72.34,12.6,'FIELD',72.34,7.74);
+    key(86.64,8.55,'TRANSOM',88.74,1.46);
+    key(44.5,3.61,'D2',44.5,0);
  }else if(sheet==='service'){
     key(38.47,-7.73,'D2 / SERVICE');
     key(38.47,-4.9,'LADDERS',37.86,-1.8);
-    key(45,-7.16,'STBD TAPS',51.08,-7.37);
-    key(45,7.16,'PORT TAPS',51.08,7.37);
-    key(66.2,-7.13,'RECLAIM',61.88,-6.43);
-    key(66.2,7.13,'AIR PLANT',61.88,6.43);
+    key(45.8,-4.58,'STBD FEED GALLERY',51.08,-6.3);
+    key(45.8,4.58,'PORT FEED GALLERY',51.08,6.3);
+    key(66.2,-7.13,'WATER RECOVERY',61.88,-6.43);
+    key(66.2,7.13,'AIR RECIRCULATION',61.88,6.43);
     key(71.35,-4.94,'DOWN',71.24,0);
-    key(38.47,9.87,'D3 / UPPER');
-    key(45.14,11.49,'FWD MIXED',45.14,13.3);
-    key(56.65,11.49,'AFT MIXED',56.65,13.3);
-    key(66.72,11.49,'STRIKE',66.72,13.3);
-    key(71.24,11.49,'DOWN',71.24,14);
+    key(39.68,10.51,'D3 / UPPER');
+    key(47.19,10.51,'FWD MIXED',48.84,11.44);
+    key(56.65,10.51,'AFT MIXED',55.95,11.44);
+    key(66.72,10.51,'STRIKE',66.26,11.38);
+    key(72.32,10.51,'DOWN',71.24,14);
  }else if(sheet==='upper'){
     key(-5.2,30.46,'PORT  /  RECREATION');
-    key(5.2,30.46,'STBD  /  DRONE ASSEMBLY');
+    key(5.2,30.46,'STBD  /  CRAWLER ASSEMBLY');
     key(0,30.46,'↑ BOW');
     key(0,32.05,'HEADSET',-5.64,31.62,.89);
     key(0,33.25,'ASSEMBLY JIG',5.43,31.73,.89);
     key(0,34.41,'CYCLE',-6.72,34.17);
     key(0,35.57,'PRINTER',5.62,35.98);
     key(0,37.89,'↓ D2');
-    key(0,40.39,'↓ STRIKE');
+    key(0,44.03,'↓ STRIKE');
+    key(-5.25,44.03,'RELIEF CABIN');
+    key(5.25,44.03,'RESCUE CABIN');
     key(-5.51,40.43,'MESS',-6.28,38.51);
     key(5.51,40.43,'FABRICATION',7.05,37.78);
  }else if(sheet==='rescue'){
-    key(-5.37,60.56,'PORT  /  REPAIR');
-    key(5.37,60.56,'STARBOARD  /  SIGNALS');
+    key(-5.37,60.56,'PORT  /  DAMAGE CONTROL');
+    key(5.37,60.56,'STBD  /  SIGNALS OFFICE');
     key(0,60.56,'↑ BOW');
     key(0,64.4,'LIFT');
     key(0,68.61,'DOCK');
-    key(-4.47,71.61,'SUITS',-3.28,66.52);
-    key(4.47,71.61,'BENCH',3.26,66.44);
-    key(-4.5,74.66,'REPAIR',-7.4,74.66);
-    key(4.5,74.66,'SIGNALS',7.4,74.66);
+    key(-4.47,71.61,'EVA ROOM',-3.28,66.52);
+    key(4.47,71.61,'WORKSHOP',3.26,66.44);
+    key(-4.5,74.66,'DAMAGE CONTROL',-7.4,74.66);
+    key(4.5,74.66,'SIGNALS OFFICE',7.4,74.66);
  }else if(sheet==='longitudinal'){
-    key(12.97,6.49,'FIXED BORE',14,0);key(33.82,6.49,'WATCH',33.3,1.56);
-    key(50,6.49,'FLOODED BEDS',47.2,1.39);key(69,6.49,'STRIKE',66,-2.78);
+    key(12.97,6.49,'FIXED BORE',14,0);key(33.82,6.49,'B1P',33.3,1.56);
+    key(50,6.49,'B6P',47.2,-2.19);key(69,6.49,'STRIKE',66,-2.78);
     key(33,30.01,'PICKET',36,23.4);key(51.1,30.01,'CROSSING',51.1,24.7);
     key(66,30.01,'SHIELD BUS',65,24.1);key(82,30.01,'TORCH',83,22.64);
  }else if(sheet==='transverse'){
-    key(-12,5.94,'WATER',-11.38,1.68);key(-3.86,5.94,'COMMAND',-7.14,1);
-    key(3.86,5.94,'OPERATIONS',7.14,1);key(12,5.94,'WATER',11.38,1.68);
-    key(-12.52,24.11,'CONVERTER',-11,19.65);key(0,24.11,'SPINE',0,20.52);
+    key(-12,5.94,'WATER',-11.38,1.68);key(-3.86,5.94,'B1P VALVE',-3.29,1);
+    key(3.86,5.94,'B1S VALVE',3.29,1);key(12,5.94,'WATER',11.38,1.68);
+    key(-12.52,24.11,'CONVERTER',-11,19.65);key(0,24.11,'BRIDGE PASSAGE',-2.5,20.52);
     key(12.52,24.11,'CAPACITORS',14,19.21);
-    key(0,-4.9,'RECEIVER',0,-1.7);key(0,12.17,'MIXED CELLS',-3.12,15.34);
+    key(0,-4.9,'RECEIVER',0,-1.7);key(0,12.17,'RELIEF CABIN',-3.12,15.34);
  }else if(sheet==='after'){
     key(0,6.22,'LIFT',0,3.36);key(-8.26,6.22,'LOCKERS',-7.73,1.2);
     key(8.26,6.22,'B5S',5.5,1.77);key(15.96,6.22,'PULSE',15,18*.01);
     key(0,-5.22,'STRIKE CELLS',3.43,-2.1);
     key(-12.43,23.62,'PORT TORCH',-12.43,18.21);
-    key(0,23.62,'JUMP COIL',0,18.9);key(12.43,23.62,'STBD TORCH',12.43,18.21);
+    key(0,23.62,'JUMP DRIVE',0,18.9);key(12.43,23.62,'STBD TORCH',12.43,18.21);
  }else if(sheet==='battery'){
     key(11.44,0,'SLED');key(28,-16.49,'BREECH',28.9,-5.8);
     key(15,16.91,'EM FACE',15.88,12.16);key(41.54,20.64,'UPPER TWIN',43.39,13.19);
     key(66.03,24.18,'LOWER TWIN',65.38,9.83);key(86,-23.33,'TRACKER',71.2,-22);
     key(54,0,'MAGAZINES');
  }else if(sheet==='magazine'){
-    key(44.99,0,'FWD   2 × 36');key(56.65,0,'AFT   2 × 36');key(67.05,0,'STRIKE   2 × 24');
+    key(47.43,0,'FWD   2 × 6');key(56.65,0,'AFT   2 × 36');key(67.05,0,'STRIKE   2 × 24');
  }else if(sheet==='access'){
     for(const d of [-1,1]){
       key(33.35,d*7,'PAD 1',31.68,d*3.05);key(50.75,d*14,'RODS',47.2,d*11);
       key(53.8,d*8.88,'PAD 2',53.8,d*11.6);key(75.75,d*14.37,'PAD 3',75.75,d*6.3);
-      key(36,d*13.38,'SCOOP',36.57,d*10.38);
+      key(36,d*13.38,'FUEL SCOOP',36.57,d*10.38);
       key(44,d*3.07,d>0?'CARBON':'WATER',43.37,d*6.5);
     }
-    key(60,-3.36,'APRON LIFT',64.415,0);key(73,3.67,'COLLAR',68.61,0);
+    key(60,-3.36,'BOARDING LIFT',64.415,0);key(73,3.67,'COLLAR',68.61,0);
  }else if(sheet==='systems'){
     key(35,-14.6,'CAPACITORS',44,-14.01);key(38,14.27,'POWER BUS',44,1.24);
     key(71.24,-17.86,'FEED INLET',68.75,-11);
  }else if(sheet==='tankage'){
-    key(34.87,0,'CREW WATER',33.4,-8.56);key(66.61,0,'AFT PAIR',66.61,-4.6);
+    key(34.87,0,'POTABLE',32.61,-11.3);key(66.61,0,'AFT PAIR',66.61,-4.6);
+    key(46.65,0,'BRIDGE');
+    key(80.83,-10.16,'D3  /  B6');
+    key(80.83,10.16,'S 43.84–47.82');
+    key(80.83,0,'50 t EACH');
  }else if(sheet==='heat'){
     key(45.59,-14.5,'HEAT STORE',64.8,-11.28);key(49.24,14,'TEMPERATURE LIFT',64.8,14.8);
  }
@@ -893,9 +1063,15 @@ function draw(row){
    h=w/aspect;
    x=clamp(cx-w/2,left,Math.max(left,right-w));y=clamp(cy-h/2,top,Math.max(top,bottom-h));
  }
+ // Reserve the larger mobile scale rail and station ruler outside the drawn zones.
+ if(narrow&&!zoom){
+   h+=w*.026;
+   if(!rot&&!panels[sheet]){y-=w*.012;h+=w*.012;}
+ }
  const unit=w*(narrow?.022:.0171);
  const head=w*(narrow?.0305:.019),scale=w>65?10:w>26?5:w>12?2:1;
- let g='<svg xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="'+esc(sheets[sheet][0])+' drawing. Arrow keys select a part. Enter inspects." viewBox="'+[x,y,w,h].map(round).join(' ')+'"><title>Vigilant R14 · '+esc(sheets[sheet][0]+' · '+row.label)+'</title>';
+ labelBottom=zoom?y+h-head*1.69:Infinity;
+ let g='<svg xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="'+esc(sheets[sheet][0])+' drawing. Arrow keys select a part. Enter inspects." viewBox="'+[x,y,w,h].map(round).join(' ')+'"><title>Vigilant R15 · '+esc(sheets[sheet][0]+' · '+row.label)+'</title>';
  g+='<defs><pattern id="hatch" width=".43" height=".43" patternUnits="userSpaceOnUse">'+rect(0,0,.43,.43,'#102b3c','none',0,0)+seg(0,.43,.43,0,'#24465c',.049)+'</pattern>';
  g+='<pattern id="pellets" width=".43" height=".43" patternUnits="userSpaceOnUse">'+dot(.11,.11,.072,'#577e93','none')+dot(.32,.32,.066,'#577e93','none')+'</pattern>';
  g+='<pattern id="floor" width=".23" height=".23" patternUnits="userSpaceOnUse">'+seg(0,.23,.23,0,'#497586',.048)+'</pattern></defs>';
@@ -906,7 +1082,7 @@ function draw(row){
  g+=details(row);
  for(const q of items[sheet])if(q.shape==='gate')g+=door(q,q===row);
  if(rot)g+='</g>';
- g+=lettering(row,w*(narrow?(sheet==='service'?.021:.0227):.0171));
+ g+=lettering(row,w*(narrow?.025:.0171));
  // The lower rail always displays a paper scale, orientation and selection.
  const low=y+h-head*.83,x0=x+head*.65;
  const legend=panels[sheet]?(sheet==='longitudinal'?'PORT':'FWD'):rot?'↑ BOW':'↑ STBD';
@@ -950,15 +1126,21 @@ function serviceStop(row){
    return 'svc'+stop+id.slice(-1);
  }
  const named={
-   command:'01-P02',watch:'01-S02',pilot:'01-P02',navigation:'01-P02',captain:'01-P02',
-   systems:'01-S02',sensor:'01-S02',operations:'01-S02',fore:'01-C01',junction:'01-C01',spine:'01-C02',
+   command:'01-C09',pilot:'01-C09',navigation:'01-C09',captain:'01-C09',watchPDoor:'01-C09',watchSDoor:'01-C09',
+   systems:'01-C09',sensor:'01-C09',operations:'01-C09',fore:'01-C01',junction:'01-C01',approach:'01-C02',spine:'01-C04',
+   crossP:'01-C01',crossS:'01-C01',foreDoor:'01-C01',splitForeDoor:'01-C03',splitAftDoor:'01-C05',
+   liftInDoor:'01-C06',liftAftDoor:'01-C07',dockInDoor:'01-C08',
+   dogleg:'01-P13',turn:'01-P13',passagePDoor:'01-P13',stationP:'01-P02',stationS:'01-S02',crossing:'01-C03',alcovePDoor:'01-P07',alcoveSDoor:'01-S07',
+   reliefHelm:'01-P07',reliefDefence:'01-P07',
    lift:'01-C06',drivewatch:'01-C08',serviceFore:'02-C01',serviceDeck:'02-C02',airPlant:'02-P02',reclaim:'02-S02',
    companion:'03-C01',topside:'03-C02',strikeWatch:'03-C02',ladderA:'02-C03',ladderTop:'03-C03',
-   mess:'03-P01',board:'03-P01',exercise:'03-P02',quiet:'03-P02',fabrication:'03-S01',
+   reliefBerths:'03-P09',dryStore:'03-S09',mess:'03-P01',board:'03-P01',exercise:'03-P02',quiet:'03-P02',fabrication:'03-S01',
    printer:'03-S01',lathe:'03-S01',materials:'03-S01',droneline:'03-S02',chassis:'03-S02',
    droneTest:'03-S02',parts:'03-S02'
  };
  if(named[id])return named[id];
+ const door=id.match(/^(cabin|wash|plant|north|south|aft|work|annex|office)([PS])Door$/);
+ if(door)return '01-'+door[2]+{cabin:'03',wash:'04',plant:'06',north:'08',south:'08',aft:'09',work:'10',annex:'11',office:'12'}[door[1]];
  const side=id.at(-1),name=id.slice(0,-1);
  if(!['P','S'].includes(side))return '';
  if(name==='gallery')return '02-'+side+'01';
@@ -977,15 +1159,17 @@ function show(key,id,write=true){
  if(changed){
    $('part').replaceChildren(...items[key].map(v=>{const option=new Option(v.label,v.id);option.dataset.view=v.view;option.dataset.stop=v.stop;return option}));
    for(const btn of $('sheets').children)btn.setAttribute('aria-pressed',String(key===btn.dataset.sheet));
-   $('sheetlabel').textContent='R14 / '+String(Object.keys(sheets).indexOf(key)+1).padStart(2,'0')+' · '+sheets[key][0];
+   $('sheetlabel').textContent='R15 / '+String(Object.keys(sheets).indexOf(key)+1).padStart(2,'0')+' · '+sheets[key][0];
    $('caption').textContent=sheets[key][1];
  }
  $('part').value=choice;
  const link='#plans?'+(key==='tankage'?'tank='+choice:'sheet='+key+'&part='+choice);
  if(write&&location.hash!==link)history.replaceState(null,'',link);
- const centre=(row.x1+row.x2)/2,s=(row.a+row.b)/2;
+ const centre=row.seat?.x??(row.x1+row.x2)/2,s=row.seat?.s??(row.a+row.b)/2;
  const dims=[row.b-row.a,row.x2-row.x1,...(row.z1!==row.z2?[row.z2-row.z1]:[])].map(v=>n(v,3)).join(' × ');
  const records=[['Station',n(s,3)+' m'],['Offset',Math.abs(centre)<.001?'Centreline':n(Math.abs(centre),3)+' m '+(centre<0?'P':'S')]];
+ if(row.seat?.yaw)records.push(['Orientation',Math.abs(row.seat.yaw)+'° inboard']);
+ if(row.seat?.step)records.push(['Platform rise',n(row.seat.step*1000,0)+' mm']);
  if(row.net)records.push(['Working liner',n(.95*row.net)+' m³'],['Graphite',n(row.graphite)+' t'],['Torch water',n(row.litres,0)+' L'],['Combined',n(row.load)+' t']);
  else if(!row.datum&&!row.axis)records.push([row.z1===row.z2?'Datum':'Height',row.z1===row.z2?n(row.z1,2)+' m':n(row.z1)+' to '+n(row.z2)+' m']);
  const dimensionName=row.axis?'Bore run':row.datum?'Elevation at reference point':row.kind==='scoop'?'Mouth height × width':row.kind==='gear'?'Pad length × width':row.shape==='circle'?'Ring diameter':row.z1!==row.z2?'Length × width × height':'Length × width';
@@ -1012,9 +1196,9 @@ function save(data,type,name){
 $('vector').onclick=()=>{
  const clone=$('chart').firstElementChild.cloneNode(true);
  clone.removeAttribute('tabindex');clone.querySelectorAll('[data-id]').forEach(g=>{g.removeAttribute('style');g.removeAttribute('data-id')});
- save(new XMLSerializer().serializeToString(clone),'image/svg+xml','Vigilant-R14-'+sheet+'-'+choice+'.svg');
+ save(new XMLSerializer().serializeToString(clone),'image/svg+xml','Vigilant-R15-'+sheet+'-'+choice+'.svg');
 };
-$('manifest').onclick=()=>save(['code,station_m,starboard_m,net_liner_m3,working_m3,capacity_t,graphite_t,water_litres,loaded_t',...tanks.map(t=>[t.id,...[(t.a+t.b)/2,(t.x1+t.x2)/2,t.net,.95*t.net,t.cap,t.graphite,t.litres,t.load].map(v=>v.toFixed(6))].join(','))].join('\r\n'),'text/csv','Vigilant-R14-torch-beds.csv');
+$('manifest').onclick=()=>save(['code,station_m,starboard_m,net_liner_m3,working_m3,capacity_t,graphite_t,water_litres,loaded_t',...tanks.map(t=>[t.id,...[(t.a+t.b)/2,(t.x1+t.x2)/2,t.net,.95*t.net,t.cap,t.graphite,t.litres,t.load].map(v=>v.toFixed(6))].join(','))].join('\r\n'),'text/csv','Vigilant-R15-torch-beds.csv');
 function readHash(){
  const [page,query]=location.hash.slice(1).split('?');
  if(page!=='plans'&&sheet)return;

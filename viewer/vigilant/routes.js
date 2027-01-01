@@ -53,6 +53,49 @@ export function deckRoute(spec,zone,point){
  return cache.get(layout)(point)
 }
 
+// The register encloses each room in a rectangle. Follow the actual D1
+// walk planes around the Bridge and all the way to both shutter seals.
+// Lighting paints the adjoining rectangles. The overlay draws only their
+// outer edge, so no false bulkhead appears at the elbow or a threshold.
+export function roomFootprint(spec,room){
+ const [x,s,u,t]=room.rect
+ if(room.id==='01-P13'){
+   const [spine,,,turn]=spec.compartments.find(r=>r.id==='01-C02').rect
+   const [,,wall]=spec.walk.find(([a,b,,d])=>a===x&&b===turn&&d===t)
+   const [seal]=spec.compartments.find(r=>r.id==='01-C09').rect
+   const [,fore,,aft]=spec.gates.watchP.rect
+   return {
+     rects:[[x,s,spine,turn],[x,turn,wall,t],[wall,fore,seal,aft]],
+     outline:[[x,s],[spine,s],[spine,turn],[wall,turn],[wall,fore],
+              [seal,fore],[seal,aft],[wall,aft],[wall,t],[x,t]]
+   }
+ }
+ if(room.id==='01-C03'&&spec.gates.watchS){
+   const [left,,right]=spec.gates.watchS.rect
+   const [,,,seal]=spec.compartments.find(r=>r.id==='01-C09').rect
+   return {
+     rects:[room.rect,[left,seal,right,s]],
+     outline:[[x,s],[left,s],[left,seal],[right,seal],[right,s],[u,s],[u,t],[x,t]]
+   }
+ }
+ return {rects:[room.rect],outline:[[x,s],[u,s],[u,t],[x,t]]}
+}
+
+// The walking locator and local lighting share the same room boundaries.
+// Small rooms (e.g. an ensuite within a cabin) take priority at overlaps.
+export function roomLayout(spec){
+ const area=({rect:[x,y,u,v]})=>(u-x)*(v-y)
+ const contains=([a,b,c,d],x,z)=>a<=x&&x<=c&&b<=z&&z<=d
+ const rooms=spec.compartments.map(r=>({...r,rects:roomFootprint(spec,r).rects}))
+   .sort((a,b)=>area(a)-area(b))
+ const tubes=spec.levels.service.clearance
+ function zoneAt(zone,x,z){
+   if(zone==='service'&&tubes.some(r=>contains(r.rect,x,z)))return 'tube'
+   return rooms.find(r=>r.zone===zone&&r.rects.some(rect=>contains(rect,x,z)))?.id
+ }
+ return {rooms,tubes,zoneAt}
+}
+
 // Rectangles can share a floor with D2 or carry a different grating height.
 // Ease the crouch in the approach space so the camera clears the lintel.
 export function eyeHeight(level,x,z){

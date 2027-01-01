@@ -1,3 +1,4 @@
+import {tubeNames} from './terminology.js'
 import {byId,aliases} from './views.js'
 
 // One sequence for the picker, arrow keys, touch gestures and gallery.
@@ -6,7 +7,9 @@ const groups={
  'Mission':'debris railtrain battery fitB2P beamguard emfaces tracker decoy payload fitforwardS strikeBank pickets picketOut',
  'Arrival':'cloudbreak lowpass landed apronBow gear apronkeel refuel transferLine aftercanisters lift liftride walkout ride',
  'Orbital transfer':'approach collar dock fitanchor2S dockshaft transfer',
- 'Bridge':'command throne seatPilot seatNavigation seatCaptain plot watch seatSensor seatSystems seatOperations watchHall backuphelm',
+ 'Bridge':'command throne seatPilot seatNavigation seatCaptain plot watch seatSensor seatSystems seatOperations',
+ 'Cabin access':'watchHall',
+ 'Emergency steering':'backuphelm',
  'Quarters':'junction ladderP companion berth locker wash berths reliefBerths shutter',
  'Off watch':'mess pantry dryStore galley board exercise quiet library',
  'Rescue':'medical aidRoute trauma suits manifold rescuePacks raft',
@@ -20,18 +23,20 @@ const groups={
  'Engineering':'engineering control diagnostics',
  'Sections':'section bridgeSlice watchPlan citadel deckplan upperdeck serviceDeck quartersSlice rackSlice liftSlice exploded',
  'Tankage':'plant tankage fuelCrown liner life',
- 'Machinery':'breech receiver magazine sleeves pulse converter nozzle drive thermal winding'
+ 'Machinery':'breech receiver magazine sleeves pulse converter nozzle drive thermal winding',
+ // Append the tube entrances and remaining rooms so prior numbers stay valid.
+ 'Jeffries tubes':['routes',...Object.keys(tubeNames)].join(' '),
+ 'Compartment details':'flightHall washS sightGlass aftPlant bypassS transferLock resupplyS escapeTop b1Port b1Starboard bridgePass'
 }
 
 // Direct links, Access and the engineering overlays can open narrower studies.
 // Anchor their previous/next controls in the corresponding public subject.
 const studies={
- 'command':'flightHall',
  'watch':'watchService',
+ 'backuphelm':'seatBattleHelm seatBattleDefence',
  'section':'longitudinal transverse stack frames',
  'upperdeck':'upperForward spineSlice',
  'quartersSlice':'quarters offwatch',
- 'wash':'washS',
  'medical':'aidPlan',
  'suits':'fithatchP fithatchS',
  'relayS':'fittrunk',
@@ -39,15 +44,12 @@ const studies={
  'dcport':'repairPlan',
  'fabrication':'machinePlan',
  'droneline':'robotPlan',
- 'spine':'sightGlass ring routes',
+ 'spine':'ring',
  'afterCross':'afterPlan',
- 'resupplyP':'resupplyS',
- 'bypassP':'bypassS',
  'life':'support stores',
- 'serviceRun':'jtbowP foreHarness jtbowS',
- 'junctionLow':'jtwaistS junctions jtwaistP',
- 'galleryP':'jtwingP jtkeelP aftHarness',
- 'jtwingS':'jtkeelS',
+ 'serviceRun':'foreHarness',
+ 'junctionLow':'junctions',
+ 'galleryP':'aftHarness',
  'thermal':'fitventP fitthermalP fitventS fitthermalS',
  'rackSlice':'wellSlice',
  'fitanchor2S':'fitanchor1P fitanchor2P fitanchor1S',
@@ -75,12 +77,11 @@ const studies={
  'fitforwardS':'fitforwardP fitaftP fitaftS mixed',
  'strikeBank':'fitstrikeP fitstrikeS',
  'magazine':'lids',
- 'transfer':'transferLock',
  'fitfinS':'fitfinP fitcool1S fitcool1P fitcool2P fitcool2S',
  'dock':'fitdock'
 }
 // Preserve every specialist bookmark, including the studies of a former stop.
-for(const [id,parent] of Object.entries({'fitintake5P': 'flank', 'fitscoopP': 'scoops', 'fitpicketS': 'pickets', 'fitR2S': 'railtrain', 'fitemForeP': 'emfaces', 'fitgear1S': 'gear', 'fitlift': 'lift', 'fitreact2P': 'aftercanisters', 'aftPlant': 'engineering', 'junctionLow': 'serviceRun', 'jtwingS': 'galleryS', 'escapeTop': 'aftLadder', 'strikeWatch': 'topside'})){
+for(const [id,parent] of Object.entries({'fitintake5P': 'flank', 'fitscoopP': 'scoops', 'fitpicketS': 'pickets', 'fitR2S': 'railtrain', 'fitemForeP': 'emfaces', 'fitgear1S': 'gear', 'fitlift': 'lift', 'fitreact2P': 'aftercanisters', 'junctionLow': 'serviceRun', 'strikeWatch': 'topside'})){
  studies[parent]=[studies[parent],id,studies[id]].filter(Boolean).join(' ')
  delete studies[id]
 }

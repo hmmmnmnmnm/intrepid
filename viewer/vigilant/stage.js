@@ -11,7 +11,7 @@ import {planet} from '../planet.js'
 import {course} from '../stage/displays.js'
 import outpost from '../payload/Berth.glb'
 import concrete from '../payload/concrete.jpg'
-import {instrument} from './instruments.js'
+import {instrument,plateUV,bridgeFeedsActive} from './instruments.js'
 import {fitMaterials} from './finish.js'
 import {mountNetworkContext} from './network-context.js'
 import {smooth} from './systems.js'
@@ -90,8 +90,9 @@ export async function stage(canvas,state,camera,progress){
  const fog=new T.FogExp2(0x17283c,.00365)
  const collect=makeCollection(scene,grain,spec),cutPlane=new T.Plane(v(0,-1,0),0)
  const lamp=new T.PointLight(0xd4e8ff,5,9,1.6);scene.add(lamp)
- const feedCamera=new T.PerspectiveCamera(68,3.529,.1,2200);feedCamera.layers.set(1)
+ const feedCamera=new T.PerspectiveCamera(47,1920/544,.1,2200);feedCamera.layers.set(1)
  const feeds=new Map(),desks=[],parts=[],clickable=[],tanks=[]
+ const earthDetail={value:false}
  let scout,belt,retired=false,clock=0,prev='',lastFeed=-1,size=new T.Vector2()
  progress(28)
  const hull=await load(0)
@@ -124,21 +125,23 @@ export async function stage(canvas,state,camera,progress){
      clickable.push(child)
      if(tags.screen){
        const desk=tags.screen.startsWith('panel/')
-       let rt=desk?{texture:instrument(tags.screen.slice(6))}:feeds.get(tags.screen)
+       let rt=desk?{texture:instrument(tags.screen.slice(6),tags.system)}:feeds.get(tags.screen)
        if(rt?.texture.updateWatch)desks.push(rt.texture)
-       if(!rt){rt=new T.WebGLRenderTarget(1920,544);feeds.set(tags.screen,rt)}
-       // Preserve the authored UVs on angled glass and side-facing instruments.
-       if(geomHasPlate(child.geometry,tags.screen)){
-         // meshopt may store the 0..1 corners in a small integer subrange.
-         // Keep each axis and its direction, normalize only the packed span.
-         const attr=child.geometry.getAttribute('uv')
-         const normalized=new Float32Array(attr.count*2)
-         for(let j=0;j<2;j++){
-           const values=Array.from({length:attr.count},(_,i)=>attr.getComponent(i,j))
-           const lo=Math.min(...values),span=Math.max(...values)-lo
-           values.forEach((v,i)=>normalized[i*2+j]=(v-lo)/span)
+       if(!rt){
+         rt=tags.screen==='aft'?new T.WebGLRenderTarget(1296,368):new T.WebGLRenderTarget(2560,720)
+         if(tags.screen==='forward'){
+           // The wide array doubles as a soft light source. Reuse its
+           // smaller mip levels for diffuse colour rather than a readback.
+           rt.texture.generateMipmaps=true
+           rt.texture.minFilter=T.LinearMipmapLinearFilter
+           updateFinish.bow.value=rt.texture
          }
-         child.geometry.setAttribute('uv',new T.BufferAttribute(normalized,2))
+         feeds.set(tags.screen,rt)
+       }
+       // Preserve the authored UVs on angled glass and side-facing instruments.
+       const plate=geomHasPlate(child.geometry,tags.screen)&&plateUV(child.geometry,tags.screen)
+       if(plate){
+         child.geometry.setAttribute('uv',new T.BufferAttribute(plate,2))
          rt.texture.flipY=false
        }else{
          // Rebuild normalized screen coordinates after meshopt's integer UV packing.
@@ -165,6 +168,29 @@ export async function stage(canvas,state,camera,progress){
          geom.setAttribute('uv',new T.BufferAttribute(uv,2))
        }
        child.material=new T.MeshBasicMaterial({map:rt.texture,side:T.DoubleSide,toneMapped:false})
+       if(tags.screen==='forward'){
+         // Recover fine cloud and coastline contrast lost to the two stages
+         // of minification. One coarser sample uses the existing light mips.
+         // Bound the luminance gain at the limb and preserve chromaticity.
+         child.material.customProgramCacheKey=()=>'vigilant-bow-array'
+         child.material.onBeforeCompile=shader=>{
+           shader.uniforms.earthDetail=earthDetail
+           shader.fragmentShader='uniform bool earthDetail;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+             if(earthDetail){
+               vec3 fine=texture2D(map,vMapUv,-.36).rgb;
+               vec3 soft=texture2D(map,vMapUv,1.55).rgb;
+               vec3 luma=vec3(.2126,.7152,.0722);
+               float detail=dot(fine-soft,luma)/(.065+dot(soft,luma));
+               diffuseColor.rgb*=fine*(1.+clamp(.64*detail,-.12,.16));
+             }else{
+               #include <map_fragment>
+             }
+           `)
+         }
+       }
+       if(!desk||tags.system==='relief'||/^panel\/[a-z]/.test(tags.screen)){
+         child.material.color.setScalar(desk?1.19:1.44)
+       }
      }
      if(tags.tank){
        child.material=child.material.clone()
@@ -212,6 +238,7 @@ export async function stage(canvas,state,camera,progress){
    const inside=walk&&state.zone!=='apron'&&(state.zone!=='car'||state.pose.lift<.68)
    const room=updateFinish(camera,inside,state)
    const place=state.environment==='dock'?'earth':state.environment
+   earthDetail.value=place==='earth'&&!state.landed
    const profile=!cut&&!inside&&lighting[place]
    const exploded=state.id==='exploded'
    const sig=[state.id,state.order.station,state.seat?.id,inside,state.zone,cut,place,state.high,state.tank,state.environment,state.chase].join('.')
@@ -285,7 +312,7 @@ export async function stage(canvas,state,camera,progress){
      if(cut&&state.id==='nozzle'&&tags.machine&&tags.machine!=='Torch pack P')obj.visible=false
      if(cut&&state.view.network){
        if(!networkSystems.has(tags.system)&&!(state.view.cells&&['upper','cells'].includes(tags.system)))obj.visible=false
-     }else if(cut&&only&&!only.includes(tags.system||tags.layer)&&!(['hotel','consoles'].includes(tags.system)&&only.includes('deck')))obj.visible=false
+     }else if(cut&&only&&!only.includes(tags.system||tags.layer)&&!(['hotel','consoles','relief'].includes(tags.system)&&only.includes('deck')))obj.visible=false
      // An isolated floor retains the moving platform and hatch. The separate
      // ventral service fairings, legs and fuel ports belong with the hull.
      if(cut&&only?.includes('deck')&&tags.layer==='service'&&g!=='lift'&&g!=='dock')obj.visible=false
@@ -338,15 +365,25 @@ export async function stage(canvas,state,camera,progress){
      lastWatch=clock
      for(const desk of desks)desk.updateWatch(state)
    }
-   if(walk&&clock-lastFeed>.076&&(state.seat||state.position[2]<38)){
+   // Both pictures can be seen at once from either end of the same room.
+   // Keep them active through open pressure doors and on the bridge plan.
+   const live=bridgeFeedsActive(state,room)
+   if(!live)lastFeed=-1
+   if(live&&clock-lastFeed>=(cut?.2:state.turnLoad?1/24:.076)){
      lastFeed=clock
-     for(const [direction,rt] of feeds){
-       if((direction==='aft')!==(camera.position.x>=0))continue
-       feedCamera.position.set(0,2,direction==='aft'?97:-1)
-       feedCamera.fov=47
-       feedCamera.updateProjectionMatrix()
+     const target=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate
+     renderer.shadowMap.needsUpdate=false
+     try{
+      for(const [direction,rt] of feeds){
        const aft=direction==='aft'
-       const line=v(0,0,aft?1:-1)
+       feedCamera.position.set(0,2,aft?97:-1)
+       const nadir=!aft&&place==='earth'&&!state.landed
+       // The bow array surveys the approach corridor slightly below the
+       // ship axis. Lock the optical axis to the hull throughout a turn.
+       feedCamera.fov=nadir?30:aft?47:38
+       feedCamera.aspect=rt.width/rt.height
+       feedCamera.updateProjectionMatrix()
+       const line=v(0,nadir?-.137:0,aft?1:-1)
        // The aft array surveys the limb to starboard in Earth orbit. The
        // gimbal stays fixed relative to the ship when the pilot manoeuvres.
        if(aft&&place==='earth'&&!state.landed){
@@ -354,8 +391,12 @@ export async function stage(canvas,state,camera,progress){
        }
        if(!flying)line.applyMatrix4(course(place))
        feedCamera.lookAt(line.add(feedCamera.position))
-       sky.update(feedCamera.position,false,state.landed,place,clock,false,true)
-       renderer.setRenderTarget(rt);renderer.render(scene,feedCamera);renderer.setRenderTarget(null)
+       sky.update(feedCamera.position,false,state.landed,place,clock,state.high,true,!aft)
+       renderer.setRenderTarget(rt);renderer.render(scene,feedCamera)
+      }
+     }finally{
+       renderer.setRenderTarget(target)
+       renderer.shadowMap.needsUpdate=shadow
      }
    }
    sky.update(camera.position,cut,state.landed&&!cut,place,clock,state.high)
@@ -387,6 +428,8 @@ export async function stage(canvas,state,camera,progress){
  return {render,resize,pick,dispose}
 }
 
+const plates=new Set(['BRIDGE DC','COMMAND NET','D3 PLAN','D2 PLAN','MEDICAL','REHEAT A','REHEAT B','OPTICAL','SIGNALS','SPINDLE',
+ 'DEPOSITION','DC ROUTING','ROLLER','operations','captain','systems','sensor','navigation','RELIEF HELM','LOOP P'])
 function geomHasPlate(geometry,id){
- return geometry.hasAttribute('uv')&&['D3 PLAN','D2 PLAN','MEDICAL','REHEAT A','REHEAT B','OPTICAL','SIGNALS','SPINDLE','DEPOSITION','DC ROUTING','ROLLER'].includes(id.slice(6))
+ return geometry.hasAttribute('uv')&&(id==='aft'||plates.has(id.slice(6)))
 }

@@ -1,6 +1,6 @@
 import {icon} from '../interface/markup.js'
 import {byId} from './views.js'
-import {bridgeState,banks,loads,postures,stations,matches,readiness,maxRecharges} from './orders.js'
+import {bridgeState,banks,loads,postures,stations,matches,readiness,maxRecharges,officerFor} from './orders.js'
 import {project} from './endurance.js'
 import {createCoverage} from './coverage.js'
 import './mission.css'
@@ -25,7 +25,7 @@ const markup=`
   <h3>Intrepid station <span data-reading="spacing"></span></h3>
   ${options('Intrepid station','station',stations)}
   <h3>Command <span data-reading="authority"></span></h3>
-  ${options('Handover','officer',{Tan:'Capt. Tan',Okoro:'Deputy',Relief:'Relief helm'})}
+  ${options('Handover','officer',{Tan:'Capt. Tan',Okoro:'Deputy',Relief:'Relief bridge'})}
   <div class="iv-shot-list"><button data-hold>Hold order</button><button data-view="plot">Shared plot</button><a href="guide/watchbook.html">Drills ↗</a></div>
   <p data-reading="contact"></p>
   <h3>Sensor pickets <span data-reading="sensors" role="status"></span></h3>
@@ -88,18 +88,18 @@ const markup=`
   <h3>Ship and crew</h3>
   ${shots('citadel|Armour','reliefBerths|Relief cabin','raft|Escape')}
   ${shots('fuelCrown|B6 beds','dryStore|Rations','transferLine|Service hose')}
-  <nav class="iv-links">${link('refit.html','Refit and flight tests')}</nav>
+  <nav class="iv-links">${link('Vigilant-refit.pdf','Refit and flight tests · PDF')}</nav>
   <h3>Duty orders</h3>
   <nav class="iv-links">${link('duty.html','Patrol and escort')}${link('watchbook.html','Watchbook and drills')}${link('index.html#picket-watch','Picket exercise')}${link('index.html#load','Load and reserves')}</nav>
   <h3>Flight and collection</h3>
-  ${shots('jovian|Collectors','scoops|Scoops','processor|Processor')}
-  ${shots('tankage|Tankage','plant|Power plant')}
+  ${shots('jovian|Collectors','scoops|Fuel scoops','processor|Processor')}
+  ${shots('tankage|Tankage','plant|Power plants')}
   <h3>Fleet</h3>${shots('escort|With Intrepid','alongside|Compare hulls')}
   <h3>Orbital transfer</h3>
   ${shots('collar|Collar','approach|Approach','dock|Dock')}
   ${shots('dockshaft|Transfer shaft','transfer|Descend tube')}
   <h3>Surface operations</h3>
-  ${shots('landed|Caldera 09','gear|Gear','lift|Lift')}
+  ${shots('landed|Caldera 09','gear|Gear','lift|Boarding lift')}
   ${shots('ride|Ride lift','walkout|Walk apron','refuel|Refuel')}
   ${shots('carbon|Carbon','canisters|Canisters')}
   ${shots('forwardport|Forward port','afterstarboard|Aft starboard','aftercanisters|Aft canisters')}
@@ -202,7 +202,7 @@ export function createMission(panel,state,on,act){
     write(stow,stow.disabled?'Stowing…':'Stow all for warp')
     for(const [key,buttons] of groups)for(const b of buttons){
       press(b,b.dataset[key]===String(o[key]))
-      b.disabled=['posture','station'].includes(key)&&locked
+      b.disabled=key==='officer'?officerFor(o.crew,b.dataset.officer)!==b.dataset.officer:['posture','station'].includes(key)&&locked
     }
     for(const b of views)press(b,b.dataset.view===state.id)
     const bstate=bridgeState(o,state.pose)
@@ -217,7 +217,7 @@ export function createMission(panel,state,on,act){
     if(tool==='endurance')return budget(o)
     if(tool!=='operations')return
     $('.r-block').hidden=!locked
-    show('preset',locked?'Stowed':matches(o,g)?'R14 · '+loads[o.load]+' load':'Manual changes')
+    show('preset',locked?'Stowed':matches(o,g)?'R15 · '+loads[o.load]+' load':'Manual changes')
     const offset=stations[o.station].offset
     show('spacing',!offset?'Independent':o.station==='trail'?'Guardian · 270 m astern':Math.hypot(...offset).toFixed(1)+' m display')
     show('sensors',observers===0?'12 hull windows':observers===2?'Hull + both feeds':g.picketP.progress===1&&g.picketP.open?'Hull + port feed':'Hull + starboard feed')

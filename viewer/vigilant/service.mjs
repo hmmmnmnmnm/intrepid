@@ -1,9 +1,11 @@
+import {normalize} from '../interface/navigation.js'
+import {gateTitle,deckTitles,searchQuery} from './terminology.js'
 import {outside} from './hardware.js'
 import {indexed} from './tour.js'
 // Build route cards and printable deck diagrams from the same walk planes,
 // doors, equipment stations and compartment records used by the live viewer.
 import spec from './ship.json' with {type:'json'}
-import {directory,entries,deckName,ladderName,trail,hullPlan,thresholds,hullReference,inspectLink,inspectShot} from './inspection.js'
+import {directory,entries,deckName,ladderName,trail,hullPlan,thresholds,hullReference,inspectLink,inspectShot,stopTerms} from './inspection.js'
 import {route} from './views.js'
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const groups=[...new Set(directory.map(a=>a.kind))]
@@ -38,11 +40,11 @@ function card(a){
  const hardware=linked?'<a href="../index.html#'+linked.id+'?outside='+a.id+'">See outside ↗</a>'+
    '<a href="../index.html#'+equipment.id+'" title="'+esc(equipment.title)+'">Equipment view ↗</a>':''
  const passed=thresholds(a)
- const nearby=a.gates?.filter(id=>!passed.some(g=>g.id===id)).map(id=>esc(spec.gates[id].title)).join(' · ')
+ const nearby=a.gates?.filter(id=>!passed.some(g=>g.id===id)).map(id=>esc(gateTitle(id))).join(' · ')
  const doors=passed.map(g=>esc(g.title)).join(' → ')
  const caption=ladderName[r.slot]+' · '+r.distance.toFixed(1)+' m'
  const title=esc(a.title),station=(a.task?'Observer · ':'')+deckName[a.zone]+' · S '+s.toFixed(2)+' · '+(Math.abs(x)<.005?'Centreline':Math.abs(x).toFixed(2)+' m '+(x<0?'port':'starboard'))
- return '<article id="'+a.id+'" data-type="'+esc(a.kind)+'" data-deck="'+a.zone+'">'+
+ return '<article id="'+a.id+'" data-search="'+esc(stopTerms(a,passed))+'" data-type="'+esc(a.kind)+'" data-deck="'+a.zone+'">'+
  '<figure><a href="'+view+'"><img width="1440" height="810" loading="lazy" src="stills/'+inspectShot(a)+'.jpg" alt="'+title+' in the 3D viewer"></a>'+
  '<figcaption>'+station+'</figcaption></figure>'+
  '<section><a class="code" href="#'+a.id+'">'+esc(a.id)+' <span> / </span> '+esc(a.kind)+'</a>'+
@@ -153,34 +155,44 @@ dialog p{font:13px/1.6 var(--mono)}
 `
 export function service(){
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
- '<meta name="theme-color" content="#080e16"><title>Vigilant R14 · Service index</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="flight.css"><style>'+style+'</style></head><body>'+
+ '<meta name="theme-color" content="#080e16"><title>Vigilant R15 · Service index</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="flight.css"><style>'+style+'</style></head><body>'+
  '<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>'+Object.keys(deckName).map(base).join('')+'</defs></svg>'+
  '<header class="mast"><div class="frame bar"><a class="brand" href="index.html"><img src="mark.svg" alt="" width="38" height="38">Field guide</a>'+
  '<nav><a href="index.html#plans">Deck plans</a><a href="gallery.html">Gallery</a><a href="service.html" aria-current="page">Service index</a></nav><a class="entry" href="../index.html#serviceDeck">3D viewer ↗</a></div></header>'+
- '<main class="frame register"><div class="introduction"><div><p class="folio"><span></span>Vigilant R14 <i></i> Survey Command</p><h1>Service index</h1>'+
+ '<main class="frame register"><div class="introduction"><div><p class="folio"><span></span>Vigilant R15 <i></i> Survey Command</p><h1>Service index</h1>'+
  '<div class="counts"><b>'+spec.compartments.length+'</b> spaces &nbsp; / &nbsp; <b>'+spec.access.length+'</b> equipment stops</div></div>'+
- '<div><p>Choose a stop to inspect it in 3D or follow the gold line from the nearest ladder. Press <strong>I</strong> to operate a door and <strong>J</strong> for ship access. Stations run aft from the bow. Hull heights refer to the muzzle axis. Routes assume the doors can open and the boarding lift is aboard.</p>'+
+ '<div><p>Choose a stop to inspect it in 3D or follow the gold line from the nearest ladder. Search for <a href="../index.html#routes">Jeffries tubes</a> to find routes through the eight service doors. In the viewer, press <strong>I</strong> for doors and <strong>J</strong> for Access. Stations run aft from the bow. Hull heights refer to the muzzle axis. Routes assume the doors can open and the boarding lift is aboard.</p>'+
  '<div class="key"><span>← Bow</span><span><i></i>Ladder</span><span><i class="end"></i>Stop</span><span>Port above</span></div></div></div>'+
  '<div class="find"><input type="search" placeholder="Find a room, fitting, feed or door" aria-label="Search service index" autocomplete="off">'+
- '<select aria-label="Deck" id="zone"><option value="">All decks</option><option value="deck">D1 · Main</option><option value="service">D2 · Service</option><option value="upper">D3 · Upper</option></select>'+
+ '<select aria-label="Deck" id="zone"><option value="">All decks</option>'+Object.entries(deckTitles).map(([id,name])=>'<option value="'+id+'">'+name+'</option>').join('')+'</select>'+
  '<select aria-label="Equipment or room type" id="kind"><option value="">All types</option><option value="rooms">Compartments</option>'+groups.map(g=>'<option>'+esc(g)+'</option>').join('')+'</select>'+
  '<button id="clear">Reset</button><output id="matches" aria-live="polite"></output></div>'+
  '<p id="blank" hidden>No stops match these filters. Reset to browse all decks.</p>'+
  directory.map(card).join('')+'</main><dialog aria-labelledby="selected"><button aria-label="Close diagram">×</button><h3 id="selected"></h3><div></div><p></p></dialog>'+
- '<script>('+start.toString()+')()</script></body></html>'
+ '<script>('+start.toString()+')('+normalize.toString()+','+searchQuery.toString()+')</script></body></html>'
 }
-function start(){
+function start(terms,searchQuery){
  const $=s=>document.querySelector(s),search=$('.find input'),kind=$('#kind'),zone=$('#zone'),dialog=$('dialog')
- const terms=text=>text.toLowerCase().replace(/jeffe?ries/g,'tube').replace(/[-–.·/]/g,' ').trim()
- const rows=[...document.querySelectorAll('.register article')].map(el=>({el,text:terms(el.innerText)}))
+ const rows=[...document.querySelectorAll('.register article')].map(el=>({el,text:el.dataset.search,title:terms(el.querySelector('h2').textContent)}))
+ let promoted
  function filter(){
-   const query=terms(search.value),keys=query.split(/\s+/)
+   const query=searchQuery(terms(search.value)),keys=query.split(/\s+/)
    const exact=rows.find(({el})=>terms(el.id)===query)
    let n=0
    for(const {el,text} of rows){
      const group=el.dataset.type
      el.hidden=!!(zone.value&&zone.value!==el.dataset.deck||kind.value&&(kind.value==='rooms'?!group.includes('Compartments'):group!==kind.value)||(exact?el!==exact.el:!keys.every(k=>text.includes(k))))
      if(!el.hidden)n++
+   }
+   // A door or route can name an adjoining compartment. Give the room's
+   // own card priority, while retaining the other matching stops below it.
+   const first=rows.find(row=>!row.el.hidden)
+   const named=rows.find(row=>!row.el.hidden&&row.title===query)
+   const preferred=named!==first?named:undefined
+   if(promoted!==preferred){
+     if(promoted)rows[rows.indexOf(promoted)-1].el.after(promoted.el)
+     if(preferred)rows[0].el.before(preferred.el)
+     promoted=preferred
    }
    $('#matches').textContent=n+' / '+rows.length
    $('#blank').hidden=!!n

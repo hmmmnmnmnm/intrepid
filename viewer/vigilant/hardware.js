@@ -1,3 +1,4 @@
+import {hardwareName} from './panel-name.js'
 import {byId} from './views.js'
 import {entries,fittings,hullReference} from './inspection.js'
 
@@ -84,8 +85,8 @@ export function outside(panelId){
  const shot=angle(f),preset=byId.get(shot.id)
  if(preset?.mode!=='orbit')throw Error('Invalid equipment preset '+shot.id)
  const a=entries.get(panelId)
- return {...preset,env:preset.env||'earth',...shot,title:f.kind==='gear'?f.name:a.hardwareTitle,
-   text:shot.text||[a.hardwareTitle+'.',hullReference(a)+'.',a.task].join(' ')}
+ return {...preset,env:preset.env||'earth',...shot,title:f.kind==='gear'?f.name:hardwareName(a),
+   text:shot.text||[hardwareName(a)+'.',hullReference(a)+'.',a.task].join(' ')}
 }
 
 // The plan always shows the surveyed point. On the apron the well centrelines

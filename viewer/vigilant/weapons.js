@@ -1,4 +1,4 @@
-// The viewer and the illustrated chapter share the same R14 fit. Power figures
+// The viewer and the illustrated chapter share the same R15 fit. Power figures
 // are allocations in the watchbook's cover drill, never ratings per barrel.
 export const weapons = [
   {
@@ -6,8 +6,8 @@ export const weapons = [
     role:'Vigilant can launch her bow shield to catch a salvo meant for Intrepid or try to break another ship’s shield.',
     facts:[['Sled width','4.50 m'],['Full charge','14.4 TWh'],['At 300 GW','48 hours · ≈577 g of diamond']],
     notes:[
-      ['Launch','The gold-striped sled between the bow guns carries the shield projector and its own power supply. In the proposed manoeuvre, a crescent of shield takes the hit and the sled turns clear under its own thrust.'],
-      ['Recovery','Vigilant loses her forward shield as soon as the sled leaves. The pickets guide it home to two recovery drums between the watch rooms. The crew inspect the latches and emitter before restoring the bow shield.'],
+      ['Launch','The gold-striped sled between the bow guns carries the shield projector and its own power supply. During launch, a crescent of shield takes the hit and the sled turns clear under its own thrust.'],
+      ['Recovery','Vigilant loses her forward shield as soon as the sled leaves. The pickets guide it home to two recovery drums in the centreline receiver. The crew inspect the latches and emitter before restoring the bow shield.'],
       ['Second discharge','The ram needs a fresh charge even after the bow shield returns. In Mission → Operations, try a discharge, recover the sled and confirm inspection. The drill tracks the recharge cost. The shield impact remains a design proposal.']
     ],
     views:{withdrawal:'Sled clear',hammerfall:'Cradle',receiver:'Recovery gear'},
@@ -19,7 +19,7 @@ export const weapons = [
     role:'Vigilant aims her two heavy railguns by turning the whole ship. The bores stay parallel on either side of Hammerfall.',
     facts:[['Fixed barrels','2'],['Axis spacing','11.80 m'],['Support','11 saddles per tube']],
     notes:[
-      ['Inside the bow','Each bore runs 5.90 m from the centreline. Follow the tube aft through its transverse saddles to the breech just ahead of the watch room. The paired hard points take the load into the hull framing.'],
+      ['Inside the bow','Each bore runs 5.90 m from the centreline. Follow the tube aft through its transverse saddles to the breech at station 30.55. The paired hard points take the load into the hull framing.'],
       ['On escort','Turning the bow also turns the shield and changes the scout’s position relative to every mount. The turrets can cover a crossing while the helm holds the formation. All ten rail barrels share the 90 GW rail allocation in the cover drill.']
     ],
     views:{bow:'Bow line',yoke:'Saddles',breech:'Breech'},
@@ -70,7 +70,7 @@ export const weapons = [
       ['Along the flank','On either side, the forward, waist and quarter faces sit at different points on the shoulder. The waist face sits lower than the other two. A cold plate carries heat away from the segment drivers behind each face.'],
       ['Shared power','The arrays compete with the shield, guns and torches for converter output. The design leaves interference range and effectiveness open.']
     ],
-    views:{emfaces:'Waist array',flank:'Flank',jtwaistS:'Service tube'},
+    views:{emfaces:'Waist array',flank:'Flank',jtwaistS:'Starboard array tube'},
     alt:'Blue electronic countermeasure panels set flush in the starboard shoulder',
     service:'svcemWaistS', plan:'battery&part=E2S', related:['watchbook.html#battery','Power drill']
   },
@@ -92,7 +92,7 @@ export const weapons = [
     facts:[['Hull windows','12 · 6 per side'],['Sensor pickets','2 recoverable craft'],['Watch stations','Sensors and defence']],
     notes:[
       ['Independent bearings','The bow windows look along the fixed guns. Outboard, quarter, aft, upper and lower windows complete each side. Their optics stay fixed as the turrets turn. The watch compares the time of each return with the reports from both pickets.'],
-      ['On the watch floor','Costa checks identity at the sensor desk. Varga checks the projected track of the scout and the path past the hull. Captain Tan authorises release except in immediate self-defence. The crew recover both pickets before jumping.']
+      ['On the bridge','Costa checks identity at the sensor desk. Varga checks the projected track of the scout and the path past the hull. Captain Tan authorises release except in immediate self-defence. The crew recover both pickets before jumping.']
     ],
     views:{picketOut:'Port picket',foreEyes:'Bow window',tracker:'Outboard pair',seatSensor:'Sensor desk'},
     alt:'The port sensor picket flying clear of Vigilant’s shoulder cradle',

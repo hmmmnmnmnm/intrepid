@@ -53,8 +53,8 @@ function shot(key,title,eye,target,fov,text,extras={}){
 shot('B1P','B1P · Twin emitters',[4.51,2.91,-5.33],[0,0.22,-0.56],40,
  'Look into the two emitter heads above the port picket bay. The pair elevates together.',train)
 shot('B1S','B1S · Shoulder guard',[6.7,2.1,8.4],[0,.12,-1.55],39,
- 'Follow the shoulder forward from B1S to the higher rail mount on the watch roof.',{...moon,focus:'battery'})
-shot('B2P','B2P · Traverse ring',[4.51,1.05,1.25],[0,-0.07,0.15],44,
+ 'Follow the shoulder forward from B1S to the higher rail mount above the forward deck.',{...moon,focus:'battery'})
+shot('B2P','B2P · Beam traverse ring',[4.51,1.05,1.25],[0,-0.07,0.15],44,
  'The lower collar stays fixed to the hull as the housing turns on its bearing.',{...train,...rings})
 shot('B2S','B2S · Flank coverage',[-1.4,5.8,-8.3],[0,.1,1.76],43,
  'Look aft along the starboard beam mounts. The magazines occupy the strip inboard of the row.',train)
@@ -85,14 +85,14 @@ shot('R2S','R2S · Rail mouths',[3.22,-8.1,-11.21],[0,-0.93,-3.63],43,
 shot('fixedP','Port muzzle',[3.74,-2.99,-35.26],[0,-0.15,-26.69],37,
  'Sight into the port rail channel past the successive layers of its armour.')
 shot('fixedS','Starboard rail stop',[-2.77,3.28,-4.47],[0,.1,.88],43,
- 'The end stop closes the straight rail line ahead of the watch rooms. The side frame carries the load.',cut(1.41,'frames breech'))
+ 'The end stop closes the straight rail line ahead of the sealed B1S bed. The side frame carries the load.',cut(1.41,'frames breech'))
 
 // Magazine banks. Two eyes are down among the rows. The oblique sections
 // show how the mixed and strike sleeves occupy the hull below the lids.
 shot('forwardP','Forward row hinges',[4.37,4.38,-2.7],[1.1,0,-.65],45,
- 'Look across the port mixed bank at the last row of six independently fitted closures.',bay('forward'))
+ 'Look across the single row of six independent covers aft of B6P.',bay('forward'))
 shot('forwardS','Short forward bank',[-2.95,8.62,-1.98],[-.22,.02,0],37,
- 'Seen from the bow side, six cells remain aft of the two protected B6 liners.',{...bay('forward'),...moon})
+ 'Look aft over B6S to the six cells in the starboard forward bank.',{...bay('forward'),...moon})
 shot('aftP','Aft sleeve depth',[7.47,3.05,4.74],[.7,-1.61,.18],44,
  'This section removes the skin around the port bank. Compare the height of a cell with the row pitch.',cut(4.25,'cells ordnance'))
 shot('aftS','Aft bank coaming',[5.65,7.53,9.65],[0,0,-.84],44,
@@ -175,9 +175,9 @@ shot('react2P','Aft converter access',[1.44,-2.94,2.04],[0,-.32,-.24],38,
  'Look forward beneath the aft port receiver toward the central landing supports.',ground('reactP2'))
 shot('react2S','Aft rod seal',[2.21,-3.67,-2.01],[0.05,-0.32,0.23],43,
  'The covers of the starboard cartridge receiver part just aft of the central landing struts.',ground('reactS2'))
-shot('scoopP','Port scoop shutters',[3.13,-1.76,-4.11],[0,0,0.39],38,
+shot('scoopP','Port fuel scoop shutters',[3.13,-1.76,-4.11],[0,0,0.39],38,
  'Six horizontal shutters close across the port scoop outside atmospheric flight.',apron)
-shot('scoopS','Starboard scoop fairing',[4.55,-3.1,-4.72],[-.08,.09,.81],42,
+shot('scoopS','Starboard fuel scoop fairing',[4.55,-3.1,-4.72],[-.08,.09,.81],42,
  'The starboard fairing carries the intake aft to the separator beneath the crew deck.',{env:'jovian'})
 shot('gear1P','P1 · Bow legs',[5.11,-4.31,-5.53],[0,-3.3,0.38],54,
  'Look past the forward foot toward the paired telescoping supports under the bow.',apron)
@@ -201,8 +201,8 @@ shot('anchor2P','Port collar clearance',[3.42,-4.53,3.06],[-1.14,0,.07],42,
  'Look inward from the aft port anchor toward the perimeter of the docking ring.')
 shot('anchor2S','Starboard rear anchor',[3.6,-5.82,3.57],[-0.4,0.03,0.2],41,
  'The docking tube seats into the hull between the rear hard points.',{env:'dock',open:['station'],focus:'dock'})
-shot('ventP','Port vent plumbing',[-3.28,-3.46,3.14],[-0.12,.21,.38],35,
- 'A riser feeds the seven angled vanes on the port side of the keel from the service deck above.',cut(1.13,'harness loops stations distribution fitting tubes serviceDeck'))
+shot('ventP','Port vent plumbing',[-7.1,-2.6,3.65],[-.15,2.2,1.4],47,
+ 'Follow the riser down just aft of the bridge. The feed turns forward beneath the armour to the seven port vanes.',cut(1.13,'harness loops stations distribution fitting tubes serviceDeck'))
 shot('ventS','Keel cooling pair',[3.35,-3.98,-2.56],[-1.56,0,.06],43,
  'Look across both vent chambers from beneath the starboard service sockets.',rings)
 shot('thermalP','Port heat exchange',[1.38,-3.49,7.88],[0,-.08,-2.32],37,
@@ -217,10 +217,10 @@ shot('transomP','Port tail grille',[-1.22,1.01,4.47],[0,0.08,0],44,
  'The seven slats end just inside the turn toward the drive collar.')
 shot('transomS','Recessed stern vents',[-3.89,-1.49,5.77],[-.52,.03,0],38,
  'The starboard grille fills the space between the pressure hatch and the inner wall of the drive housing.',moon)
-shot('finP','Port stabiliser foot',[5.54,3.6,-7.93],[0,1.08,0.34],45,
- 'Follow the sweep of the port stabiliser up from the drive housing and its bank of cooling slots.')
-shot('finS','Starboard stabiliser',[14.9,3.23,13.5],[0,1.61,0.01],42,
- 'Seen from astern, the stabiliser rises over the upper intake on the curved drive housing.',rings)
+shot('finP','Port stabilizer foot',[5.54,3.6,-7.93],[0,1.08,0.34],45,
+ 'Follow the sweep of the port stabilizer up from the drive housing and its bank of cooling slots.')
+shot('finS','Starboard stabilizer',[14.9,3.23,13.5],[0,1.61,0.01],42,
+ 'Seen from astern, the stabilizer rises over the upper intake on the curved drive housing.',rings)
 shot('torchP','Port nozzle collar',[-3.5,-1.05,9.9],[0,-0.13,0.03],43,
  'Look into the nozzle from just inside its axis. The annular collar joins it to the drive pack.')
 shot('torchS','Starboard exhaust rim',[9.52,4.83,10.42],[0,.08,-1.64],39,
@@ -228,7 +228,7 @@ shot('torchS','Starboard exhaust rim',[9.52,4.83,10.42],[0,.08,-1.64],39,
 shot('cool1P','Forward cooler slots',[5.1,5.4,-2.46],[0.85,0.02,0.06],41,
  'The five forward slots span the port drive housing where it rises out of the shoulder.')
 shot('cool1S','Cooler approach',[-2.34,3.01,-6.4],[0,.19,1.5],37,
- 'Look along both groups of slots toward the leading edge of the starboard stabiliser.',moon)
+ 'Look along both groups of slots toward the leading edge of the starboard stabilizer.',moon)
 shot('cool2P','Aft coolant branch',[6.82,3.74,4],[1.68,-2.39,0.09],46,
  'The vertical feed reaches up beside the port drive before turning inboard to the second bank.',cut(6.15,'drive harness loops stations distribution fitting'))
 shot('cool2S','Cooling bank profile',[6.78,4.1,-2.71],[0,0.01,0.18],41,
@@ -245,7 +245,7 @@ shot('intake2P','Port inner throat',[-4.03,-3.23,-4.32],[0.71,0.36,0.21],40,
 shot('intake2S','Inner intake linkage',[-2.32,-2.72,1.59],[-0.14,0.18,0.08],35,
  'Follow the starboard feed as it splits into six branches, one for each blade of the inner shutter.',cut(1.15,'stations tubes harness distribution fitting drive serviceDeck'))
 shot('intake3P','High port intake',[5.12,3.52,-2.02],[0,0.45,-0.15],38,
- 'The high intake sits outboard of the stabiliser, above the aftermost lower bank.',moon)
+ 'The high intake sits outboard of the stabilizer, above the aftermost lower bank.',moon)
 shot('intake3S','Upper starboard vanes',[4.21,2.02,-7.21],[0,0.45,0.72],40,
  'Look down the aft outer bevel at the upper bank of six shutters.')
 shot('intake4P','Lower port vanes',[7.64,-3.72,6.92],[0,0.72,1.47],45,
@@ -257,7 +257,7 @@ shot('intake5P','Port exhaust approach',[-3.71,-2.53,1.2],[0,-0.02,0.04],41,
 shot('intake5S','Aft shutter manifold',[-3.05,-4.97,0.92],[-0.24,0.56,0.08],39,
  'This branch runs out from the tail passage to the last shutter group beside the starboard nozzle.',cut(1.12,'drive stations distribution fitting tubes harness'))
 
-shot('sight','Citadel sight glass',[2.35,3.52,-4.11],[0,0,0.18],40,
+shot('sight','Forward optical sight',[2.35,3.52,-4.11],[0,0,0.18],40,
  'The centreline sight sits between the two rail pedestals on the crown of the forward deck.')
 shot('trunk','Magazine cableway',[1.66,4.48,-5.28],[0,0,0.75],46,
  'Look along the raised centreline run separating the port and starboard banks.',{open:['aft'],focus:'aft'})

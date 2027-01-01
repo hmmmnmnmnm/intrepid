@@ -93,7 +93,7 @@ connect('heat',a=>{
   const photo = document.querySelector('.watch-photo')
   const captions = [
     ['Vigilant and the deployed sensor picket','01 · Approach watch','A picket can keep the warning on the air while the ship moves to assist.'],
-    ['Sensors desk in the starboard watch room','02 · Operations','Keep both reports on the board until the watch can match their times and bearings.'],
+    ['Sensors desk on the bridge','02 · Sensors','Keep both reports on the board until the watch can match their times and bearings.'],
     ['Passage along the casualty transfer route','03 · Recovery','Clear a path before bringing the survivor through the lock.']
   ]
   function show(step, i) {

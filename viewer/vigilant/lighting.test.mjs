@@ -2,12 +2,56 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {lightLayout,deckField} from './lighting.js'
 import {networkRoute} from './network-context.js'
+import {roomFootprint} from './routes.js'
 import spec from './ship.json' with {type:'json'}
 
 const rig=lightLayout(spec)
 const forward={x:0,y:0,z:1}
 const vector=([x,y,z])=>({x,y,z})
 const ids=['ring','aidPlan','routes','foreHarness','junctions','aftHarness','bearing','lids','watchService']
+test('Bridge passage follows the elbow and both thresholds reach their seals',()=>{
+  const footprint=id=>roomFootprint(spec,spec.compartments.find(r=>r.id===id))
+  assert.deepEqual(footprint('01-P13').outline,[
+    [-5.38,42.14],[-1,42.14],[-1,43.4],[-4.2,43.4],[-4.2,44.75],
+    [-3.9,44.75],[-3.9,45.95],[-4.2,45.95],[-4.2,49.95],[-5.38,49.95]
+  ])
+  assert.deepEqual(footprint('01-C03').rects[1],[-.6,49.7,.6,49.95])
+  for(const [x,z,id] of [[-4.8,46,'01-P13'],[-2.55,43,'01-P13'],[0,43,'01-C02'],
+    [-4.05,45.35,'01-P13'],[0,49.8,'01-C03'],[-3.7,45.35,'01-C09'],
+    [-4.05,46.7,undefined],[0,43.5,undefined]])assert.equal(rig.zoneAt('deck',x,z),id)
+})
+
+test('D1 Bridge, port passage and Relief bridge retain separate lighting',()=>{
+  const seats=spec.seats.filter(s=>['pilot','navigation','sensor','systems','captain',
+    'operations','battleHelm','battleDefence'].includes(s.id))
+  assert.equal(seats.length,8)
+  const fixtures=[[.66,-.671,44.773,29],[-14.165,-.645,51.105,44],[-14.215,-.979,50.316,16,true]]
+  for(const d of [-1,1])fixtures.push([d*2.596,-.649,44.773,31],[d*2.596,-.649,47.119,26],
+    [d*2.596,-.649,48.851,16],[d*.992,-.693,47.45,25,true])
+  const {watchP,watchS,alcoveP}=spec.gates
+  const layout=lightLayout({...spec,seats,fixtures,lighting:null,gates:{watchP,watchS,alcoveP}})
+  assert.equal(layout.doors.length,3)
+  assert.equal(layout.spill.length,8)
+  assert.equal(layout.zoneAt('deck',-4.8,46),'01-P13')
+  assert.equal(layout.zoneAt('deck',-2.55,43),'01-P13')
+  const field=deckField(layout)
+  for(const {id,eye} of seats){
+    const expected=id.startsWith('battle')?'01-P07':'01-C09'
+    const {room,near}=layout.select(vector(eye),{x:0,y:0,z:-1},'deck')
+    assert.equal(room,expected,id)
+    assert.ok(near.length<=4&&near.some(s=>s.weight>.5),id)
+    assert.ok(near.every(s=>s.light.room===room))
+    const [x,y,z]=eye.map((p,i)=>Math.floor((p-field.origin[i])*field.scale[i]*[field.nx,field.ny,field.nz][i]))
+    const k=4*(x+field.nx*(y+z*field.ny))
+    assert.equal(field.data[k+3],field.ids.get(room))
+    assert.ok(field.data[k+1]>90,id)
+  }
+  const corridor=vector([-4.79,-1.24,45.35])
+  const through=open=>layout.select(corridor,vector([1,0,0]),'deck',{watchP:open}).near
+  assert.equal(through(0).length,0)
+  assert.ok(through(1).some(s=>s.light.room==='01-C09'&&s.weight>0))
+})
+
 test('light ownership covers each fixture and pressure door',()=>{
   assert.equal(rig.lights.length,spec.fixtures.length)
   assert.equal(new Set(rig.lights.map(l=>l.id)).size,rig.lights.length)

@@ -1,10 +1,15 @@
 // Vigilant's adaptation of Gersham’s view list. Keep aliases, number search and
 // shortcuts local so the scout can use its original camera controls unchanged.
+import { searchQuery } from './terminology.js'
+import { viewTerms, matchingViews, roomLinks } from './view-picker.js'
 import { icon } from '../interface/markup.js'
 import { createPreview } from '../interface/deck.js'
 import { nextRow, normalize, reveal as revealButton } from '../interface/navigation.js'
 
 function bestMatch(visible, query, words) {
+  const room = roomLinks.get(query)?.split('?')[0]
+  const exact = room && visible.find(view => view.id === room)
+  if (exact) return exact
   // Keep the group order while prioritizing the most specific camera. For
   // example, "crew" names a berth view as well as an entire deck.
   let best
@@ -65,8 +70,8 @@ export function createPicker({ picker, presets, chart, on, select, keys, aliases
         button.append(kbd)
       }
       const name = normalize(preset.title)
-      const terms = normalize([name, group, preset.mode, preset.id, aliases.get(preset.id)].join(' '))
-      const view = { ...preset, name, group, terms, button, index: views.length }
+      const terms = viewTerms(preset, aliases)
+      const view = { ...preset, name, group, terms, caption: normalize(preset.text || ''), button, index: views.length }
       views.push(view)
       byId.set(view.id, view)
       on(button, 'click', () => select(view))
@@ -94,10 +99,9 @@ export function createPicker({ picker, presets, chart, on, select, keys, aliases
   }
 
   function filter() {
-    const query = normalize(search.value)
+    const query = searchQuery(normalize(search.value))
     const words = query.split(/\s+/).filter(Boolean)
-    const ordinal = /^#?0*([1-9][0-9]*)$/.exec(search.value.trim())
-    visible = ordinal ? views.filter(view => view.index + 1 === Number(ordinal[1])) : words.length ? views.filter(view => words.every(word => view.terms.includes(word))) : views
+    visible = matchingViews(views, query)
     const included = new Set(visible)
     const sections = new Set(visible.map(view => view.group))
     for (const view of views) view.button.hidden = !included.has(view)

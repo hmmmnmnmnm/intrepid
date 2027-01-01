@@ -1,6 +1,6 @@
 // The gold trace is a single physical route. The blue overlay is static
 // deck context. Neither changes gates, ship posture or the inspection map.
-import {deckRoute,eyeHeight} from './routes.js'
+import {deckRoute,eyeHeight,roomFootprint} from './routes.js'
 
 const plans=new Set(['ring','aidPlan','routes','foreHarness','junctions','aftHarness','bearing','lids','watchService'])
 export function networkRoute(spec,id){
@@ -49,8 +49,10 @@ export function networkRoute(spec,id){
     return route('service','Row 06','Lid 35',[path('forwardS/row1')[0],...driver],
                  {lid:[lid.p[0],lid.lid,lid.p[2]]})
   }
-  const [start]=desk('watch stations')
-  return route('deck','Watch loom','Panorama',[start,...desk('panorama')])
+  // The defence socket and forward display branch from the same starboard
+  // feeder. Follow the actual socket run back to its tap before turning fore.
+  const feed=desk('watch stations').slice().reverse()
+  return route('deck','Defence console','Forward display',[...feed,...desk('panorama')])
 }
 
 // Sample the actual outer shell in half-metre station bins. Suppress all
@@ -96,9 +98,10 @@ function traceHull(hull,spec){
 
 export function mountNetworkContext(sceneCanvas,hull,spec){
   let canvas,trace,previous='',shape
-  const roomBounds=spec.compartments.map(({rect:[x,z,u,v],zone})=>{
+  const roomBounds=spec.compartments.map(room=>{
+    const {zone}=room
     const h=spec.levels[zone]?.deck??spec.deck
-    return {zone,points:[[x,h,z],[u,h,z],[u,h,v],[x,h,v]]}
+    return {zone,points:roomFootprint(spec,room).outline.map(([x,z])=>[x,h,z])}
   })
   function clear(){canvas?.remove();canvas=null;previous='';trace=null}
   function draw(state,camera){

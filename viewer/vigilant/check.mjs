@@ -1,6 +1,8 @@
+import {searchAliases,viewTerms} from './view-picker.js'
+import {tubeNames} from './terminology.js'
 import {catalog,indexed} from './tour.js'
 import {outside} from './hardware.js'
-// Check the deployed R14 at a subpath, with no network or graphics driver.
+// Check the deployed R15 at a subpath, with no network or graphics driver.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync, statSync, existsSync} from 'node:fs'
@@ -9,7 +11,7 @@ import {runInNewContext} from 'node:vm'
 import {fileURLToPath} from 'node:url'
 import spec from './ship.json' with {type:'json'}
 import {presets, aliases, byId, accessById, allViews, route} from './views.js'
-import {directory,entries,trail,thresholds,hullReference,inspectLink,inspectShot,roomDetails,roomPosition} from './inspection.js'
+import {directory,entries,trail,thresholds,stopTerms,hullReference,inspectLink,inspectShot,roomDetails,roomPosition} from './inspection.js'
 import {deckRoute} from './routes.js'
 import {weapons,weaponForView} from './weapons.js'
 import {weaponBook} from './weapon-book.mjs'
@@ -23,7 +25,7 @@ const {Window} = createRequire(import.meta.url)('happy-dom')
 const dir = 'viewer/vigilant/'
 const local = path => 'docs/'+dir+path
 const text = path => readFileSync(local(path),'utf8')
-const beds = Array.from({length:6},(_,i)=>['B'+(i+1)+'P','B'+(i+1)+'S']).flat()
+const beds = Array.from({length:7},(_,i)=>['B'+(i+1)+'P','B'+(i+1)+'S']).flat()
 const tankIds = new Set([...beds,'WP','WS'])
 const near = (actual,expected,tolerance=.0001) =>
   assert(Math.abs(actual-expected)<tolerance,actual+' should be close to '+expected)
@@ -66,7 +68,7 @@ function model(bytes,escort) {
   }
   const groups={}, counts={}, gates=new Set(), tanks=[]
   for(const {name,mesh,extras} of data.nodes) {
-    assert(!Object.hasOwn(groups,name),'Duplicate R14 group '+name)
+    assert(!Object.hasOwn(groups,name),'Duplicate R15 group '+name)
     groups[name]=extras
     const {gate,move,layer,tank}=extras
     if(gate==='apron')assert.deepEqual(move,[])
@@ -218,7 +220,7 @@ function testSystems(){
 
 function testRoute(fragment){
   const [id,params]=fragment.split('?')
-  assert(byId.has(id)||accessById.has(id)||Object.hasOwn(aliases,id),'Unknown R14 view '+fragment)
+  assert(byId.has(id)||accessById.has(id)||Object.hasOwn(aliases,id),'Unknown R15 view '+fragment)
   const view=route(id)
   assert.equal(view.id,aliases[id]||id)
   for(const [key,value] of new URLSearchParams(params)){
@@ -257,9 +259,9 @@ function cameras(){
     if(v.mode==='walk'&&!v.seat&&!['apron','car'].includes(v.zone)){
       state.zone=v.zone||'deck'
       const level=spec.levels[state.zone]||spec
-      near(v.eye[1],eyeHeight(level,v.eye[0],v.eye[2]))
+      near(v.eye[1],v.id==='command'?spec.deck+1.64:v.id==='watch'?spec.deck+1.65:eyeHeight(level,v.eye[0],v.eye[2]))
       assert(sys.canWalk(v.eye[0],v.eye[2]),'Blocked camera '+v.id)
-      if(v.group==='Tube doors'){
+      if(Object.hasOwn(tubeNames,v.id)){
         state.position=v.eye
         state.heading=Math.atan2(v.target[0]-v.eye[0],v.eye[2]-v.target[2])*180/Math.PI
         assert.equal(sys.focus(),v.id,'Wrong door prompt at '+v.id)
@@ -411,6 +413,11 @@ function guide(files,verify){
   $('#watch-relief').click()
   assert.equal($('#watch-end').textContent,'0.00 GJ')
   const plans=new Map()
+  const bridgeLinks={
+    passagePDoor:['01-P13','bridgePass?open=passageP'],
+    reliefHelm:['01-P07','backuphelm?seat=battleHelm'],
+    reliefDefence:['01-P07','backuphelm?seat=battleDefence']
+  }
   for(const btn of all('#sheets button')){
     btn.click()
     const list=all('#part option')
@@ -420,17 +427,26 @@ function guide(files,verify){
     assert.deepEqual(new Set(drawn),parts)
     for(const option of list){
       testRoute(option.dataset.view)
+      if(Object.hasOwn(bridgeLinks,option.value))
+        assert.deepEqual([option.dataset.stop,option.dataset.view],bridgeLinks[option.value],option.value)
       if(option.dataset.stop)assert(entries.has(option.dataset.stop),option.dataset.stop)
     }
+    const labels={command:'Bridge',dogleg:'Bridge passage',stationP:'B1P isolation station',outP:'Relief bridge',outS:'Casualty station',
+      fitP:'Galley',fitS:'Medical bay',washP:'Port cabin ensuite',washS:'Starboard cabin ensuite',
+      jump:'Jump drive',lift:'Boarding lift',...tubeNames}
+    for(const option of list)if(labels[option.value])
+      assert.equal(option.textContent.replace(/^[A-F] · /,''),labels[option.value],btn.dataset.sheet+' / '+option.value)
     plans.set(btn.dataset.sheet,parts)
   }
   assert.deepEqual(Object.fromEntries([...plans].map(([k,set])=>[k,set.size])),{
-    crew:59,watch:34,service:21,upper:21,rescue:29,longitudinal:44,transverse:32,after:41,
-    battery:40,magazine:132,tankage:14,systems:26,heat:8,access:16})
+    crew:64,watch:50,service:21,tubes:8,upper:21,rescue:29,longitudinal:42,transverse:33,after:41,
+    battery:40,magazine:132,tankage:16,systems:26,heat:8,access:16})
   for(const side of ['P','S']){
     assert(plans.get('tankage').has('B6'+side))
     assert.deepEqual([...plans.get('magazine')].filter(k=>k.startsWith('Forward'+side)).sort(),Array.from({length:6},(_,i)=>'Forward'+side+(31+i)))
   }
+  for(const name of Object.keys(bridgeLinks))assert(plans.get('watch').has(name),name)
+  assert(plans.get('crew').has('passagePDoor'))
   for(const room of ['reliefBerths','dryStore'])for(const sheet of ['upper','transverse'])assert(plans.get(sheet).has(room),sheet+' '+room)
   // The after bypass seals now open on the rescue landing.
   for(const side of ['P','S'])assert(plans.get('rescue').has('south'+side+'Door'))
@@ -493,13 +509,14 @@ function guide(files,verify){
       for(const v of spec.access.filter(a=>a.kind==='Ordnance'))assert(weaponForView(v.id),v.id)
     }
     if(name==='gallery'){
-      const views=catalog
+      const views=catalog,terms=searchAliases(views)
       const cards=Array.from(doc.querySelectorAll('article[data-group]'))
       assert.equal(cards.length,views.length)
       for(const [i,v] of views.entries()){
         const card=cards[i]
         assert.equal(Number(card.dataset.number),i+1)
         assert.equal(card.dataset.group,v.group)
+        assert.equal(card.dataset.search,viewTerms(v,terms),v.id)
         assert.equal(card.querySelector('.photo').id,v.id)
         assert.equal(card.querySelector('.legend span').textContent,v.title)
       }
@@ -509,6 +526,8 @@ function guide(files,verify){
       assert.equal(cards.length,directory.length)
       for(const a of directory){
         const card=doc.getElementById(a.id)
+        assert.equal(card?.dataset.search,stopTerms(a),a.id)
+        assert.equal(card.querySelector('h2').textContent,a.title,a.id)
         assert(card?.dataset.deck===a.zone && card.dataset.type===a.kind,a.id)
         assert(card.querySelector('img').getAttribute('src')==='stills/'+inspectShot(a)+'.jpg',a.id)
         assert(card.querySelector('a[href="../index.html#'+inspectLink(a)+'"]'),a.id)
@@ -591,7 +610,14 @@ function checkViewControls(){
     const search=q=>{input.value=q;input.dispatchEvent(new window.Event('input'))}
     search('#00002');assert.deepEqual(rows.filter(b=>!b.hidden),[rows[1]])
     search('svcB1P');assert(!rows.some(b=>!b.hidden))
-    search('EVA');key('Enter');assert.equal(active(),'suits')
+    for(const query of ['Jeffries tubes','Jefferies']){
+      search(query)
+      assert.deepEqual(rows.filter(b=>!b.hidden).map(b=>b.dataset.id),['routes',...Object.keys(tubeNames)])
+    }
+    for(const [q,id] of [['Jeffries tubes','routes'],['Bridge','command'],['Ops','command'],['CIC','command'],['Relief bridge','backuphelm'],['Battle bridge','backuphelm'],['Reserve helm','backuphelm'],['Medical bay','medical'],['EVA','suits']]){
+      search(q);key('Enter');assert.equal(active(),id,q)
+      if(id!=='suits')key('/')
+    }
     assert.equal(document.activeElement,find('canvas'))
     show('svcB1P')
     assert.equal(find('.iv-title').textContent,route('svcB1P').title)
@@ -609,13 +635,22 @@ function checkViewControls(){
 }
 
 export function checkVigilant(verify){
-  assert.equal(spec.revision,'R14')
+  assert.equal(spec.revision,'R15')
   assert.equal(spec.name,'Vigilant')
   assert.equal(spec.length,96)
   assert.equal(spec.beam,44)
   assert.equal(spec.collar.bore,1.556)
   assert.equal(spec.collar.seat,2.372)
   assert.equal(spec.feet.length,3)
+  assert.equal(spec.compartments.length,50)
+  assert.equal(spec.seats.length,8)
+  for(const station of spec.seats){
+    const id=station.id.startsWith('battle')?'01-P07':'01-C09'
+    const [a,b,c,d]=spec.compartments.find(r=>r.id===id).rect
+    const [x,,z]=station.eye
+    assert(x>a&&x<c&&z>b&&z<d,station.id+' outside '+id)
+  }
+  assert.equal(spec.seats.find(s=>s.id==='captain').eye[0],0)
   const files=new Set(['index.html','Vigilant.glb','Formation.glb',
     ...['index.html','flight.css','field.css','escort.css','duty.css','duty.html','watchbook.css','watchbook.html','escort.webp','mark.svg','plans.js',
        'projection.js','ratings.js','sprint.js','watch.js','fonts/OFL.txt','fonts/barlow-Barlow-Bold.ttf',
@@ -648,7 +683,7 @@ export function checkVigilant(verify){
   const page=text('index.html')
   const raw=['Vigilant.glb','Formation.glb'].map(file=>readFileSync(local(file)))
   const revision=createHash('sha256').update(raw[0]).update(raw[1]).digest('hex').slice(0,16)
-  for(const str of ['Vigilant R14','id="scene"','guide/index.html','Vigilant.glb','Formation',revision])
+  for(const str of ['Vigilant R15','id="scene"','guide/index.html','Vigilant.glb','Formation',revision])
     assert(page.includes(str),'Rebuild the viewer, missing '+str)
   if(files.has('local.js')){
     const encoded=text('local.js')
@@ -738,7 +773,9 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   sound.dispose()
   assert.equal(window.localStorage.getItem('intrepid.sound.v1'),scoutPreferences)
   assert.equal(JSON.parse(window.localStorage.getItem('vigilant.sound.v1')).enabled,false)
-  assert.equal(compartment(-5,-1.24,33),'Bridge')
+  assert.equal(compartment(0,-1.24,47.74),'Bridge')
+  assert.equal(compartment(-14.2,-1.24,51),'Bridge')
+  assert.equal(compartment(-3.28,-1.24,33),'Main passage')
   assert.equal(compartment(0,.82,45),'Service plant')
   assert.equal(compartment(0,-4,68.42),'Transfer lock')
   assert.match(text('films/Guardian-Onward.vtt'),/^WEBVTT[\s\S]+00:00:19\.950/)

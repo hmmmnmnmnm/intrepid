@@ -7,11 +7,12 @@ import {viewLocation,linkLocation,replacementView,moored} from './locations.js'
 import {flightControls} from '../control/flight.js'
 import {vigilantSound} from './sound.js'
 import bank from '../sound/intrepid.mp3'
+import {deckTitles} from './terminology.js'
 import {route} from './views.js'
 import {systems,height,inside,liftRect,smooth,eyeHeight,inTube} from './systems.js'
 import {departure,roomPosition} from './inspection.js'
 import {stage} from './stage.js'
-import {applyPosture,readOrder,writeOrder,readiness,stow,sledStep,missing,rememberLoss} from './orders.js'
+import {applyPosture,readOrder,writeOrder,readiness,stow,sledStep,missing,rememberLoss,officerFor} from './orders.js'
 import spec from './ship.json' with {type:'json'}
 
 const canvas=document.querySelector('#scene'),abort=new AbortController()
@@ -57,7 +58,8 @@ function sync(){
  s.rungs=live()&&!s.seat&&!s.ghost&&!s.inTube&&['deck','service','upper'].includes(s.zone)&&
    spec.ladders.find(([u,t])=>Math.abs(u-x)<.81&&Math.abs(t-z)<(t>70&&s.zone!=='deck'?1.65:1.17)&&(t<70||z>70.57||s.zone!=='deck'))
  s.atLadder=!!s.rungs||live()&&s.zone==='deck'&&!s.seat&&!s.ghost&&s.environment==='dock'&&g.dock.open&&g.dock.progress===1&&(s.inTube||Math.hypot(s.position[0],s.position[2]-68.61)<1.64)
- s.atWatch=live()&&s.zone==='deck'&&!s.ghost&&z>=31.1&&z<=35.05&&Math.abs(x)>=3.96&&Math.abs(x)<=10.32
+ s.atBattle=x>=-15.54&&x<=-12.79&&z>=49.95&&z<=52.26
+ s.atWatch=live()&&s.zone==='deck'&&!s.ghost&&((z>=43.65&&z<=49.70&&Math.abs(x)<=3.9)||s.atBattle)
  s.crouched=live()&&!s.ghost&&inTube(spec.levels[s.zone],x,z)
  s.gateFocus=sys.focus();s.missionFocus=!!s.gateFocus
 }
@@ -128,7 +130,7 @@ function choose(id,options={}){
  Object.assign(s,{start,view:v,id:v.id,mode:v.mode,seat:null,chase:false,ghost:false,zone:start?.zone||v.zone||'deck',
    climbing:null,descent:0,down:false,inTube:false,tank:validTank.has(options.tank)?options.tank:'',section:v.section??1.05,
    focus:v.focus||({dock:'dock',dockshaft:'dock',jovian:'scoops',scoops:'scoops',gear:'gear',collar:'station'}[v.id])||v.open?.[0]||''})
- if(v.seat||['command','watch'].includes(v.id))s.seat=spec.seats.find(a=>a.id===(v.seat||options.seat))||null
+ if(v.seat||['command','watch','backuphelm'].includes(v.id))s.seat=spec.seats.find(a=>a.id===(v.seat||options.seat))||null
  s.chase=!!(s.seat&&options.chase&&!moored(env))
  frameView(options.keepPanel);sync()
  const open=(options.open??(start?start.open:v.open)??[]).filter(id=>!options.shut?.includes(id))
@@ -189,8 +191,12 @@ function act(type,value){
      if(g.forward.blocked)return
      s.order.station=value
      return choose(value==='solo'?'orbit':'escort',{keepPanel:true})
-   case 'crew':s.order.crew=Number(value);break
-   case 'officer':case 'dash':s.order[type]=value;break
+   case 'crew':
+     s.order.crew=Number(value)
+     s.order.officer=officerFor(s.order.crew,s.order.officer)
+     break
+   case 'officer':s.order.officer=officerFor(s.order.crew,value);break
+   case 'dash':s.order.dash=value;break
    case 'bankIsolation':s.order.isolate=!s.order.isolate;break
    case 'hold':case 'survivor':case 'outage':case 'legacy':s.order[type]=!s.order[type];break
    case 'exercise':
@@ -224,11 +230,12 @@ function act(type,value){
      flight.reset()
      if(s.seat)return
      return choose(s.id,{outside:s.outside,[s.start?.room?'room':'from']:s.start?.entry.id})
-   case 'seat':return choose(['systems','sensor','operations'].includes(value)?'watch':'command',{seat:value})
+   case 'seat':return choose(value.startsWith('battle')?'backuphelm':['systems','sensor','operations'].includes(value)?'watch':'command',{seat:value})
    case 'pilot':return choose('seatPilot')
    case 'sit':
-     if(!s.seat&&!s.atWatch)return ui.notify('Take a seat in either watch room, or press P to pilot.')
-     return s.seat?choose(s.position[0]>0?'watch':'command'):act('seat',s.position[0]>0?'operations':'captain')
+     if(!s.seat&&!s.atWatch)return ui.notify('Take a seat on the Bridge or Relief bridge, or press P to pilot.')
+     if(s.seat)return choose(s.seat.id.startsWith('battle')?'backuphelm':s.id==='watch'?'watch':'command')
+     return act('seat',s.atBattle?'battleHelm':s.id==='watch'?'operations':'captain')
    case 'chase':if(s.seat&&!moored(s.environment)){s.chase=!s.chase;frameView();refreshUI()}return
    case 'steer':flight.hold(...value);return
    case 'climb':
@@ -309,7 +316,7 @@ function move(dt){
      camera.rotation.set(-.1,c.z>70?0:Math.PI,0)
      s.view=route(({deck:c.z>70?'drivewatch':'junction',upper:c.z>70?'escapeTop':'companion',service:c.z>70?'aftLadder':'serviceFore'})[c.to])
      s.id=s.view.id
-     s.message=({deck:'D1 · Main deck',service:'D2 · Service deck · low overhead',upper:'D3 · Upper deck'})[c.to]
+     s.message=deckTitles[c.to]+(c.to==='service'?' · low overhead':'')
      refreshUI()
    }
    return
@@ -336,6 +343,7 @@ function move(dt){
  direction.multiplyScalar(forward).addScaledVector(right,side).clampLength(0,1).multiplyScalar(speed)
  const steps=Math.max(1,Math.ceil(direction.length()/.035))
  if(direction.lengthSq()>0)for(let i=0;i<steps;i++)walk(direction.x/steps,direction.z/steps)
+ if(!side&&!forward&&s.zone==='deck'&&(s.id==='command'||s.id==='watch'))return
  const level=spec.levels[s.zone]
  camera.position.y=level?eyeHeight(level,camera.position.x,camera.position.z):1.62+(s.zone==='apron'?spec.apron:s.zone==='car'?spec.deck-height(g.lift.progress):spec.deck)
 }

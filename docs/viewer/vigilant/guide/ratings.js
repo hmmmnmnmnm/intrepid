@@ -1,20 +1,20 @@
-/* R14. MW for heat, GW and GWh for electrical loads. Mass in t except for rods in kg.
+/* R15. MW for heat, GW and GWh for electrical loads. Mass in t except for rods in kg.
    Uses the fictional Intrepid 2149 gain and electrical conversion rules. */
 (function(root){
 'use strict';
 const g=9.80665, eta=.99999999, kgGWh=3.6e12/(299792458**2*eta),sigma=5.670374419e-8;
 const delta={'Two further converter installations':38,'Jackets, fittings and isolation':19,'Torch feed and switching':15,'Extra structural allowance':24,'Thermal storage medium':40,'Circulation, radiating skins and lift':26};
 Object.assign(delta,{'Remove 60 mixed rounds and launch fittings':-30,'Local plating and command protection':24,
-  'Two flooded beds, isolation and standby processor':6,'Four crew, hotel upgrade and stores':6,'Rafts, suits and medical protection':4,'Reinforced torch paths and surge feeds':12});
+  'Bed extensions, isolation and standby processor':6,'Four crew, hotel upgrade and stores':6,'Rafts, suits and medical protection':4,'Reinforced torch paths and surge feeds':12});
 const dry=1878+Object.values(delta).reduce((a,b)=>a+b);
 const profiles={
-  r11:{name:'Vigilant R14',dry,prop:1200,rods:4.42*4,torch:1200,cap:1800,mn:320,sprint:360,maxG:11,window:120,watch:22,cruise:18},
+  r11:{name:'Vigilant R15',dry,prop:1200,rods:4.42*4,torch:1200,cap:1800,mn:320,sprint:360,maxG:11,window:120,watch:22,cruise:18},
   r9:{name:'Vigilant R9',dry:1878,prop:672,rods:8.84,torch:360,cap:900,mn:320,sprint:360,maxG:11,window:120,watch:22,cruise:18},
   intrepid:{name:'Intrepid SC-07',dry:1027.082,prop:1115.14,rods:10.4,torch:360,cap:900,mn:200,watch:12,cruise:10}
 };
 const shift=5+Math.sqrt(25+1e5/g),reference=10,equiv=shift-16/(reference**2+16)*(40/3);
 const fit={crew:10,minimum:8,food:960,maximum:11,rationsKg:2,forward:12,aft:72,strike:48,
-  area:48,close:24,anti:12,long:48,baseBeds:1120,boostBeds:[40,40],floor:.2,reference};
+  area:48,close:24,anti:12,long:48,baseBeds:1100,boostBeds:[50,50],floor:.2,reference};
 function diversion(q,left,acc=10,duration=.5){
  const start=q.dry+left,stop=q.dry+q.prop*.2,after=burn(start,duration,acc,q.torch);
  const need=burn(stop,-duration,acc,q.torch);
@@ -42,7 +42,7 @@ function flight(k='r11',options={}){
    const rest=h-b-d-t,service=passage?(scout?10:20):(j?q.cruise:q.watch);
    const defence=old?320:500,shiftP=old?540:q.torch;
    if(rest<j*24-1e-8||rest<48*c)throw Error('overlap');
-   // During the 106 s shift R14 fires for 60 s and holds only shields for the balance.
+   // During the 106 s shift R15 fires for 60 s and holds only shields for the balance.
    const holdback=k==='r11'&&f?(shift-60)/3600*(500-200):0;
    const step=100*j*24+rest*service+b*(q.torch+40)+d*540+t*(shiftP+defence+40)+c*14400-holdback;
    const p0=m;energy+=step;

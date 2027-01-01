@@ -32,7 +32,7 @@ export function weaponBook(){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080e16">
-<title>Vigilant R14 · Weapon systems</title>
+<title>Vigilant R15 · Weapon systems</title>
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="flight.css">
 <style>
@@ -98,14 +98,14 @@ dd{margin-top:4px;font:600 clamp(23px,2vw,32px)/1.14 var(--face)}
 </div></header>
 <main class="frame">
   <div class="intro">
-    <p class="folio"><span></span>R14 <i></i> Picket destroyer</p>
+    <p class="folio"><span></span>R15 <i></i> Picket destroyer</p>
     <h1>Weapon systems</h1>
     <p>Intrepid is still taking her survey party aboard. Vigilant can turn her guns to cover the climb, send interceptors out ahead or put her own bow shield between the scout and an incoming salvo.</p>
   </div>
   <div class="armament">
     <nav id="contents" aria-label="Weapon systems">${index}</nav>
     <div>${weapons.map(entry).join('\n')}
-      <p class="end"><strong>Reading the figures</strong> The R14 study specifies installation, load and power. It leaves weapon ranges, rates of fire, impact energies and interception probabilities open. Guardian shows one scripted encounter.</p>
+      <p class="end"><strong>Reading the figures</strong> This register gives the installation, load and power. It leaves weapon ranges, rates of fire, impact energies and interception probabilities open. Guardian shows one scripted encounter.</p>
     </div>
   </div>
 </main>

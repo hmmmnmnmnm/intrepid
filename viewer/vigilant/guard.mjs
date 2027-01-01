@@ -7,8 +7,8 @@ import {git,original,scoutPages,stamp,upstream} from './intrepid.mjs'
 const digest=data=>createHash('sha256').update(data).digest('hex')
 // Reviewed fork integration only. Do not exempt entire site or guide trees.
 const reviewed=new Map([
-  ['README.md','7983212d11d824ba5c11451182fec94fcdc94ae13d9e4fa50be60e9976275698'],
-  ['site/briefing.html','89724c581fcb0c58f7048ba5676ab9ed6831171cb0db52e13b44e117e6754c2d'],
+  ['README.md','fc7218e7b5582d16487883e7c1a3948af4800c1558a6d702fac30fe9d3f161c5'],
+  ['site/briefing.html','b1599d48961d408cbaae1d0a02031998d7560d3c7651dc0f190621bfc09f04bf'],
   ['site/build.mjs','ef92b14ca1ded730c5efee515dd4cd725b6163087c73b0157e908eb9c13e2fc0'],
   ['site/check.mjs','ead76d5ae4a87f885ff5710ba2cbe697f8eb216a2204ea15e0c73fcbac691484']
 ])
@@ -28,7 +28,7 @@ function checkHome(read){
       if(versions.get(path)!==rev)throw Error('Stale docs/index.html link to '+path+'. Run node site/build.mjs')
       return path
     })
-  return versions.size===6 && digest(page)==='c8d100d2646c744e0466a16c1785062df380661c03f59611bb44f2c21bfb9180'
+  return versions.size===6 && digest(page)==='fa3ef95f99489d2040ff007470125331a541751ff229575695d5d81004c89da6'
 }
 
 export function verifyIntrepid({cached=false,revision,inputsOnly=false}={}){

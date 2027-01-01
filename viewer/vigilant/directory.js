@@ -1,14 +1,14 @@
+import {searchQuery} from './terminology.js'
+import {roomLinks} from './view-picker.js'
+import {hardwareName} from './panel-name.js'
 import {icon} from '../interface/markup.js'
 import {normalize,nextRow,reveal} from '../interface/navigation.js'
 import './hardware.css'
 import {mountFitting} from './hardware.js'
-import {fittings,deckName,ladderName,directory,entries,trail,thresholds,hullReference,inspectLink} from './inspection.js'
+import {fittings,deckName,ladderName,directory,entries,trail,thresholds,hullReference,inspectLink,gates,station,stopTerms} from './inspection.js'
 import {byId as views} from './views.js'
 import {indexed} from './tour.js'
-import spec from './ship.json' with {type:'json'}
 
-const gates=a=>(a.gates||[]).map(id=>spec.gates[id]?.title||id)
-const station=a=>a.address?'D2 · '+a.address.split('station ').at(-1):deckName[a.zone]+' · S '+a.point[1].toFixed(1)
 const peer=a=>{
  const side=a.id.at(-1)
  return side==='P'||side==='S'?entries.get(a.id.slice(0,-1)+(side==='P'?'S':'P')):null
@@ -68,8 +68,8 @@ export function createDirectory(root,state,on,act,locator){
    if(hud.hidden)return
    const name=returning?'Back to panel':gear?'Open panel':'See outside'
    jump.innerHTML=icon(returning?'back':gear?'walk':'orbit')+'<span>'+name+'</span>'
-   jump.title=(returning||gear?item.title:item.hardwareTitle)
-   hudTitle.textContent=gear?item.title:returning?item.hardwareTitle:item.title
+   jump.title=returning||gear?item.title:hardwareName(item)
+   hudTitle.textContent=returning?hardwareName(item):item.title
    const [deck,side,passage,distance]=item.address.split(' · ')
    hudAddress.textContent=returning?hullReference(item):[deck,distance,side,passage].join(' · ')
    hud.title=hudTitle.textContent+' · '+hudAddress.textContent
@@ -110,6 +110,7 @@ export function createDirectory(root,state,on,act,locator){
  const search=q('input'),filter=q('select'),list=q('#r-entries'),details=q('.r-card .iv-scroll')
  const decks=q('#r-deck-views'),inspection=q('#r-inspection-views')
  viewGroup(decks,'Three decks',['exploded','deckplan','serviceDeck','upperdeck','longitudinal','transverse','drivewatch'])
+ viewGroup(decks,'Bridge and access',['watchPlan','bridgeSlice','citadel','bridgePass','aidPlan','backuphelm'])
  viewGroup(decks,'Off watch and repair',['mess','exercise','quiet','fabrication','droneline','dcport'])
  viewGroup(inspection,'Inspection',['routes','foreHarness','junctions','aftHarness','bearing','lids','watchService'])
  const links=make(inspection,'nav')
@@ -222,19 +223,19 @@ export function createDirectory(root,state,on,act,locator){
      button.dataset.stop=item.id
      make(button,'span',item.title)
      make(button,'small',station(item))
-     const crossed=thresholds(item)
-     const tube=crossed.some(g=>g.id.startsWith('jt'))?'jefferies jeffries maintenance crawlspace':''
-     const terms=normalize([group,item.id,item.title,item.address,item.hardwareTitle,station(item),hullReference(item),tube,item.purpose,item.task,item.route,...item.feeds||[],...item.equipment||[],...gates(item),...crossed.map(g=>g.title)].join(' '))
+     const terms=stopTerms(item)
      const row={group,heading,button,terms,item}
      rows.push(row);byItem.set(item.id,row)
      if(inspectLink(item)===item.view)itemsByView.set(item.view,row)
+     if(item.view==='command')itemsByView.set('watch',row)
      on(button,'click',()=>show(row))
      on(button,'focus',()=>detail(row))
    }
  }
  function refresh(preferred){
    panel.classList.remove('r-detail')
-   const tokens=normalize(search.value).split(/\s+/).filter(Boolean),type=filter.value
+   const query=searchQuery(normalize(search.value))
+   const tokens=query.split(/\s+/).filter(Boolean),type=filter.value
    visible=[]
    for(const row of rows){
      const ok=!type||(type==='rooms'?row.item.rect:row.group===type)
@@ -246,13 +247,14 @@ export function createDirectory(root,state,on,act,locator){
    q('.iv-open-count').textContent=visible.length+(visible.length===1?' stop':' stops')
    list.hidden=!visible.length;q('.iv-empty').hidden=!!visible.length
    q('.r-card').hidden=!visible.length
-   const exact=visible.find(r=>normalize(r.item.id)===tokens.join(' '))
+   const exact=visible.find(r=>normalize(r.item.id)===query)
    if(exact&&tokens.length){
      for(const row of visible){row.button.hidden=row!==exact;row.heading.hidden=true}
      exact.heading.hidden=false;visible=[exact]
      q('.iv-open-count').textContent='1 stop'
    }
-   const current=preferred&&visible.includes(preferred)?preferred:visible[0]
+   const room=itemsByView.get(roomLinks.get(query))
+   const current=visible.includes(room)?room:visible.includes(preferred)?preferred:visible.find(r=>normalize(r.item.title)===query)||visible[0]
    if(!current)return
    detail(current)
    list.scrollTop=0;current.button.scrollIntoView({block:'nearest'})

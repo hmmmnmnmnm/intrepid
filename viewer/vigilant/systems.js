@@ -1,4 +1,5 @@
 import spec from './ship.json' with {type:'json'}
+import {gateTitle,tubeNames} from './terminology.js'
 import {inAtmosphere} from '../environments.js'
 export const liftRect=[-.97,62.89,.97,65.94]
 export function inside([a,b,c,d],x,z,gap=0){return x>=a-gap&&x<=c+gap&&z>=b-gap&&z<=d+gap}
@@ -10,12 +11,12 @@ export const height=t=>5.94*smooth((t-.23)/.77)
 export function smooth(t){t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
 // On the D1 detours the rear corner of a 660 mm pack can be 650 mm
 // from the walk camera during a turn. The gate rect includes track depth.
-const packRoute=new Set(['plantP','northP','southP','aftP','plantS','northS','southS','aftS'])
+const packRoute=new Set(['passageP','watchP','watchS','plantP','northP','southP','aftP','plantS','northS','southS','aftS'])
 const groups={door:'Pressure doors',fitting:'Crew fittings',ground:'Ground servicing',mission:'Mission equipment',dock:'Orbital transfer',station:'Orbital transfer',lift:'Boarding',scoops:'Collection',gear:'Landing'}
 export function systems(state){
  const g=state.gateIndex={}
  const gates=state.gates=Object.entries(spec.gates).map(([id,def])=>{
-   const gate={...def,id,group:groups[def.kind]||'Service',open:false,progress:0,held:0,deploy:['station','lift','gear','mission'].includes(def.kind)}
+   const gate={...def,id,title:gateTitle(id),group:tubeNames[id]?'Jeffries tubes':groups[def.kind]||'Service',open:false,progress:0,held:0,deploy:['station','lift','gear','mission'].includes(def.kind)}
    if(def.kind==='door')gate.autoClose=20
    return g[id]=gate
  })
@@ -118,6 +119,9 @@ export function systems(state){
      state.pose[a.id]=a.progress
    }
  }
+ function blocksPassage(a,x,z){
+   return a.rect&&a.progress<.97&&onDeck(a)&&inside(a.rect,x,z,.11)
+ }
  function canWalk(x,z){
    const hit=r=>inside(r,x,z)
    const lift=g.lift?.progress||0
@@ -129,13 +133,13 @@ export function systems(state){
    }
    const level=spec.levels[state.zone]
    if(level)return level.walk.some(hit)&&!level.blocks.some(r=>inside(r,x,z,.095))&&
-     !gates.some(a=>onDeck(a)&&a.rect&&a.progress<.97&&inside(a.rect,x,z,.11))
+     !gates.some(a=>blocksPassage(a,x,z))
    if(state.zone==='car'&&lift===1)return Math.abs(x)<=.56&&z<=65.76
    if(state.zone==='car'&&lift>0&&lift<1)return inside(liftRect,x,z,-.15)
    if(!(spec.walk||[]).some(hit)&&!hit(liftRect))return false
    if(hit(liftRect)&&lift>.23&&state.zone!=='car')return false
    if((spec.blocks||[]).some(r=>inside(r,x,z,.095)))return false
-   if(gates.some(a=>onDeck(a)&&a.rect&&a.progress<.97&&inside(a.rect,x,z,.11)))return false
+   if(gates.some(a=>blocksPassage(a,x,z)))return false
    if(g.dock?.progress>0&&Math.hypot(x,z-68.61)<.82)return false
    return true
  }
@@ -144,16 +148,21 @@ export function systems(state){
    if(state.mode!=='walk')return state.focus
    if(state.ghost||state.seat||state.inTube)return ''
    if(state.zone==='deck'&&state.environment==='dock'&&Math.hypot(x,z-68.61)<1.38)return 'dock'
-   if(state.zone==='car'&&g.lift.progress===0&&z<63.37)return 'liftIn'
+   if(state.zone==='car'&&g.lift.progress===0){
+     if(z<liftRect[1]+.48)return 'liftIn'
+     if(z>liftRect[3]-.48)return 'liftAft'
+   }
    if(state.zone==='car'||(state.zone==='apron'&&inside(liftRect,x,z,1.4)))return 'lift'
    if(state.zone==='apron')return ''
    let nearest='',dist=Infinity
    const angle=(state.heading||0)*Math.PI/180
+   // The torch and field hatches share a corner. At the elbow, the edge
+   // of one leaf may stop the next step while the other lies straight ahead.
+   const aheadX=x+.1*Math.sin(angle),aheadZ=z-.1*Math.cos(angle)
    for(const a of gates)if(a.rect&&onDeck(a)){
+     if(blocksPassage(a,aheadX,aheadZ))return a.id
      const [u,v,w,t]=a.rect,d=Math.hypot(x-(u+w)/2,z-(v+t)/2)
      if(d>=2.1)continue
-     // At the after gallery two shutters share a corner. Favour the one
-     // across the line of sight without losing the nearer door at its sill.
      const along=w-u<t-v?Math.abs(Math.sin(angle)):Math.abs(Math.cos(angle))
      const score=d+(a.zone==='service'?Math.min(1.4,2*d)*(1-along):0)
      if(score<dist){nearest=a.id;dist=score}
