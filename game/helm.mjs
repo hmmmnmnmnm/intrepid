@@ -84,28 +84,28 @@ export function controls(s){
   }
   const range=dist(f.p,e.p)
   const selected=!!m.targetId&&e.id!==m.targetId
-  const approach=(go,limit,speed=45)=>{
-    if(range<=limit&&f.speed<speed)actions.push(go,tracking)
-    else if(range<=limit&&!f.assist)actions.push(antiCollision,tracking)
+  const approach=(go,inRange,speed=45)=>{
+    if(inRange&&f.speed<speed)actions.push(go,tracking)
+    else if(inRange&&!f.assist)actions.push(antiCollision,tracking)
     else actions.push(tracking)
   }
   if(e.id==='gate'){
     if(free&&!m.jumpTo)actions.push(map,tracking)
-    else approach(gate,650)
+    else approach(gate,range<=650)
   }else if(e.id==='wreck'&&wreck){
     if(canCross(s))actions.push(tether)
     actions.push(tracking)
   }else if(e.id==='pod'&&m.phase==='pod'){
-    approach(pickup,399.9,25)
+    approach(pickup,range<400,25)
   }else if(e.id==='four'&&e.scanned&&!v.records?.fourWatch){
     if(serviceFour(s,e))actions.push(['recoverFour','','Bring Four home'],['watchFour','','Leave on watch'])
     else actions.push(tracking)
   }else if(e.id==='site'){
-    approach(['land','','Land'],e.r+450)
+    approach(['land','','Land'],range<=e.r+450)
   }else if(e.id==='stream'){
-    approach(['scoop','','Scoop fuel'],e.r+600)
+    approach(['scoop','','Scoop fuel'],range<=e.r+600)
   }else if(e.kind==='station'){
-    approach(['dock','','Dock'],e.r+450)
+    approach(['dock','','Dock'],range<=e.r+450)
     if(!e.scanned)actions.push(scan)
   }else if(!e.scanned){
     if(range<=1500&&s.survey.canScan)actions.push(scan,tracking)

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { stageOf, tickCampaign } from '../campaign.mjs'
 import { createGame, loadGame, saveGame, step } from '../core.mjs'
+import { controls } from '../helm.mjs'
 import { byId, dist } from '../math.mjs'
 
 const dt = 1 / 60
@@ -281,8 +282,12 @@ test('five jumps, no side tasks or combat, one breach, a rescue and a real Merid
   assert.equal(s.stats.repairs, 1)
   assert.equal(s.target, 'pod')
   assert.equal(count(s, 'checkpoint'), 1)
-  nearPod(s, 401)
+  nearPod(s, 400)
+  assert.equal(controls(s)[0][0], 'assist')
   tick(s, [recover])
+  assert.equal(s.stats.rescued, 0)
+  nearPod(s, 399.95, 25)
+  assert.equal(controls(s)[0][0], 'brake')
   nearPod(s, 399, 26)
   tick(s, [recover])
   assert.match(s.mission.hint, /brake/)
@@ -293,6 +298,8 @@ test('five jumps, no side tasks or combat, one breach, a rescue and a real Merid
   assert.equal(s.stats.rescued, 0)
   assert.equal(s.mission.jumpTo, '')
   tick(s, [{ type: 'view', view: 'cockpit' }])
+  nearPod(s, 399.95, 24.99)
+  assert.deepEqual(controls(s)[0], ['interact', 'I', 'Recover'])
   tick(s, [recover, recover])
   assert.ok(byId(s, 'pod').dead)
   assert.equal(s.target, 'gate')

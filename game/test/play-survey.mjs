@@ -505,7 +505,12 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   jump('earth')
   rendezvous('station')
   approach('dock')
-  assert.equal(page(),'won')
+  const checkDebrief=()=>{
+    assert.equal(page(),'won')
+    assert.equal(doc.querySelector('#menus .drm-objective').textContent,s().mission.hint)
+    assert.equal(doc.querySelector('#menus .drm-leg').textContent,s().mission.debrief)
+  }
+  checkDebrief()
   shot('home')
   assert.match(s().mission.hint,/spoon/)
   assert.ok(s().voyage.records.fourReceipt)
@@ -518,7 +523,7 @@ export function playSurvey({app,doc,key,tap,checkFrame,shouldCapture,gl}){
   const credits=s().trade.credits
   click('#menus [data-action=title]')
   click('#menus [data-action=continue]')
-  assert.equal(page(),'won')
+  checkDebrief()
   click('#menus [data-action=charter]')
   assert.equal(page(),'')
   assert.ok(s().charter&&s().voyage.docked)
