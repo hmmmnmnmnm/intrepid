@@ -47,7 +47,13 @@ if(!flags.has('--briefing-only')){
   }
   run('viewer/build.mjs','--served')
   run('web/test-plans.mjs')
-  put(docs+'viewer/index.html',read('viewer/index.html'))
+  // Only the published page gets fleet navigation. Preserve the standalone scout.
+  run('viewer/vigilant/selector.mjs')
+  const selector = ['<link rel="stylesheet" href="vigilant/ships.css?v='+stamp(docs+'viewer/vigilant/ships.css')+'">',
+    '<script defer src="vigilant/ships.js?v='+stamp(docs+'viewer/vigilant/ships.js')+'"></script>'].join('\n')
+  const scout = read('viewer/index.html','utf8')
+  assert(scout.includes('</head>'))
+  put(docs+'viewer/index.html',scout.replace('</head>',selector+'\n</head>'))
   put(docs+'plans.html',read('index.html','utf8').replaceAll('viewer/index.html#',
     'viewer/?v='+stamp(docs+'viewer/index.html')+'#'))
   put(docs+'viewer/LICENSES.txt',read('viewer/LICENSES.txt'))

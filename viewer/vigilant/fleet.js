@@ -1,4 +1,4 @@
-// Leave the scout viewer independent. Carry only compatible views and environments.
+// Only the camera and a compatible environment can travel between ships.
 import { icon } from '../interface/markup.js'
 import scout from './scout.webp'
 import escortJpg from './vigilant.jpg'
@@ -8,16 +8,17 @@ const ships=[
  ['Vigilant','R13','Picket destroyer','96 m','data:image/jpeg;base64,'+btoa(String.fromCharCode(...escortJpg))]
 ]
 const shared = new Set('orbit stern bow deckplan command refuel canisters gear apronkeel tankage water payload magazine walkout ride suits bridge'.split(' '))
-export function fleet(root) {
- const index=1
+export function fleet(root,index,otherPage) {
  const bar=root.querySelector('.iv-brand')
  if(!bar)return ()=>{}
  const wrap=document.createElement('div'),trigger=document.createElement('button'),panel=document.createElement('dialog')
  wrap.className='fleet-toggle'
  bar.before(wrap);wrap.append(bar,trigger)
  trigger.className='fleet-choose'
- trigger.setAttribute('aria-label','Choose ship, '+ships[index][0])
+ trigger.setAttribute('aria-label','Ships, current ship '+ships[index][0])
+ trigger.setAttribute('aria-keyshortcuts','Shift+V')
  trigger.setAttribute('aria-haspopup','dialog')
+ trigger.setAttribute('aria-expanded','false')
  trigger.title='Choose ship · Shift + V'
  trigger.innerHTML='<span>Ships</span>'+icon('up')
  panel.className='iv-panel fleet-menu'
@@ -35,14 +36,22 @@ export function fleet(root) {
    panel.lastElementChild.append(row)
    return row
  })
+ const home=index?'':'vigilant/'
+ const local=location.protocol==='file:'?'index.html':''
+ const more=document.createElement('nav')
+ more.className='fleet-more'
+ more.innerHTML='<a href="'+(index?'':home+local)+'#escort">See both ships</a><a href="'+home+'guide/'+local+'">Vigilant briefing</a>'
+ more.addEventListener('click',e=>{if(e.target.closest('a'))panel.close()})
+ panel.lastElementChild.append(more)
  function show(){
+   if(trigger.closest('[hidden]')||panel.open)return
    document.exitPointerLock?.()
    root.querySelectorAll('.iv-panel:not([hidden]):not(dialog) .iv-close').forEach(b=>b.click())
    const [id,q]=location.hash.slice(1).split('?'),env=new URLSearchParams(q).get('env')
    const sharedEnv=env && env!=='dock'?'?env='+encodeURIComponent(env):''
    rows[index].href=location.href
-   const scoutPage=location.protocol==='file:'?'../index.html':'../?v='+__SCOUT_PAGE_REV__
-   rows[0].href=scoutPage+'#'+(shared.has(id)?id:'orbit')+sharedEnv
+   const target=id==='landed'?'surface':id==='surface'?'landed':shared.has(id)?id:'orbit'
+   rows[1-index].href=otherPage+'#'+target+sharedEnv
    trigger.setAttribute('aria-expanded','true');panel.showModal();rows[index].focus()
  }
  trigger.onclick=show
@@ -54,10 +63,13 @@ export function fleet(root) {
      e.stopImmediatePropagation()
      if(e.key.startsWith('Arrow')){e.preventDefault();rows[document.activeElement===rows[0]?1:0].focus()}
      if(e.key==='Escape'){e.preventDefault();panel.close()}
-   }else if(e.shiftKey&&e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.target.matches('input,textarea')){
-     e.stopImmediatePropagation();e.preventDefault();show()
+   }else if(e.shiftKey&&e.code==='KeyV'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.('input,textarea,select,[contenteditable]')){
+     e.stopImmediatePropagation();e.preventDefault()
+     if(!e.repeat)show()
    }
  }
+ const resume=e=>{if(e.persisted&&panel.open)panel.close()}
+ window.addEventListener('pageshow',resume)
  window.addEventListener('keydown',key,true)
- return ()=>{window.removeEventListener('keydown',key,true);panel.remove();wrap.replaceWith(bar)}
+ return ()=>{window.removeEventListener('pageshow',resume);window.removeEventListener('keydown',key,true);panel.remove();wrap.replaceWith(bar)}
 }
