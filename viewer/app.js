@@ -7,6 +7,7 @@ import { createSound } from './sound/index.js'
 import soundBank from './sound/intrepid.mp3'
 import { environments } from './environments.js'
 import {defaultPacks, fitPack, missionView, resetIncompatible} from './control/mission.js'
+import { bridgeInstruments } from './bridge.js'
 import { onboardFeeds } from './feeds.js'
 import { planet } from './planet.js'
 import { PerspectiveCamera } from 'three'
@@ -43,7 +44,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     doors:false,turret:true,landed:false,lift:false,ramp:false,cargo:false,fitting:'',bunks:false,bridgeSeats:false,shopSeats:false,pose:{},section:1.75,spin:false,locked:false,ghost:false,fps:0,position:first.eye,yaw:0,fullscreen:false}
   initializeGates(state)
   const suitMaps=new Map()
-  let stage,ui,controls,model,feeds,raf=0,disposed=false,hidden=false
+  let stage,ui,controls,model,feeds,bridge,raf=0,disposed=false,hidden=false
   let prev,doorTime,stamp,frames=0,refresh=0,lastRatio=0
   const handlers=[]
   const on=(el,k,f)=>{ el.addEventListener(k,f);handlers.push(()=>el.removeEventListener(k,f)) }
@@ -386,6 +387,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
       refreshGates(state)
       if(state.gatesChanged){state.gatesChanged=false;share()}
       feeds?.update(state)
+      bridge?.update(state,dt)
       sound.update()
       stage.render(dt,state)
       if(stamp===undefined)stamp=now
@@ -466,11 +468,13 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
       stage.scene.add(ship)
       model=bindShip(ship,state)
       stage.mount(ship,meta,ground)
+      bridge=bridgeInstruments(ship,canvas.ownerDocument)
       feeds=onboardFeeds(ship)
       feeds.update(state)
       model.update(0,state)
       progress(.92)
       await next()
+      bridge.update(state,0)
       stage.render(0,state)
       progress(1)
       await next()
@@ -486,6 +490,7 @@ export function viewer({canvas,root,readBinary=loadBinary}) {
     cancelAnimationFrame(raf)
     for(const off of handlers)off()
     sound.dispose()
+    bridge?.dispose()
     feeds?.dispose()
     controls?.dispose()
     ui?.dispose()

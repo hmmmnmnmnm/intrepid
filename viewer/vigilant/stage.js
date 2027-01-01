@@ -127,8 +127,19 @@ export async function stage(canvas,state,camera,progress){
        const geom=child.geometry,pos=geom.getAttribute('position')
        geom.computeBoundingBox()
        const {min,max}=geom.boundingBox,uv=new Float32Array(pos.count*2)
+       // Each FEED mesh contains two separate readouts, one on either side
+       // of the centreline. Give each its own left-to-right texture span.
+       const paired=tags.screen.startsWith('panel/FEED ')&&min.x<0&&max.x>0
+       let left=max.x,right=min.x
+       if(paired)for(let i=0;i<pos.count;i++){
+          const x=pos.getX(i)
+          if(x<0)right=Math.max(right,x)
+          else left=Math.min(left,x)
+       }
        for(let i=0;i<pos.count;i++){
-          uv[i*2]=(pos.getX(i)-min.x)/(max.x-min.x)
+          const x=pos.getX(i)
+          const x0=paired&&x>0?left:min.x,x1=paired&&x<0?right:max.x
+          uv[i*2]=(x-x0)/(x1-x0)
           uv[i*2+1]=(pos.getY(i)-min.y)/(max.y-min.y)
        }
        geom.setAttribute('uv',new T.BufferAttribute(uv,2))

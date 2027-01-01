@@ -81,7 +81,10 @@ const flowFragment = /* glsl */ `
     float detail = texture2D(grain, grainUV * vec2(1.89, 3.84) + .22 * mist).g;
     float curling = stream.y + .71 * (mist.g - .5);
     float strands = exp(-6.31 * curling * curling) * smoothstep(.334, .756, mist.r * .74 + detail * .43);
-    float halo = exp(-.84 * stream.w);
+    // MSAA can sample a thin, edge-on ribbon at a pixel centre outside
+    // its triangle. An extrapolated negative distance would turn decay
+    // into unbounded gain and corrupt the HDR glow even at zero opacity.
+    float halo = exp(-.84 * max(0.0, stream.w));
     float taper = (1.0 - smoothstep(.34, 1.0, stream.x)) * (1.0 - smoothstep(.48, 1.0, abs(stream.y)));
     float alpha = taper * (.348 * strands + .064 * mist.r + .112 * halo) * (.51 + .49 * smoothstep(.0, .74, stream.w));
     vec3 light = mix(vec3(.918, .503, .189), vec3(1.62, 1.315, .778), mist.g);

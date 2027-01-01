@@ -14,7 +14,7 @@ const vertexShader = /* glsl */ `
 
 // Extract before downsampling. This keeps even thin navigation LEDs and the
 // edges of the torch vanes bright, without lifting the black areas of the LCDs.
-const highlight = /* glsl */ `
+const highlight = (surface = '') => /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D image;
   uniform vec2 pixel;
@@ -62,8 +62,9 @@ const highlight = /* glsl */ `
     return 0.65 * smoothstep(0.12, 0.66, nl) * (1.0 - exp2(-0.72 * hit));
   }
 
+  ${surface}
   float contactShade() {
-    if (contact <= 0.0) return 1.0;
+    if (contact <= 0.0) return ${surface ? 'surfaceShade()' : '1.0'};
     vec2 uv = (floor(vUv / pixel + 0.001) + 0.5) * pixel;
     vec3 p = cameraPoint(uv);
     if (p.z < -16.0) return 1.0;
@@ -119,7 +120,17 @@ const diffuse = /* glsl */ `
   }
 `;
 
-const finish = /* glsl */ `
+// Each camera rig can define its own response after tonemapping and before
+// the final output transform. The inspection camera is the default.
+const finish = ({
+  shoulder = '0.50, 1.4', tint = 'vec3(1.0)', grain = '1.0, 2.8',
+  response = /* glsl */ `
+    // Match the higher contrast photographic look while retaining colour in
+    // dark navy panels and warm survey paint through AgX's shoulder.
+    vec3 c = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(mix(1.065, 1.048, cabin)));
+    gl_FragColor.rgb = clamp(mix(vec3(luminance(c)), c, mix(1.125, 1.025, cabin)), 0.0, 1.0);
+  `,
+}) => /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D image, closeGlow, farGlow, haze, highlights;
   uniform vec2 pixel;
@@ -152,7 +163,7 @@ const finish = /* glsl */ `
     vec3 hdr = texture2D(image, vUv).rgb;
     if (smoothEdges) hdr = antialias(hdr);
     float shade = texture2D(highlights, vUv).a;
-    hdr *= mix(shade, 1.0, smoothstep(0.50, 1.4, luminance(hdr)));
+    hdr *= mix(shade, 1.0, smoothstep(${shoulder}, luminance(hdr)));
     vec3 halo = texture2D(closeGlow, vUv).rgb * 0.036 +
                 texture2D(farGlow, vUv).rgb * 0.040 +
                 texture2D(haze, vUv).rgb * 0.039;
@@ -166,19 +177,16 @@ const finish = /* glsl */ `
       hdr = mix(hdr, vec3(0.026, 0.048, 0.070), air * cabin);
     }
     float lens = 1.0 - mix(0.118, 0.292, cabin) * smoothstep(0.18, 1.9, dot(xy, xy));
-    gl_FragColor = vec4((hdr + halo * diffusion) * lens, 1.0);
+    gl_FragColor = vec4((hdr + halo * diffusion * ${tint}) * lens, 1.0);
     #include <tonemapping_fragment>
-    // Match the higher contrast photographic look while retaining colour in
-    // dark navy panels and warm survey paint through AgX's shoulder.
-    vec3 c = pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(mix(1.065, 1.048, cabin)));
-    gl_FragColor.rgb = clamp(mix(vec3(luminance(c)), c, mix(1.125, 1.025, cabin)), 0.0, 1.0);
+    ${response}
     #include <colorspace_fragment>
     float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    gl_FragColor.rgb += (noise - 0.5) * mix(1.0, 2.8, cabin) / 255.0;
+    gl_FragColor.rgb += (noise - 0.5) * mix(${grain}, cabin) / 255.0;
   }
 `;
 
-export function makeOptics(renderer) {
+export function makeOptics(renderer, profile = {}) {
   const gl = renderer.getContext();
   const samples = gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES);
   // A floating-point reversed depth buffer keeps the millimetre-scale hull
@@ -211,12 +219,13 @@ export function makeOptics(renderer) {
       uniforms: { image: { value: null }, pixel: { value: new Vector2() }, ...extra },
     });
   }
-  const extract = pass(highlight, {
+  const extract = pass(highlight(profile.surface), {
+    ...profile.uniforms,
     viewDepth: { value: main.depthTexture }, lens: { value: new Vector4() }, contact: { value: 0 },
     cabinDirection: { value: null }, eyePose: { value: new Matrix4() },
   });
   const blur = pass(diffuse);
-  const output = pass(finish, {
+  const output = pass(finish(profile), {
     highlights: { value: levels[0].texture },
     closeGlow: { value: levels[1].texture },
     farGlow: { value: levels[2].texture },
@@ -225,6 +234,8 @@ export function makeOptics(renderer) {
     mainDepth: { value: main.depthTexture }, clipRange: { value: new Vector2() }, cabin: { value: 0 },
     smoothEdges: { value: false },
   });
+  // A flight camera can use the same depth and highlight buffers for its
+  // own lens treatment. The inspection rig keeps the standard passes.
   const triangle = new Mesh(geo, extract);
   function draw(input, destination, material) {
     triangle.material = material;
@@ -249,9 +260,10 @@ export function makeOptics(renderer) {
       }
     },
     render(scene, camera, cabin, lamps) {
-      main.resolveDepthBuffer = main.storeMultisampledDepthBuffer = cabin > 0;
+      const depth = profile.surfaceDepth?.(cabin) || cabin > 0;
+      main.resolveDepthBuffer = main.storeMultisampledDepthBuffer = depth;
       extract.uniforms.contact.value = output.uniforms.cabin.value = Number(cabin);
-      if (cabin > 0) {
+      if (depth) {
         output.uniforms.clipRange.value.set(camera.near, camera.far);
         extract.uniforms.eyePose.value.copy(camera.matrixWorld);
         extract.uniforms.cabinDirection.value = lamps?.uniforms.cabinDirection.value ?? null;

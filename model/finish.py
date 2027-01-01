@@ -162,7 +162,13 @@ def material(key):
   return m
  if key.startswith('lcd.'):
   a=g.image(ASSETS/(key+'.png'))
-  emit(a,1.396 if key=='lcd.track' else 2.25);m.diffuse_color=(.02,.19,.37,1);return m
+  if key.startswith('lcd.console') or key in ('lcd.overhead','lcd.limits','lcd.trim'):
+   # Black bonded glass with a low-reflectance coating. A broad cove
+   # reflection remains at glancing angles without a second coplanar pane.
+   g.set(surface,0,g.node('BsdfPrincipled',{'Base Color':(.002,.004,.006,1),'Specular IOR Level':.16,
+            'Roughness':.285,'Emission Color':a,'Emission Strength':1.72}))
+  else:emit(a,1.396 if key=='lcd.track' else 2.25)
+  m.diffuse_color=(.02,.19,.37,1);return m
  if key in ('glass','canopy'):
   shader=g.node('BsdfPrincipled',{'Base Color':(.32,.47,.56,1),'Metallic':.21,'Roughness':.16})
   g.set(surface,0,g.node('MixShader',{0:.105 if key=='glass' else .36,1:g.node('BsdfTransparent',{0:(.88,.96,.99,1)}),2:shader}))

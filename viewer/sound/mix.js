@@ -30,7 +30,7 @@ export function soundMix(s) {
   const [x,y,z] = s.position
   const outside = s.mode !== 'walk' || s.chase || (s.zone==='roof'?s.roofProgress>=.91:external.has(s.zone))
   const room = outside ? 'Exterior' : s.zone==='tube' ? 'Service tube' :
-    s.zone==='car' ? 'Lift' : s.zone==='roof' ? 'Roof lift' : s.acousticRoom || compartment(x,y,z)
+    s.zone==='car' ? 'Lift' : s.zone==='roof' ? 'Roof lift' : compartment(x,y,z)
   const [,tone,engine] = outside ? [null,{},.83] :
     profiles.find(([pattern])=>pattern.test(room)) || [null,passage,.31]
   const levels={...tone}

@@ -146,11 +146,6 @@ details[open] summary b{color:var(--amber)}
 .contact img{display:block;width:100%;height:auto}
 .contact span{position:absolute;left:0;bottom:0;background:#020a12cf;color:#f0f5fa;padding:2px 4px;font:500 10px var(--mono)}
 .contact a:is(:hover,:focus-visible){outline:2px solid var(--amber);outline-offset:0}
-.next-reel{display:flex;gap:14px;align-items:center;margin-top:20px;padding-top:18px;border-top:1px solid var(--line);font:700 18px/1.25 var(--sans)}
-.next-reel img{width:min(34%,140px);border:1px solid var(--line)}
-.next-reel small{display:block;margin-bottom:4px;color:var(--quiet);font:11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.07em}
-.next-reel .ico{color:var(--amber);margin-left:auto}
-.next-reel:is(:hover,:focus-visible){color:var(--amber)}
 @media(max-width:940px){
  .reel{grid-template-columns:1fr}
  .reel h2{font-size:clamp(36px,6.3vw,56px)}
@@ -306,52 +301,6 @@ html:has(dialog[open]){overflow:hidden}
   .print img{transition:transform .36s ease-out}
   .photo:hover img{transform:scale(1.035)}
   .button,.link,.entry,.ico,.bar nav a,.filters button{transition:color .15s,background-color .15s,border-color .15s}
-}
-/* Keep the ship selector visible when the section navigation wraps. */
-.fleet-actions{display:flex;align-items:center;gap:12px}
-#ship-picker{position:relative;border:0}
-#ship-picker summary{
-  min-height:44px;gap:15px;padding:0 17px;white-space:nowrap;justify-content:center;
-  font:700 16px/1 var(--sans);background:var(--amber);color:#111920
-}
-#ship-picker summary::after{
-  content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;
-  transform:translateY(-2px) rotate(45deg)
-}
-#ship-picker[open] summary::after{transform:translateY(2px) rotate(225deg)}
-#ship-picker[open] summary,#ship-picker summary:hover{background:#ffd383}
-.fleet-panel{
-  position:absolute;z-index:1;right:0;top:calc(100% + 7px);width:min(406px,100vw - 2 * var(--edge));
-  max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px);overflow-y:auto;overscroll-behavior:contain;
-  border:1px solid var(--bright);background:var(--bg);box-shadow:0 15px 44px #0009;padding:0 12px
-}
-.fleet-label,.fleet-pair{display:flex;align-items:center;gap:9px}
-.fleet-label,.fleet-ship small{font:11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.09em}
-.fleet-label{height:42px;color:var(--copy);padding-inline:6px}
-.fleet-panel .ico{width:16px;color:var(--amber)}
-.fleet-ship{
-  display:grid;align-items:center;grid-template-columns:36% 1fr 18px;gap:15px;
-  border-top:1px solid var(--line);padding:13px 6px;color:var(--copy);font-size:14px;line-height:1.3
-}
-.fleet-ship img{width:100%;aspect-ratio:16/9;object-fit:cover}
-.fleet-ship small{color:var(--amber)}
-.fleet-ship strong{display:block;font:600 28px/1.15 var(--face);margin-block:2px}
-.fleet-pair{justify-content:space-between;padding:0 6px;min-height:50px;border-top:1px solid var(--line);font:700 15px var(--sans)}
-.fleet-panel a:is(:hover,:focus-visible){background:var(--inset);color:var(--paper)}
-.fleet-panel a:focus-visible{outline-offset:-2px}
-@media(max-width:1020px){
-  .fleet-actions .entry{display:none}
-}
-@media(max-width:460px){
-  #ship-picker summary{font-size:15px;gap:11px;padding-inline:13px}
-  .fleet-panel{padding-inline:8px}
-  .fleet-ship{font-size:13px;gap:10px;grid-template-columns:34% 1fr 16px}
-  .fleet-ship strong{font-size:24px}
-  .fleet-ship small{font-size:10px;letter-spacing:.05em}
-}
-@media(max-width:359px){
-  #ship-picker summary{font-size:14px;gap:9px;padding-inline:10px}
-  .fleet-ship{font-size:12px}
 }
 @media(min-width:2020px){
   .exposure{mask-image:linear-gradient(90deg,#000 87%,transparent)}

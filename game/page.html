@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050c13">
+<meta name="description" content="Take command of Intrepid. Trade at orbital stations, skim a gas giant and follow a missing survey crew into the dark on Nacre.">
+<meta name="ship-revision" content="@REV@">
+<link id="flight-hull" as="fetch" href="../viewer/payload/Intrepid.glb?v=@REV@" crossorigin="anonymous">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' fill='%2308111b'/%3E%3Cpath fill='%23ffc068' d='M22 3 41 37 25 32 22 15 19 32 3 37Z'/%3E%3C/svg%3E">
+<title>@TITLE@</title>
+<style>@CSS@</style>
+</head>
+<body>
+<main id="flight">
+  <canvas id="scene" tabindex="0" aria-label="Intrepid flight and interior view"></canvas>
+  <div id="transition"></div>
+  <canvas id="instruments" aria-hidden="true"></canvas>
+  <div id="chrome" hidden>
+    <section id="orders" aria-label="Current orders">
+      <div class="kicker"><span class="insignia"></span><span id="mission-code"></span><span class="index" id="stage-index"></span></div>
+      <div id="directive" aria-live="polite"></div>
+      <div id="instruction"></div>
+    </section>
+    <div id="utility" class="glass-controls">
+      <button data-do="nav" title="Plot a course (N)">Chart <kbd>N</kbd></button>
+      <button data-do="engineering" title="Power and damage control (P)">Systems <kbd>P</kbd></button>
+      <button data-do="pause" class="icon" title="Pause (Esc)" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg></button>
+    </div>
+    <div id="walk-centre" hidden><i></i></div>
+    <aside id="caution" hidden role="status"></aside>
+    <div id="station" hidden></div>
+    <div id="transmission" hidden role="status"><span class="signal"></span><div><div id="sender"></div><div id="message"></div></div></div>
+    <div id="bars"><div id="actions" class="glass-controls"></div></div>
+    <div id="touch" hidden></div>
+  </div>
+  <div id="curtain" aria-hidden="true"></div>
+  <div id="basin" class="panel" role="dialog" aria-modal="true" aria-label="Order 41 · The silence at Tern Basin" hidden></div>
+  <div id="court" class="panel" role="dialog" aria-modal="true" aria-label="Caldera Maritime · The second claimant" hidden></div>
+  <div id="nav" class="panel" hidden></div>
+  <div id="engineering" class="panel" hidden></div>
+  <div id="logbook" class="panel" hidden></div>
+  <div id="market" class="panel" hidden></div>
+  <div id="reader" class="panel" hidden></div>
+  <div id="fieldmap" class="panel" hidden></div>
+  <section id="photo" class="panel" aria-label="Survey camera" role="dialog" aria-modal="true" tabindex="-1" hidden>
+    <div class="thirds" aria-hidden="true" hidden></div>
+    <div class="camera-head glass-controls">
+      <div class="kicker">Survey camera <span></span></div>
+      <button data-lens="exit">Back <kbd>Esc</kbd></button>
+    </div>
+    <footer>
+      <div class="camera-note" role="status"></div>
+      <div class="glass-controls">
+        <button data-lens="view"><span>Exterior</span> <kbd>V</kbd></button>
+        <button data-lens="grid" aria-pressed="false">Grid <kbd>R</kbd></button>
+        <button data-lens="hide">Hide <kbd>H</kbd></button>
+        <div class="zoom-ring">
+          <button data-lens="out" aria-label="Zoom out">−</button>
+          <button data-lens="reset" aria-label="Reset camera" title="Reset camera (0)">1.0×</button>
+          <button data-lens="in" aria-label="Zoom in">+</button>
+        </div>
+        <button class="main" data-lens="save">Save PNG <kbd>Enter</kbd></button>
+      </div>
+    </footer>
+  </section>
+  <div id="menus" class="panel" hidden></div>
+  <section id="loader">
+    <div class="process">
+      <svg viewBox="0 0 100 88" class="service-mark" fill="none" aria-hidden="true"><path d="M72 67a34 34 0 1 0-48-3M14 38C2 43 0 48 5 50c8 3 32-1 63-10s35-16 16-16" stroke="currentColor" stroke-width="1.3"/><path d="M50 10 76 77 53 63 50 29 47 63 24 77Z" fill="currentColor"/></svg>
+      <div class="kicker">Deep Survey Service &nbsp; / &nbsp; SC–07</div>
+      <h1>Intrepid</h1>
+      <div class="bar"><i></i></div>
+      <div id="progress"><span role="status">Establishing flight link</span><b>00%</b></div>
+      <div class="intercept">
+        <div class="burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <small>03:17 &nbsp; / &nbsp; Pelagos relay</small>
+        <p>“Three short, two long. That’s my sister’s call.”</p>
+      </div>
+      <p id="fault" hidden></p>
+      <div id="retry" class="glass-controls" hidden><button data-do="reload">Retry</button><a href="#order-41" data-do="rescue">Order 41</a><a href="../viewer/">Ship viewer</a></div>
+      <noscript>Enable JavaScript and WebGL 2 for flight.</noscript>
+    </div>
+  </section>
+</main>
+<script>@CODE@</script>
+</body>
+</html>

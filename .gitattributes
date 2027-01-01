@@ -1,0 +1,3 @@
+# Standalone builds contain embedded GL shaders, fonts and minified JS.
+docs/game/index.html -diff linguist-generated=true
+docs/viewer/index.html -diff linguist-generated=true

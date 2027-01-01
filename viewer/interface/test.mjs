@@ -18,7 +18,7 @@ const plan = JSON.parse(readFileSync(new URL('../../model/plan.json', import.met
 const ship = JSON.parse(readFileSync(new URL('../../ship.json', import.meta.url)))
 const { outputFiles, warnings } = require('esbuild').buildSync({
   entryPoints: [fileURLToPath(new URL('./index.js', import.meta.url))],
-  bundle: true, write: false, format: 'esm', loader: {'.webp':'dataurl'}, outfile: 'viewer.js'
+  bundle: true, write: false, format: 'esm', loader: {'.webp':'dataurl','.ttf':'dataurl'}, outfile: 'viewer.js'
 })
 const js = outputFiles.find(file => file.path.endsWith('.js'))
 const css = outputFiles.find(file => file.path.endsWith('.css'))
@@ -70,7 +70,17 @@ test('self-contained bundle, unobstructed scene and initial chrome', t => {
   const embedded = css.text.match(/url\(["']?data:image\/webp;base64,([a-zA-Z0-9+/=]+)["']?\)/)
   assert.ok(embedded, 'The location strip is embedded in both editions')
   assert.ok(Buffer.from(embedded[1], 'base64').equals(atlas))
-  assert.doesNotMatch(css.text.replace(embedded[0], ''), /@import|url\s*\(/)
+  const fontFiles = ['barlow-Barlow-Bold.ttf', 'barlowcondensed-BarlowCondensed-SemiBold.ttf']
+  const fonts = [...css.text.matchAll(/url\(["']?data:font\/ttf;base64,([a-zA-Z0-9+/=]+)["']?\)/g)]
+  assert.equal(fonts.length, fontFiles.length)
+  let remaining = css.text.replace(embedded[0], '')
+  for (const file of fontFiles) {
+    const src = readFileSync(new URL('../../model/assets/'+file, import.meta.url))
+    const font = fonts.find(([,data]) => Buffer.from(data, 'base64').equals(src))
+    assert.ok(font, file+' embedded in both editions')
+    remaining = remaining.replace(font[0], '')
+  }
+  assert.doesNotMatch(remaining, /@import|url\s*\(/)
   assert.doesNotMatch(js.text, /\bfetch\s*\(|console\./)
   const { find, all, window, canvas, root, events } = fixture(t)
   assert.equal(window.getComputedStyle(root).pointerEvents, 'none')

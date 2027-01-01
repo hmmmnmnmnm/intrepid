@@ -6,7 +6,7 @@ import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
-import {checkVigilant} from '../viewer/vigilant/check.mjs'
+import {checkVigilant, checkShipPicker} from '../viewer/vigilant/check.mjs'
 import {viewRoute} from '../viewer/routes.js'
 import {tankRegister} from './tanks.mjs'
 import {presets} from '../viewer/presets.js'
@@ -73,12 +73,6 @@ assert(film.hasAttribute('controls') && film.hasAttribute('playsinline') && !fil
 assert.equal(film.getAttribute('preload'),'none')
 assert.equal(film.querySelector('track[kind="captions"]').getAttribute('src'),'films/Intrepid-trailer.vtt')
 assert.match(text('films/Intrepid-trailer.vtt'),/^WEBVTT[\s\S]+Then we don’t run/)
-assert.equal($('#trailer .next-reel').getAttribute('href'),'viewer/vigilant/guide/?v='+version('viewer/vigilant/guide/index.html')+'#guardian')
-assert.match(text('films/Guardian-Onward.vtt'),/^WEBVTT[\s\S]+00:00:19\.950/)
-for(const suffix of ['','-small']){
-  const movie=readFileSync(local('films/Guardian-Onward'+suffix+'.mp4'))
-  assert(movie.indexOf('moov')>0 && movie.indexOf('moov')<movie.indexOf('mdat'))
-}
 for(const suffix of ['','-720p']){
   const name='films/Intrepid-trailer'+suffix+'.mp4'
   assert(film.querySelector('source[src="'+name+'"]'))
@@ -104,7 +98,7 @@ function verify(href,from=base){
   const url=new URL(href,from)
   if(url.origin!==new URL(base).origin){
     assert.equal(url.protocol,'https:')
-    assert(['github.com','www.solarsystemscope.com','creativecommons.org','hmmmnmnmnm.github.io'].includes(url.hostname),url.hostname)
+    assert(['github.com','www.solarsystemscope.com','creativecommons.org','gersham.github.io'].includes(url.hostname),url.hostname)
     return
   }
   assert(url.href.startsWith(base),url.href)
@@ -112,7 +106,7 @@ function verify(href,from=base){
   const path=rel.endsWith('/')||!rel?rel+'index.html':rel
   file(path)
   links.add(path)
-  if(url.searchParams.has('v') || path==='viewer/index.html' || path==='plans.html' || /^(?:photos|diagrams)\//.test(path))
+  if(url.searchParams.has('v') || path==='game/index.html' || path==='viewer/index.html' || path==='plans.html' || /^(?:photos|diagrams)\//.test(path))
     assert.equal(url.searchParams.get('v'),version(path),'Stale or unversioned link to '+path)
   if(!url.hash)return
   const fragment=url.hash.slice(1)
@@ -128,6 +122,8 @@ function verify(href,from=base){
     for(const bay of ['A','B','C'])if(q.has('bay'+bay))assert.equal(route.pose.packs[bay],q.get('bay'+bay),href)
     for(const key of ['bunks','bridgeSeats','shopSeats','doors','lift','cargo','ramp'])
       if(q.has(key))assert.equal(route.pose[key],q.get(key)==='1',href)
+  }else if(path==='game/index.html'){
+    assert.equal(fragment,'order-41',href)
   }else if(path==='plans.html'){
     const [drawing,query]=fragment.split('?')
     assert(sheets.includes(drawing),href)
@@ -171,6 +167,16 @@ for(const name of ['payload/Intrepid.glb','../plans.html','../#briefing','../#ga
 for(const p of presets)assert.equal(viewRoute('#'+p.id).preset,p)
 const glb=readFileSync(local('viewer/payload/Intrepid.glb'))
 assert(viewer.includes(fingerprint(glb).slice(0,16)), 'Viewer cache key must match the release')
+const game=text('game/index.html')
+assert.equal(all('a[href="game/?v='+version('game/index.html')+'"]').length,2)
+assert.equal(all('a[href="game/?v='+version('game/index.html')+'#order-41"]').length,1)
+assert(game.includes('#order-41') && game.includes('id="basin"'))
+assert(game.includes('name="ship-revision" content="'+fingerprint(glb).slice(0,16)+'"'))
+assert(game.includes('../viewer/payload/Intrepid.glb?v='))
+assert(game.includes('Dead Reckoning') && game.includes('id="scene"') && game.includes('id="orders"'))
+assert(!game.includes('@CODE@') && !game.includes('@CSS@') && !game.includes('@TITLE@'))
+assert(!game.includes('<script src=') && !game.includes('node-gles-webgl2'))
+new Function(game.slice(game.indexOf('<script>')+8,game.lastIndexOf('</script>')))
 assert.equal(glb.readUInt32LE(8),glb.length)
 assert.equal(glb.toString('utf8',0,4),'glTF')
 const model=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)))
@@ -190,18 +196,8 @@ assert.equal(guideLink.getAttribute('href'), guide+'?v='+version(guide))
 assert(guideLink.textContent.includes('38 pages · PDF · '+(statSync(local(guide)).size/1e6).toFixed(1)+' MB'))
 assert.equal(readFileSync(local(guide)).subarray(0,5).toString(), '%PDF-')
 for (const route of Object.values(JSON.parse(readFileSync(new URL('./guide-views.json',import.meta.url))))) verify(viewerUrl+route)
-const escortUrl='viewer/vigilant/?v='+version('viewer/vigilant/index.html')+'#'
-assert.equal($('.hero h1').textContent.trim(),'Intrepid')
-assert.equal($('.hero .button').getAttribute('href'),viewerUrl+'orbit')
-assert.equal($('.mast #ship-picker summary').textContent.trim(),'Choose ship')
-assert.deepEqual(all('#ship-picker a').map(a=>a.getAttribute('href')),[viewerUrl+'orbit',escortUrl+'orbit',escortUrl+'escort'])
-assert.deepEqual(all('#ship-picker strong').map(a=>a.textContent),['Intrepid','Vigilant'])
-for(const id of ['orbit','escort'])assert($('.hero a[href="'+escortUrl+id+'"]'),'Missing Vigilant link to '+id)
-for(const path of ['viewer/index.html','viewer/vigilant/index.html']){
-  for(const textToFind of ['fleet-choose','Choose a ship','Vigilant','Intrepid'])
-    assert(text(path).includes(textToFind),'Missing ship picker in '+path)
-}
-const expectedExtra=new Set([...checkVigilant((url,from)=>verify(url,base+from)),'.nojekyll','cover.jpg','viewer/payload/Intrepid.glb'])
+const vigilantFiles=checkVigilant((url,from)=>verify(url,base+from))
+const expectedExtra=new Set([...vigilantFiles,'.nojekyll','cover.jpg','viewer/payload/Intrepid.glb'])
 for(const name of readdirSync(root,{recursive:true})){
   const info=statSync(local(name))
   if(!info.isFile())continue
@@ -213,21 +209,9 @@ console.log('Resolved',links.size,'static files,',sheets.length,'vectors and',pr
 
 // Exercise the production script via DOM events, including a pasted link and history.
 evaluate()
+checkShipPicker({window,document,viewerUrl,version,text})
 const click=s=>{const el=$(s);assert(el,'Missing '+s);el.click()}
 const key=(name,shiftKey=false)=>$('#lightbox').dispatchEvent(new window.KeyboardEvent('keydown',{key:name,shiftKey,bubbles:true,cancelable:true}))
-const picker=$('#ship-picker')
-assert(!picker.open)
-document.dispatchEvent(new window.KeyboardEvent('keydown',{code:'KeyV',key:'V',shiftKey:true,bubbles:true}))
-assert(picker.open)
-assert.equal(document.activeElement,$('#ship-picker a'))
-document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))
-assert.equal(document.activeElement,all('#ship-picker a')[1])
-document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
-assert(!picker.open)
-assert.equal(document.activeElement,$('#ship-picker summary'))
-picker.open=true
-click('.hero h1')
-assert(!picker.open)
 const visible=()=>all('.photo:not([hidden])')
 assert.equal(visible().length,12)
 assert.equal(all('.station-tabs button').length,8)
@@ -342,11 +326,11 @@ console.log('Passed filters, stations, portraits, lightbox, keyboard, swipe, his
 // Read the same directory URLs and versioned GLB a visitor receives. Keep
 // ordinary local checks offline and report every stale file in one pass.
 if (process.argv.includes('--live')) {
-  const origin = 'https://hmmmnmnmnm.github.io/intrepid/'
+  const origin = process.env.SITE_URL || 'https://gersham.github.io/intrepid/'
   // Also check bookmarks that go straight to the plan or the ship, and
   // the return trip from the viewer to the same plan.
   const requests = publicFiles.map(file => [file, versions.get(file)])
-  requests.push(['viewer/index.html'], ['viewer/vigilant/index.html'], ['plans.html'], ['plans.html', version('viewer/index.html')])
+  requests.push(['viewer/vigilant/index.html'], ['game/index.html'], ['viewer/index.html'], ['plans.html'], ['plans.html', version('viewer/index.html')])
   const pending = requests.values()
   const failures = []
   async function verifyPublishedFiles() {

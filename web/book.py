@@ -320,7 +320,7 @@ def build(proof=False,web=False,photos=R/'final'):
     b.contents([
         (3,'Hull and deck levels','Longitudinal sections'),
         (4,'Command deck','Three stations and four jump seats'),
-        (5,'At the controls','Display, consoles and side exits'),
+        (5,'At the controls','Helm, reactor feeds and jump field'),
         (6,'Private quarters','Three crew cabins and an office'),
         (7,'Crew cabins','Berths, storage and washrooms'),
         (8,'Guest office','Day and overnight arrangements'),
@@ -358,13 +358,13 @@ def build(proof=False,web=False,photos=R/'final'):
     b.section()
     b.spread('bridge-seats','03    /    Flight stations','Command deck',
         'The captain sits 20 cm above the centre aisle. Helm and operations sit 18 cm below it. Four forward-facing jump seats fold against the aft wall.',
-        [('deck','Three active stations face a single wraparound display.'),
-         ('jumpopen','Four seats deployed on the aft bulkhead behind the captain.')])
+        [('deck','The 6.72 m forward display wraps 2.12 m aft on each side.'),
+         ('jumpopen','Both pairs fold against the aft wall, clear of the port and starboard exits.')])
     b.quad('03    /    Flight stations','At the controls',[
-        ('command','From the captain’s couch, looking over the two recessed stations.'),
-        ('helm','The display turns 2.12 m aft around each side of the forward stations.'),
-        ('portdoor','Looking across the bridge from the port entrance to the starboard exit.'),
-        ('jumpclosed','Both pairs fold up, keeping the side exits clear.')])
+        ('command','Command    /    Read the fix to port and the eight freight locks to starboard.'),
+        ('helmwatch','Helm    /    The horizon banks behind the fixed amber wing. Read pitch on the right.'),
+        ('powerwatch','Operations    /    Each plant supplies 20 GW. Both torches are idle in low orbit.'),
+        ('transitwatch','Jump    /    At 450 c the plot shows the field. The drive draws 100 GW above ship load.')])
     b.spread('quarters-night','04    /    Accommodation','Private quarters',
         'The captain and the guest office are to port. Both single crew cabins are to starboard. A compact shared shower and toilet sit just off the spine.',
         [('captain','Captain’s quarters with a reading nook and a private berth.'),

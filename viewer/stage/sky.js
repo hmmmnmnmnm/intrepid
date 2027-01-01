@@ -4,7 +4,7 @@ import {
 } from 'three';
 import { randomSequence } from './textures.js';
 import { hullCentre, metres } from './stations.js';
-import { dustPole, earth, earthrise, exteriorLayer, giant, moon, ringPole } from './worlds.js';
+import { dustPole, earth, earthrise, exteriorLayer, giant as defaultGiant, moon, ringPole as defaultPole } from './worlds.js';
 import { makeRegolith, lunar } from './lunar.js';
 import { makeRings, ringPlane, rings } from './rings.js';
 import { makeVapour, galactic } from './vapour.js';
@@ -235,8 +235,7 @@ const skyVertex = /* glsl */ `
   }
 `;
 
-function skyProgram(name, uniforms) {
-  const view = views[name];
+function skyProgram(name, uniforms, view = views[name]) {
   return new ShaderMaterial({
     name: 'Sky / ' + name,
     depthWrite: false, uniforms,
@@ -257,7 +256,9 @@ function mask(vector, body) {
   else vector.set(body.axis.x, body.axis.y, body.axis.z, Math.sqrt(1 - body.radius ** 2));
 }
 
-export function makeSky(scene, grain, sunAxis, bodyToWorld = new Matrix3()) {
+export function makeSky(scene, grain, sunAxis, bodyToWorld = new Matrix3(), profiles = {}) {
+  // The sky, the ring shadow and the star mask share the same ephemeris.
+  const { giant = defaultGiant, ringPole = defaultPole } = profiles.rings ?? {};
   const uniforms = {
     bodyToWorld: { value: bodyToWorld },
     grain: { value: grain }, terrain: { value: grain }, weather: { value: grain }, hasMaps: { value: false },
@@ -270,7 +271,8 @@ export function makeSky(scene, grain, sunAxis, bodyToWorld = new Matrix3()) {
     badlands: { value: null }, vapour: { value: null }, giantWeather: { value: false }, fine: { value: false },
   };
   const original = skyProgram('earth', uniforms);
-  const programs = new Map([['earth', original], ['berth', original]]);
+  const programs = new Map([['earth', original]]);
+  if (!profiles.berth) programs.set('berth', original);
   // A single far-plane triangle keeps gradients continuous, including at
   // the silhouette of a planet or a cloud bank crossing the camera frustum.
   const geometry = new BufferGeometry();
@@ -359,7 +361,7 @@ export function makeSky(scene, grain, sunAxis, bodyToWorld = new Matrix3()) {
       uniforms.weather.value = weather;
       uniforms.hasMaps.value = true;
     },
-    update(eye, section, landed = false, place = 'earth', seconds = 0, high = false, display = false) {
+    update(eye, section, landed = false, place = 'earth', seconds = 0, high = false, display = false, bridge = false) {
       // Only the selected shader and its textures are prepared. An interior
       // camera can see another part of the same sky without duplicating it.
       const name = landed ? 'berth' : section ? 'earth' : place;
@@ -369,7 +371,7 @@ export function makeSky(scene, grain, sunAxis, bodyToWorld = new Matrix3()) {
       if (name === 'rings') uniforms.divisions.value ??= makeRings();
       if (weather || name === 'deep') uniforms.vapour.value ??= makeVapour();
       const program = weather ? 'atmosphere' : name;
-      if (!programs.has(program)) programs.set(program, skyProgram(program, uniforms));
+      if (!programs.has(program)) programs.set(program, skyProgram(program, uniforms, profiles[program]?.view));
       sky.material = programs.get(program);
       sky.position.copy(eye);
       stars.position.copy(eye);
@@ -381,8 +383,10 @@ export function makeSky(scene, grain, sunAxis, bodyToWorld = new Matrix3()) {
       uniforms.fine.value = high && !display;
       uniforms.giantWeather.value = name === 'jovian';
       uniforms.ringsOn.value = name === 'rings';
-      uniforms.luminosity.value = name === 'deep' ? 1.62 : name === 'moon' ? .56 : 1;
-      uniforms.scale.value = display ? .781 : pixelScale;
+      uniforms.luminosity.value = name === 'deep' ? 1.62 : name === 'moon' ? .56 : profiles[name]?.starlight ?? 1;
+      // The panoramic wall magnifies a texel several times from the two
+      // forward chairs. Keep stars pin-sized without changing the orbit view.
+      uniforms.scale.value = bridge ? (high ? .61 : .49) : display ? .781 : pixelScale;
       mask(uniforms.primaryMask.value, name === 'moon' ? moon : name === 'rings' ? giant : name === 'earth' ? earth : null);
       mask(uniforms.secondaryMask.value, name === 'moon' ? earthrise : null);
       stars.visible = !section && !landed && !weather && name !== 'warp' && name !== 'rocky';

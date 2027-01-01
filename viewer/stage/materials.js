@@ -246,6 +246,15 @@ const emitterSurface = /* glsl */ `
       float angle = (1.0 - front) * (1.0 - front);
       diffuseColor.rgb *= (1.0 - 0.145 * edge) * (1.0 - 0.39 * angle);
       diffuseColor.rgb += vec3(0.034, 0.049, 0.072) * angle;
+      #ifdef BONDED_LCD
+        // Broad reflection of the bridge cove under the brow, feathered
+        // across the cover. Fade the fine grain before it can shimmer.
+        vec2 uv = vMapUv;
+        float dust = texture2D(surfaceTile, uv * vec2(4.5, 1.1)).r;
+        float band = (uv.y + .29 * sight.y + .09 * sight.x - .12);
+        float sheen = exp(-55. * band * band) * (.35 + .65 * dust);
+        diffuseColor.rgb += vec3(.014, .021, .031) * (sheen + angle * dust);
+      #endif
     #else
       vec2 local = 1.8 * (vShipPoint.xz + vShipPoint.y * vec2(0.88, -0.49));
       float opal = texture2D(surfaceTile, local).g;
@@ -320,7 +329,9 @@ function finish(source, grain, lamps, time, anisotropy, screens, wearTile, captu
     material = new MeshBasicMaterial({ side: DoubleSide });
     if (display) {
       material.map = display;
-      material.color.setScalar(key === 'lcd.track' ? 1.4 : 2.05);
+      const bridge = /^lcd\.(console\d+|overhead|limits|trim)$/.test(key);
+      if (bridge) material.defines = { ...material.defines, BONDED_LCD: 1 };
+      material.color.setScalar(key === 'lcd.track' ? 1.4 : bridge ? 1.54 : 2.05);
       if (display.anisotropy < anisotropy) {
         screens.set(display, display.anisotropy);
         display.anisotropy = anisotropy;

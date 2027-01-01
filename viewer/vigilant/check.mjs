@@ -9,6 +9,8 @@ import {presets, aliases, byId, accessById, allViews, route} from './views.js'
 import {directory,entries,trail,thresholds,hullReference,inspectLink,inspectShot,roomDetails,roomPosition} from './inspection.js'
 import {deckRoute} from './routes.js'
 import {systems, height, liftRect, eyeHeight} from './systems.js'
+import {vigilantSound} from './sound.js'
+import {compartment} from './acoustics.js'
 import {environments} from '../environments.js'
 
 const {Window} = createRequire(import.meta.url)('happy-dom')
@@ -291,6 +293,29 @@ function guide(files,verify){
     assert($(selector).textContent.length>30,selector)
     assert.doesNotMatch($(selector).textContent,/NaN|Infinity|undefined/)
   }
+  assert.equal(all('#orders details').length,3)
+  assert.deepEqual(all('#systems .instruments a').slice(0,4).map(a=>a.hash),
+    ['#drive','#plant','#inlet','#processor'])
+  assert.equal(all('#systems .station-tabs button').length,8)
+  for(const button of all('#systems .station-tabs button')){
+    button.click()
+    const selected=all('#systems .station-info article:not([hidden])')
+    assert.equal(selected.length,1)
+    assert.equal(selected[0].id,button.getAttribute('aria-controls'))
+    assert.equal(button.getAttribute('aria-pressed'),'true')
+  }
+  assert.deepEqual(all('#picket-watch [data-frame]').map(b=>Number(b.dataset.frame)),[55,98,158,196,224,313])
+  for(const [key,held,single] of [['distant',10,0],['escort400',31,2],['escort120',156,8]]){
+    const input=$('#watch-sweep input[value="'+key+'"]')
+    input.click()
+    assert.equal($('#watch-sweep tr[aria-current]').dataset.range,key)
+    assert.equal(all('#watch-sweep svg path').length-1,held)
+    assert.equal(all('#watch-sweep circle[fill="none"]').length,single)
+  }
+  assert.equal($('#watch-peak').textContent,'23.60 / 20 GJ')
+  assert.equal($('#watch-end').textContent,'Order rejected')
+  $('#watch-relief').click()
+  assert.equal($('#watch-end').textContent,'0.00 GJ')
   const plans=new Map()
   for(const btn of all('#sheets button')){
     btn.click()
@@ -313,7 +338,8 @@ function guide(files,verify){
     const href=link.getAttribute('href')
     const url=new URL(href,start)
     const fragment=url.hash.slice(1)
-    if(media.has(href)||href==='Vigilant-refit.pdf')asset(href)
+    if(href==='../../../index.html'||href==='../../../index.html#briefing')verify(href,'viewer/vigilant/guide/')
+    else if(media.has(href)||href==='Vigilant-refit.pdf')asset(href)
     else if(/^(gallery|watchbook|duty|service)\.html(?:#|$)/.test(href)){
       asset(href.split('#')[0])
       if(fragment&&href.startsWith('service.html'))assert(entries.has(fragment),href)
@@ -425,4 +451,62 @@ export function checkVigilant(verify){
   serviceRoutes()
   guide(files,verify)
   return [...files].map(f=>dir+f)
+}
+
+// The briefing owns ship selection. The original scout and its bookmarks
+// continue to use the stock viewer, including its own keyboard shortcuts.
+export function checkShipPicker({window,document,viewerUrl,version,text}){
+  const $=selector=>document.querySelector(selector)
+  const picker=$('#ship-picker')
+  const links=[...picker.querySelectorAll('a')]
+  const escort='viewer/vigilant/?v='+version('viewer/vigilant/index.html')+'#'
+  const guide='viewer/vigilant/guide/?v='+version('viewer/vigilant/guide/index.html')
+  assert.equal($('.hero h1').textContent.trim(),'Intrepid')
+  for(const selector of ['.mast .entry','.hero .button'])
+    assert.equal($(selector).getAttribute('href'),viewerUrl+'orbit')
+  assert.equal(picker.querySelector('summary').textContent.trim(),'Choose ship')
+  assert.deepEqual([...picker.querySelectorAll('strong')].map(el=>el.textContent),['Intrepid','Vigilant'])
+  assert.deepEqual(links.map(a=>a.getAttribute('href')),
+    [viewerUrl+'orbit',escort+'orbit',escort+'escort',guide,guide+'#guardian'])
+  const scout=text('viewer/index.html'), escortPage=text('viewer/vigilant/index.html')
+  assert(!scout.includes('Vigilant.glb') && !scout.includes('fleet-choose'))
+  assert(escortPage.includes('fleet-choose') && escortPage.includes('Choose a ship'))
+  assert(escortPage.includes(version('viewer/index.html')))
+  assert(escortPage.includes('vigilant.sound.v1'))
+  const scoutPreferences=JSON.stringify({enabled:false,volume:.32})
+  window.localStorage.setItem('intrepid.sound.v1',scoutPreferences)
+  const audioDoc={defaultView:{AudioContext:class {},localStorage:window.localStorage}}
+  const state={}
+  const sound=vigilantSound(state,null,audioDoc,()=>{})
+  assert(state.sound)
+  sound.change('sound',false)
+  sound.dispose()
+  assert.equal(window.localStorage.getItem('intrepid.sound.v1'),scoutPreferences)
+  assert.equal(JSON.parse(window.localStorage.getItem('vigilant.sound.v1')).enabled,false)
+  assert.equal(compartment(-5,-1.24,33),'Bridge')
+  assert.equal(compartment(0,.82,45),'Service plant')
+  assert.equal(compartment(0,-4,68.42),'Transfer lock')
+  assert.match(text('films/Guardian-Onward.vtt'),/^WEBVTT[\s\S]+00:00:19\.950/)
+  for(const suffix of ['','-small']){
+    const movie=readFileSync(local('../../films/Guardian-Onward'+suffix+'.mp4'))
+    assert(movie.indexOf('moov')>0 && movie.indexOf('moov')<movie.indexOf('mdat'))
+  }
+  const script='viewer/vigilant/choose.js'
+  assert($('script[src="'+script+'?v='+version(script)+'"]'))
+  runInNewContext(text(script),{window,document})
+  assert(!picker.open)
+  document.dispatchEvent(new window.KeyboardEvent('keydown',{code:'KeyV',key:'V',shiftKey:true,bubbles:true}))
+  assert(picker.open)
+  assert.equal(document.activeElement,links[0])
+  window.dispatchEvent(new window.Event('pageshow'))
+  assert(picker.open)
+  document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))
+  assert.equal(document.activeElement,links[1])
+  document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
+  assert(!picker.open)
+  assert.equal(document.activeElement,picker.querySelector('summary'))
+  picker.open=true
+  $('.hero h1').click()
+  assert(!picker.open)
+  console.log('Verified the Intrepid default, Vigilant ship picker and separate sound settings.')
 }

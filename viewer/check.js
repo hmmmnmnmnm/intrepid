@@ -1,4 +1,5 @@
 // Offline integration test, using an offscreen WebGL 2 context. No desktop or server.
+import {createRequire} from 'node:module'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {Window} from 'happy-dom'
@@ -30,6 +31,19 @@ const window=new Window({url:'https://example.invalid/intrepid/viewer/index.html
 const doc=window.document
 doc.body.innerHTML='<canvas id="scene" tabindex="0"></canvas><div id="ui"></div>'
 const canvas=doc.getElementById('scene')
+// Use the game's existing native Canvas2D test driver for the live tour.
+// Other runs exercise the GLB fallbacks with no optional dependencies.
+const planes=new WeakMap()
+if(process.env.BRIDGE){
+ const {createCanvas,GlobalFonts}=createRequire(process.cwd()+'/../game/package.json')('@napi-rs/canvas')
+ GlobalFonts.registerFromPath('../model/assets/barlow-Barlow-Bold.ttf','Flight')
+ GlobalFonts.registerFromPath('../model/assets/barlowcondensed-BarlowCondensed-SemiBold.ttf','Deck')
+ window.HTMLCanvasElement.prototype.getContext=function(kind){
+   if(kind!=='2d')return null
+   if(!planes.has(this))planes.set(this,createCanvas(this.width,this.height))
+   return planes.get(this).getContext('2d')
+ }
+}
 let active=false,queued
 const raf=fn=>{
  if(active){queued=fn;return 1}
@@ -67,7 +81,12 @@ wrapHandles('Texture',{bindTexture:1,deleteTexture:0,isTexture:0,framebufferText
 for(const fn of ['texImage2D','texSubImage2D']){
  const orig=gl[fn].bind(gl)
  Object.defineProperty(gl,fn,{value:function(...a) {
-  const p=a.at(-1)
+  let p=a.at(-1)
+  if(planes.has(p)){
+   const {width,height}=p
+   const d=planes.get(p).getContext('2d').getImageData(0,0,width,height).data
+   p={width,height,data:new Uint8Array(d.buffer,d.byteOffset,d.byteLength)}
+  }
   if(p && p.data instanceof Uint8Array){
    if(fn==='texImage2D'&&a.length===6)return orig(...a.slice(0,3),p.width,p.height,0,...a.slice(3,5),p.data)
    if(fn==='texSubImage2D'&&a.length===7)return orig(...a.slice(0,4),p.width,p.height,...a.slice(4,6),p.data)
@@ -546,7 +565,7 @@ async function test(){
     return changed/(a.length/4)
   }
   assert.equal(environments.length,10)
-  for(const view of ['orbit','command','lounge']){
+  for(const view of process.env.WORLDS==='command'?['command']:['orbit','command','lounge']){
     action('id',view)
     settle()
     const seen={}
@@ -588,7 +607,9 @@ async function test(){
     action('id','orbit')
     settle()
   }
-  console.log('Verified two automatic intakes in ten environments outside and on both display walls.')
+  console.log(process.env.WORLDS==='command'
+    ? 'Verified the forward wall and intake positions across all ten bridge views.'
+    : 'Verified two automatic intakes in ten environments outside and on both display walls.')
  }
  if(process.env.SEAL){
   const tail=(name,eye,target,fov)=>{
@@ -620,6 +641,46 @@ async function test(){
   assert.equal(state.rampProgress,1)
   tail('seal-open',[0,-3.38,87.67],[0,-.95,77.6],34)
   action('id','orbit')
+ }
+ if(process.env.BRIDGE){
+  const glass=new Map()
+  ship.traverse(o=>{ if(o.isMesh&&/^lcd\.(console[034]|overhead)\b/.test(o.material.name))glass.set(o.material.name,o.material) })
+  assert.equal(glass.size,4)
+  let time=performance.now()
+  const settle=()=>{
+    for(let i=0;i<73;i++){model.update(1/60,state);controls.update(1/60,state)}
+    for(let i=0;i<3;i++)queued(time+=60)
+  }
+  for(const id of ['captain','operations','helm']){
+    action('id','bridge?env=earth&seat='+id)
+    settle()
+    assert.equal(state.seat.id,id)
+    for(const m of glass.values())assert.ok(m.map.isCanvasTexture,m.name)
+    snap('lcd-'+id)
+  }
+  const helm=glass.get('lcd.console0').map
+  const ops=glass.get('lcd.console3').map
+  const rev=[helm.version,ops.version]
+  const key=(code,down)=>window.dispatchEvent(new window.KeyboardEvent(down?'keydown':'keyup',{code:'Key'+code,key:code.toLowerCase(),bubbles:true,cancelable:true}))
+  for(const down of [true,false]){
+    key('E',down);key('W',down)
+    for(let i=0;i<13;i++)controls.update(1/60,state)
+  }
+  settle()
+  assert.ok(state.instruments.bank>0&&state.instruments.pitch>0)
+  assert.ok(helm.version>rev[0])
+  assert.equal(ops.version,rev[1])
+  snap('lcd-bank')
+  action('id','bridge?env=berth&seat=captain')
+  settle()
+  snap('lcd-pad')
+  action('id','bridge?env=warp&seat=captain')
+  settle()
+  snap('lcd-field')
+  action('id','mess')
+  settle()
+  for(const m of glass.values())assert.ok(!m.map.isCanvasTexture,m.name)
+  console.log('Bridge glass verified at all three seats, after steering, on the ground, in jump and asleep in the mess.')
  }
  if(process.env.PILOT)pilotTest(result,canvas,snap,queued)
  if(process.env.REFUEL){

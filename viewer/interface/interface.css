@@ -1,3 +1,16 @@
+/* The bridge glass uses the same cut of Barlow as the ship's plates. */
+@font-face {
+  font-family: Flight;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../../model/assets/barlow-Barlow-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: Deck;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../../model/assets/barlowcondensed-BarlowCondensed-SemiBold.ttf') format('truetype');
+}
 html, body {
   margin: 0;
   width: 100%;

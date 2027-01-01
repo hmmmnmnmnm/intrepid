@@ -36,7 +36,7 @@ MODEL_INPUTS = ('ship.json', 'model/plan.json', 'model/*.py', 'model/assets/*.tt
                 'model/assets/crew/*.jpg', 'model/assets/crew/*.npz',
                 'model/assets/lcd.*.png', 'viewer/control/bake.py', 'viewer/visibility.py',
                 'viewer/occlusion.py', 'viewer/simplify.mjs', 'viewer/instances.py', 'viewer/package-lock.json')
-PAGE_INPUTS = ('viewer/*.js', 'viewer/*.mjs', 'viewer/package.json',
+PAGE_INPUTS = ('model/assets/barlow-OFL.txt', 'viewer/*.js', 'viewer/*.mjs', 'viewer/package.json',
                'viewer/control/*.js', 'viewer/sound/*.js', 'viewer/sound/*.mp3', 'viewer/sound/*.json', 'viewer/stage/*.js', 'viewer/interface/*.js',
                'viewer/*/*.mjs', 'viewer/*/*.css', 'viewer/payload/*.jpg',
                'viewer/payload/*.png', 'viewer/payload/*.webp', 'films/Intrepid-*-loop.mp4')

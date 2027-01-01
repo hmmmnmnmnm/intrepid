@@ -129,7 +129,11 @@ def tray(cmd,n):
   keyboard(0,-.028,15,5,.0232,.0232,{(2,0):'amberL',(8,0):'led',(14,0):'tealL',(3,4):'dim',(10,2):'amberL'},0,n,wide={(4,4),(6,4),(8,4),(13,3),(0,3)})
   for k in range(8):guarded(-.147+k*.042,.075,0,k%3==1,'led' if k%2 else 'amberL')
  with deck(.19,-.878):
-  screen(.312,.2,[4,1,6,5,2][n],0,glass=.005)
+  # The captain's desk repeats the port route chart. Crop the two dark
+  # margins so the orbits retain their proportions on the narrower glass.
+  key={0:'trim',3:'limits',4:'console1'}[n]
+  inset=(1-.312/.2*9/16)/2 if cmd else 0.
+  screen(.312,.2,key,0,(inset,0,1-inset,1),glass=.005)
  for s in (-1,1):
   o=[(s*a,b) for a,b in rounded([(.43,-.963),(.618,-.83),(.655,-.70),(.53,-.688),(.42,-.735),(.392,-.80)],.014)]
   skin(o,base,.0025,-.006,'black',.0016,step=.4)

@@ -149,9 +149,19 @@ test('EVA banks and surface party carry the same survey suit maps', () => {
 
 for (const [section, key] of [
   ['Crew deck / Command', 'lcd.panorama'],
+  ['Crew deck / Command', 'lcd.console1'],
+  ['Crew deck / Command', 'lcd.console2'],
+  ['Crew deck / Command', 'lcd.overhead'],
+  ['Crew deck / Command', 'lcd.track'],
+  ['Crew deck / Command / Helm / Flight console', 'lcd.console0'],
+  ['Crew deck / Command / Helm / Flight console', 'lcd.trim'],
+  ['Crew deck / Command / Operations / Flight console', 'lcd.console3'],
+  ['Crew deck / Command / Operations / Flight console', 'lcd.limits'],
+  ['Crew deck / Command / Command / Flight console', 'lcd.console4'],
+  ['Crew deck / Command / Command / Flight console', 'lcd.console1'],
   ['Crew deck / Accommodation / Lounge', 'lcd.horizon']
 ]) {
-  test(key + ' uses the current image on the correct screen', () => {
+  test(key + ' uses the current image in ' + section, () => {
     const name = names.find(n => meta.groups[n] === section)
     const node = gltf.nodes.find(n => n.name === name)
     const primitive = primitives(node).find(p => gltf.materials[p.material].name === key)

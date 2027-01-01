@@ -43,6 +43,24 @@ def swept(key,point,axis,angle,samples=51,check=True):
  if check:assert not touches
  return xyz,touches
 
+def jump_plates():
+ # The seat number and both status lights share the same face. Check the
+ # actual glyph extents since the four serial numbers have different widths.
+ bridge=SHIP['bridge']
+ marks={'paint':[], 'tealL':[]}
+ for (part,mat,*_),(v,_,_) in data.items():
+  if part=='Crew deck / Command / Bridge' and mat in marks:
+   marks[mat].extend(x for x,y,z in v if abs(y+bridge['jumpMount']+.014)<.001 and abs(z-1.906)<.066)
+ for side in (-1,1):
+  for offset in bridge['jumpOffsets']:
+   cx=side*offset
+   ink=[x for x in marks['paint'] if abs(x-cx)<.5]
+   left=[x for x in marks['tealL'] if cx-.5<x<cx]
+   right=[x for x in marks['tealL'] if cx<x<cx+.5]
+   assert ink and left and right, ('Incomplete jump seat plate',cx)
+   gap=min(min(ink)-max(left),min(right)-max(ink))
+   assert gap>=.029, ('Jump seat lettering too close to indicator',cx,gap)
+
 def verify(cargo=True,interior=True):
  data.clear();lights.clear();folding.BUNKS.clear()
  render.interiors()
@@ -79,6 +97,7 @@ def verify(cargo=True,interior=True):
   print('Wheel well vs stairs',hits)
   if hits:findings.append('staircase')
  if interior:
+  jump_plates()
   h=list(folding.hinges())
   assert len(h)==8
   for key,kind,d in h:

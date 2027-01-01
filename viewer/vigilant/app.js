@@ -2,7 +2,7 @@ import {PerspectiveCamera,Vector3,MathUtils} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {controls,places} from './interface.js'
 import {flightControls} from '../control/flight.js'
-import {createSound} from '../sound/index.js'
+import {vigilantSound} from './sound.js'
 import bank from '../sound/intrepid.mp3'
 import {route} from './views.js'
 import {systems,height,inside,liftRect,smooth,eyeHeight,inTube} from './systems.js'
@@ -18,7 +18,8 @@ const orbit=new OrbitControls(camera,canvas)
 orbit.minDistance=.17;orbit.maxDistance=980;orbit.autoRotateSpeed=.61
 const s={pose:{},position:[0,0,0],heading:0,environment:'earth',mode:'orbit',zone:'deck',high:false}
 const sys=systems(s),g=sys.g,flight=flightControls(s),keys=new Set()
-const ui=controls(document.querySelector('#ui'),canvas,s,on,act),sound=createSound(s,bank,document,on)
+const ui=controls(document.querySelector('#ui'),canvas,s,on,act)
+const sound=vigilantSound(s,bank,document,on)
 const live=()=>s.mode==='walk'&&!s.chase
 const validTank=new Set(Object.values(spec.groups).map(t=>t.tank).filter(Boolean))
 const validEnv=id=>places.some(e=>e.id===id)
@@ -49,7 +50,6 @@ function sync(){
  s.atLadder=!!s.rungs||live()&&s.zone==='deck'&&!s.seat&&!s.ghost&&s.environment==='dock'&&g.dock.open&&g.dock.progress===1&&(s.inTube||Math.hypot(s.position[0],s.position[2]-68.61)<1.64)
  s.atWatch=live()&&s.zone==='deck'&&!s.ghost&&z>=31.1&&z<=35.05&&Math.abs(x)>=3.96&&Math.abs(x)<=10.32
  s.crouched=live()&&!s.ghost&&inTube(spec.levels[s.zone],x,z)
- s.acousticRoom=s.inTube?'Transfer lock':s.zone==='service'?'Service plant':z<35.2?'Bridge':z<40?(x<0?'Crew cabin':'Med bay'):z<62.3?Math.abs(x)>6?'Service plant':'Main passage':z<66.2?x>1?'Workshop':'EVA store':'Drive lock'
  s.gateFocus=sys.focus();s.missionFocus=!!s.gateFocus
 }
 function refreshUI(){
@@ -57,6 +57,15 @@ function refreshUI(){
 }
 function widthRatio(view){
  return ['serviceDeck','exploded'].includes(view.id)?1.8:view.formation?1.56:1.29
+}
+function fitLens(){
+ // Portrait close-ups need the full working face in frame. Keep the eye
+ // inside the same tube or chair and widen the lens only on narrow screens.
+ const base=s.seat?76:s.view.fov
+ const closeUp=(s.seat&&!s.chase)||(s.view.access&&!s.start)
+ camera.fov=closeUp&&camera.aspect<1?
+   2*MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(base/2))/camera.aspect)):base
+ camera.updateProjectionMatrix()
 }
 function frameView(){
  const v=s.start||s.seat||s.view
@@ -68,8 +77,7 @@ function frameView(){
    if(camera.position.distanceTo(orbit.target)>22)camera.position.sub(orbit.target).multiplyScalar(factor).add(orbit.target)
  }
  camera.lookAt(orbit.target)
- camera.fov=s.seat?76:s.view.fov
- camera.near=live()?.025:.07;camera.updateProjectionMatrix()
+ camera.near=live()?.025:.07;fitLens()
  orbit.enabled=!live();orbit.autoRotate=false
  if(orbit.enabled)orbit.update()
  s.spin=false
@@ -286,7 +294,7 @@ on(window,'resize',()=>{
    const resizeFactor=Math.max(1,limit/aspect)/Math.max(1,limit/camera.aspect)
    camera.position.sub(orbit.target).multiplyScalar(resizeFactor).add(orbit.target)
  }
- camera.aspect=aspect;camera.updateProjectionMatrix()
+ camera.aspect=aspect;fitLens()
 })
 function loop(time){
  const dt=Math.min(.16,Math.max(0,(time-previous)/1000));previous=time

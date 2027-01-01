@@ -7,7 +7,7 @@ import { makeEnvironment, makeGrain } from './textures.js';
 import { makeBerth } from './berth.js';
 import { makeSky } from './sky.js';
 import { makeChase } from './chase.js';
-import { environmentFor, exteriorLayer, lighting as lightProfiles, sunlight } from './worlds.js';
+import { environmentFor, exteriorLayer, lighting as defaultLights, sunlight } from './worlds.js';
 import { makeLamps } from './lamps.js';
 import { makeDepthPass } from './depth.js';
 import { makeWalkView } from './walk.js';
@@ -22,7 +22,7 @@ import { tankInspection } from '../tanks.js';
 import { makeTankCut } from './tanks.js';
 import { hullCentre, rampStation, rampToe, design } from './stations.js';
 
-function lighting(scene, renderer, hdr) {
+function lighting(scene, renderer, hdr, lightProfiles) {
   const key = new DirectionalLight(new Color(1, 0.878, 0.735));
   const rim = new DirectionalLight(new Color(0.458, 0.685, 1));
   const ambient = new HemisphereLight(new Color(0.81, 0.90, 1), new Color(0.38, 0.45, 0.57));
@@ -263,7 +263,7 @@ function trackGroups(ship, meta, furniture) {
   };
 }
 
-export function createStage({ canvas, camera: eyes, state }) {
+export function createStage({ canvas, camera: eyes, state, opticsProfile, skies = {} }) {
   const chase = makeChase();
   const options = { alpha: false, antialias: true, stencil: false, powerPreference: 'high-performance' };
   const context = canvas.getContext('webgl2', options);
@@ -285,11 +285,12 @@ export function createStage({ canvas, camera: eyes, state }) {
   const grain = makeGrain();
   const sunAxis = sunlight.clone();
   const axes = new Matrix3(), rotation = new Matrix4();
-  const sky = makeSky(scene, grain, sunAxis, axes);
+  const lightProfiles = skies.rings?.light ? { ...defaultLights, rings: skies.rings.light } : defaultLights;
+  const sky = makeSky(scene, grain, sunAxis, axes, skies);
   if (hdr) scene.environment = makeEnvironment();
-  const rig = lighting(scene, renderer, hdr);
+  const rig = lighting(scene, renderer, hdr, lightProfiles);
   const depth = makeDepthPass(scene);
-  const optics = hdr ? makeOptics(renderer) : null;
+  const optics = hdr ? makeOptics(renderer, opticsProfile) : null;
   const plane = new Plane(new Vector3(0, -1, 0), 0);
   const eye = new Vector3(), forward = new Vector3();
   const size = new Vector2();
@@ -394,8 +395,8 @@ export function createStage({ canvas, camera: eyes, state }) {
       lockPhase=current.lockProgress;
     }
     renderer.info.reset();
-    if (!inspection) displays?.update(camera, place, current.mode, seconds, high, displayCamera => {
-      sky.update(displayCamera.position, false, landed, place, seconds, high, true);
+    if (!inspection) displays?.update(camera, place, current.mode, seconds, high, (displayCamera, bridge) => {
+      sky.update(displayCamera.position, false, landed, place, seconds, high, true, bridge);
       belt?.update(place === 'belt', seconds);
       slipstream?.update(place, seconds, collecting);
       if (landed) rig.update('landed', high, 0, place, seconds, true);

@@ -74,3 +74,164 @@ connect('heat',a=>{
  $('loss').innerHTML=values([['Peak draw',n(peak.power,0)+' GW'],['Retained load',n(peak.waste,1)+' MW'],['Skin rejection',n(peak.sink,1)+' MW'],['Store fills in',peak.seconds===null?'No net gain':n(peak.seconds,1)+' s'],['After 60 s',peak.fill*60>20000?warn(false,'Store exceeded'):n(peak.fill*.060)+' GJ'],['Watch recovery',minutes===null?warn(false,'Cannot recover'):n(minutes)+' min']])+note(warn(burst>=60&&minutes!==null,burst>=60&&minutes!==null?'Reference peak fits. ':minutes===null?'Hold the next peak. ':'Shorten the peak. ')+'From an empty buffer the order permits up to '+n(Math.floor(burst*10)/10,1)+' s. Recovery assumes 22 GW watch power.');
 },{area:' m²',temp:' K'});
 })();
+
+
+// Station photos and their destinations remain visible without scripting.
+;(() => {
+  const buttons = [...document.querySelectorAll('#systems .station-tabs button')]
+  function inspect(active) {
+    for (const button of buttons) {
+      button.setAttribute('aria-pressed', String(button === active))
+      document.getElementById(button.getAttribute('aria-controls')).hidden = button !== active
+    }
+  }
+  for (const button of buttons) button.addEventListener('click', () => inspect(button))
+  inspect(buttons[0])
+  document.documentElement.classList.add('enhanced')
+
+  const steps = [...document.querySelectorAll('#orders details')]
+  const photo = document.querySelector('.watch-photo')
+  const captions = [
+    ['Vigilant and the deployed sensor picket','01 · Approach watch','A picket can keep the warning on the air while the ship moves to assist.'],
+    ['Sensors desk in the starboard watch room','02 · Operations','Keep both reports on the board until the watch can match their times and bearings.'],
+    ['Passage along the casualty transfer route','03 · Recovery','Clear a path before bringing the survivor through the lock.']
+  ]
+  function show(step, i) {
+    if (!step.open) return
+    const href = step.querySelector('a').getAttribute('href')
+    const img = photo.querySelector('img')
+    const [alt, label, caption] = captions[i]
+    photo.querySelector('a').setAttribute('href', href)
+    img.src = 'stills/'+href.split('#')[1]+'.jpg'
+    img.alt = alt
+    photo.querySelector('figcaption span').textContent = label
+    photo.querySelector('figcaption').lastChild.textContent = ' '+caption
+  }
+  steps.forEach((step, i) => {
+    step.addEventListener('toggle', () => show(step, i))
+    show(step, i)
+  })
+})()
+
+
+// Replay the recorded action. Guardian uses one-based frame numbers at 24 fps.
+;(() => {
+  const root = document.getElementById('picket-watch')
+  if (!root) return
+  const find = selector => root.querySelector(selector)
+  const film = document.querySelector('#guardian video')
+  if (film) {
+    const cues = Array.from(root.querySelectorAll('[data-frame]'))
+    const help = find('#cue-help')
+    const time = cue => (Number(cue.dataset.frame) - 1) / 24
+    let pending
+    function seek() {
+      if (pending === undefined) return
+      film.currentTime = pending
+      pending = undefined
+    }
+    function highlight() {
+      const active = cues.filter(cue => time(cue) <= film.currentTime + .001).at(-1)
+      for (const cue of cues) {
+        if (cue === active) cue.setAttribute('aria-current', 'time')
+        else cue.removeAttribute('aria-current')
+      }
+    }
+    help.textContent = 'Choose a time to pause the film at that point. Press play to continue.'
+    film.addEventListener('loadedmetadata', seek)
+    film.addEventListener('timeupdate', highlight)
+    film.addEventListener('seeked', highlight)
+    film.addEventListener('error', () => {
+      help.textContent = 'The film could not load. The times above follow the flight record.'
+    })
+    for (const cue of cues) {
+      cue.disabled = false
+      cue.addEventListener('click', () => {
+        film.pause()
+        pending = time(cue)
+        if (film.readyState) seek()
+        else film.load()
+        film.scrollIntoView({block:'center'})
+        film.focus({preventScroll:true})
+      })
+    }
+  }
+
+  // R13-coverage.json, noBeamDirections. Each row is a contiguous span at
+  // one elevation. Comparison.json supplies the isolated single-mount points.
+  // Unwrap azimuth about the stern so 175° and -180° are neighbours.
+  const sweeps = {
+    distant: {centre:'Vigilant',low:0,holds:[[200,205],[195,205],[195,205],[200,205]],single:[]},
+    escort400: {centre:'Intrepid',low:-5,holds:[[195,210],[190,215],[190,215],[190,215],[190,210],[195,210]],
+      single:[[215,15],[190,-5]]},
+    escort120: {centre:'Intrepid',low:-25,holds:[[190,210],[185,220],[180,225],[175,230],[170,230],[170,230],
+      [170,235],[170,235],[170,235],[170,230],[170,230],[175,225],[180,220],[185,215]],
+      single:[[225,-20],[235,0],[230,30],[225,35],[215,-25],[180,-20],[175,-15],[170,-10]]}
+  }
+  const map = find('#watch-sweep svg')
+  function plot(event) {
+    const id = event ? event.target.value : find('[name="watch-range"]:checked').value
+    const sweep = sweeps[id]
+    for (const row of root.querySelectorAll('[data-range]')) {
+      if (row.dataset.range === id) {
+        row.setAttribute('aria-current','true')
+        find('#watch-centre').textContent = row.querySelector('th').textContent+' from '+sweep.centre+' · Aft sector'
+      } else row.removeAttribute('aria-current')
+    }
+    let cells = ''
+    for (let el = -30; el <= 45; el += 5) {
+      const range = sweep.holds[(el-sweep.low)/5]
+      for (let az = 155; az <= 245; az += 5) {
+        const x = 50 + (az-155)*3.8, y = 134 - el*2.4
+        if (range && az >= range[0] && az <= range[1]) {
+          cells += '<path d="M'+(x-3)+' '+(y-3)+'l6 6m-6 0l6-6" stroke="var(--amber)" stroke-width="1.8"/>'
+        } else if (sweep.single.some(([a,e]) => az === a && el === e)) {
+          cells += '<circle cx="'+x+'" cy="'+y+'" r="4" fill="none" stroke="var(--paper)" stroke-width="2"/>'
+        } else cells += '<circle cx="'+x+'" cy="'+y+'" r="2" fill="var(--aqua)"/>'
+      }
+    }
+    map.innerHTML = '<path d="M145 12V218M36 134H408" stroke="var(--bright)"/>'+cells+
+      '<g fill="var(--copy)" font-size="13" font-family="var(--mono)"><text x="0" y="31">+45°</text>'+
+      '<text x="15" y="139">0°</text><text x="0" y="211">−30°</text>'+
+      '<text x="42" y="239">STBD</text><text x="145" y="239" text-anchor="middle">STERN</text>'+
+      '<text x="402" y="239" text-anchor="end">PORT</text></g>'
+  }
+  find('#watch-sweep fieldset').addEventListener('change',plot)
+  plot()
+  map.removeAttribute('hidden')
+  find('#watch-sweep fieldset').hidden = false
+
+  // Compare a full-power interval and shielded coast against the same
+  // reference skin. A rejected order stops at the store limit.
+  const order = find('#watch-order')
+  if (!window.STUDY?.thermal) return
+  const full = window.STUDY.thermal()
+  const coast = window.STUDY.thermal({torch:0,defence:200})
+  const initial = order.elements.namedItem('initial')
+  const peak = order.elements.namedItem('peak')
+  function report() {
+    const start = Number(initial.value), seconds = Number(peak.value)
+    const high = start + seconds*full.fill/1000
+    const safe = high <= 20
+    const allowed = Math.min(60, Math.floor((20-start)*1000/full.fill))
+    const left = Math.max(0, high - (90-seconds)*coast.surplus/1000)
+    initial.previousElementSibling.textContent = start+' GJ'
+    peak.previousElementSibling.textContent = seconds+' s'
+    const verdict = find('#watch-verdict')
+    verdict.textContent = safe ? 'Within heat limit' : 'Shorten the burn'
+    verdict.className = safe ? 'pass' : 'fail'
+    find('#watch-advice').textContent = 'This starting load allows '+allowed+' s at full power. '+
+      (safe ? 'The shield stays up throughout the wait.' : 'The crew would stop before the planned coast.')
+    find('.watch-meter').style.setProperty('--warm',start*5+'%')
+    find('.watch-meter').style.setProperty('--dose',(Math.min(20,high)-start)*5+'%')
+    find('#watch-peak').textContent = high.toFixed(2)+' / 20 GJ'
+    find('#watch-coast').textContent = (90-seconds)+' s planned'
+    find('#watch-end').textContent = safe ? left.toFixed(2)+' GJ' : 'Order rejected'
+  }
+  order.addEventListener('input',report)
+  order.addEventListener('submit',event=>event.preventDefault())
+  order.addEventListener('reset',()=>requestAnimationFrame(report))
+  find('#watch-relief').addEventListener('click',()=>{ initial.value='8'; peak.value='0'; report() })
+  report()
+  order.hidden = false
+})()

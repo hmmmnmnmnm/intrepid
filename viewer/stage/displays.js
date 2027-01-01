@@ -87,7 +87,12 @@ export function makeDisplays(ship, renderer, hdr) {
       if (mode === 'walk' && Math.abs(camera.position.z - s.station) > 10) continue;
       if (mode === 'cutaway' && section < s.bounds.min.y) continue;
       if (!inView(s, frustum)) continue;
-      const panelWidth = s.bridge ? (high ? 1536 : 1024) : (high ? 1024 : 768);
+      // At a forward couch the wall extends well past both edges of the
+      // frame. Reserve the finer image for this view and the high setting.
+      // Hysteresis prevents reallocations while walking along the aisle.
+      const front = camera.position.z < (s.close ? 34.75 : 34.25);
+      s.close = front;
+      const panelWidth = s.bridge ? (high ? 2048 : front ? 1536 : 1024) : (high ? 1024 : 768);
       const width = Math.min(renderer.capabilities.maxTextureSize, mode === 'cutaway' ? 384 : panelWidth);
       const height = Math.round(width / s.camera.aspect);
       if (!s.target) {
@@ -112,7 +117,7 @@ export function makeDisplays(ship, renderer, hdr) {
       try {
         renderer.shadowMap.needsUpdate = false;
         renderer.setRenderTarget(s.target);
-        renderView(s.camera);
+        renderView(s.camera, s.bridge);
       } finally {
         renderer.setRenderTarget(original);
         renderer.shadowMap.needsUpdate = shadow;

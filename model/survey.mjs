@@ -1,5 +1,9 @@
 // Original vector instrument for the command bulkhead. Rasterise with librsvg at 3072 x 768.
-import {writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {design} from '../viewer/stage/stations.js';
+import {watch} from '../viewer/stage/watch.js';
+const {jump,torch}=design.systems;
+const reference=watch({environment:'earth'});
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 const file=fileURLToPath(new URL('assets/lcd.track',import.meta.url));
@@ -58,52 +62,72 @@ for(let i=0;i<3;i++){
  dot(u,v,13,i==1?p:w,'#102735',3);
  plus(u,v,17,i==1?p:c);
  path([[u+12,v-12],[u+76,v-76],[u+194,v-76]],i==1?p:a,2.5);
- text(u+91,v-88,['SURVEY  B','ISV  07','PERIAPSIS'][i],i==1?p:b,19);
+ text(u+91,v-88,['SURVEY  B','SC–07','PERIAPSIS'][i],i==1?p:b,19);
 }
-const transfer=seq(151,t=>[1427+t*1218,239-224*t+365*t*t+49*sin(9*t)]);
-path(transfer,p,3.8);
-for(let k=0;k<5;k++){
- const [u,v]=transfer[17+27*k];
- dot(u,v,6,p,p);dot(u,v,13,p);
- let z=v+[75,104,69,86,-45][k];
- line(u,v+6,u,z,a);line(u,z,u+84,z,a);
- text(u+9,z+(k%2?23:-11),'WP  0'+(k+1),w,17);
+// This is an orbital reference card, visible even with the bridge dark.
+// Earth is the calibration orbit. The survey arc shows order, not scale.
+for(let j=0;j<6;j++){
+ const arr=seq(320,t=>[2076+cos(t*tau)*(108+j*91),392+sin(t*tau)*(52+32*j)-cos(t*tau)*87]);
+ path([...arr,arr[0]],j===2?'#437285':'#244356',j===2?2.1:1.8,j===2?'':'10 8');
 }
-for(let k=0;k<5;k++){
- const t=k*tau*.2;
- const arr=seq(220,a=>[2130+cos(a*tau)*(188+k*121),443+sin(a*tau)*(59+32*k)-cos(a*tau)*77]);
- path(arr,k==2?'#548fa6':a,k==2?2:1.5,k==2?'':'9 7');
- const [u,v]=arr[17+k*33];
- dot(u,v,k==1?13:8,c,k==1?c:q);
- if(k!==4)text(u+19,v+27,['MIRRIN','04  •  ICE','P4','VESSA','P2'][k],a,17)
+const nodes=[
+ [1616,381,'CALDERA','#cb8964',24],[1808,218,'PELAGOS','#dbad73',42],
+ [2100,149,'VESPER','#d07b54',22],[2364,221,'NACRE','#d9d4c3',19],
+ [2488,402,'RINGS','#7fbcc8',34],[2162,569,'EARTH','#4ba2c8',29]
+];
+dot(2076,392,24,p,'#d8a64b');dot(2076,392,35,p);dot(2076,392,53,q);
+plus(2076,392,71,p,2.5);
+for(let i=1;i<nodes.length;i++){
+ const [u,v]=nodes[i-1],[x,y]=nodes[i];
+ line(u,v,x,y,'#201d1b',9);line(u,v,x,y,p,3.5);
+ const angle=Math.atan2(y-v,x-u),cx=(x+u)/2,cy=(y+v)/2;
+ const barb=a=>[cx-17*cos(a),cy-17*sin(a)];
+ path([barb(angle-.73),[cx,cy],barb(angle+.73)],p,4);
 }
-dot(2130,443,31,b,'#296c88',4);plus(2130,443,48,b);dot(2130,443,56,a);
-text(2190,472,'V E L A',w,24);text(2190,498,'K2   /   PRIMARY',a,16);
+for(const [i,[u,v,label,fill,r]] of nodes.entries()){
+ dot(u,v,r+9,c,'#081724',2.4);
+ s+='<defs><radialGradient id="body'+i+'" cx=".32" cy=".31" r=".72"><stop offset="0" stop-color="#d7dbce"/><stop offset=".36" stop-color="'+fill+'"/><stop offset=".91" stop-color="#0a1b2b"/><stop offset="1" stop-color="'+fill+'"/></radialGradient></defs>';
+ dot(u,v,r,fill,'url(#body'+i+')',1);
+ if(i===4)path(seq(112,t=>[u+69*cos(t*tau),v+10*sin(t*tau)-19*cos(t*tau)]),b,4.1);
+ const x=u-(i===1?53:87),y=v+r+49;
+ box(x-4,y-27,192,35,'#081724');
+ text(x,y,'0'+(i+1),p,21,1);
+ text(x+39,y,label,w,24,1);
+}
 for(const o of [0,2650]){
  box(o,0,422,768,'#061321');line(o==0?422:o,63,o==0?422:o,696,a);
  const left=o===0,x=o+39;
- const data=left?[['ALTITUDE','368.20','KM'],['ORBITAL RATE','7.65','KM/S'],['INCLINATION','42.1','DEG']]:[['JUMP RATING','1000','C'],['REACTOR  1  /  2','87  84','%'],['TORCH RESERVE','91.4','%']];
+ const data=left?[['ALTITUDE',reference.value.split(' ')[0],'KM'],['ORBITAL RATE',(reference.speed/1000).toFixed(2),'KM/S'],['INCLINATION','42.1','DEG']]:
+   [['JUMP RATING',jump.ratingC,'c'],['FIELD DRAW',jump.drawGW,'GW'],['TORCH LIMIT',torch.sustainedG,'G']];
  for(const [i,[name,val,unit]] of data.entries()){
-  const y=123+141*i;
-  text(x,y,name,a,21);text(x,y+59,val,b,53,3,500);text(x+247,y+52,unit,c,23);
-  for(let j=0;j<38;j++)box(x+j*8.82,y+83,6,j%5?6:14,j<i*7+19?(i==0?p:c):q)
+  const y=124+144*i;
+  text(x,y,name,b,24,2);text(x,y+75,val,w,74,1,700);text(x+255,y+72,unit,left?c:p,29,1);
+  line(x,y+96,x+340,y+96,q,2);
+  for(let j=0;j<36;j++)box(x+j*9.6,y+96,2,j%5?4:10,a);
  }
- text(x,562,left?'LONG RANGE  /  RF':'GRAVITY WELL',a,18);
+ text(x,565,left?'LONG RANGE  /  RF':'TIDAL CHECKS',b,21);
  if(left){
   for(let i=0;i<84;i++){let h=rand()**3*47+4;line(x+i*4,645,x+i*4,645-h,i===33?p:a,2.4)}
  }else{
-  box(x,587,339,58,'#261f1a',p);
-  text(x+43,625,'JUMP  INHIBITED',p,24,3,600)
+  box(x,587,339,58,'#112736',a);
+  text(x+16,625,jump.cutoff.checks.join('   /   ').toUpperCase(),b,20,1,600)
  }
 }
 for(const y of [0,697]){
  box(0,y,3072,71,'#071829');line(0,y?y:69,3072,y?y:69,a,2);
  for(let i=0;i<7;i++)box(37+i*13,y+23,7,23,i<4?c:a);
 }
-text(152,44,'INTREPID      /      ORBITAL  SURVEY',b,24,3);
-text(912,43,'LOCAL  TRACK     +     NADIR',c,20);text(1780,44,'INTERPLANETARY   /   LEG  02',b,20);
-text(2666,44,'PASSIVE     OPTICS',g,19);dot(3010,36,8,g,g);
-text(153,742,'P3    /    LOW ORBIT',c,22);text(513,742,'PORT  31.47°       HK  181°       SOL  011.4',a,18);
-text(1836,742,'NEXT  BURN   T + 00  17  48',p,20);text(2660,742,'FLIGHT     /     SURVEY  07',b,19);
-s+='</svg>';writeFileSync(file+'.svg',s);execFileSync('rsvg-convert',[file+'.svg','-o',file+'.png']);
-
+text(152,45,'EARTH    /    REF',w,25,2);
+text(753,45,'01      LOW ORBIT     /     NADIR',c,26,2);
+text(1871,45,'02      SURVEY SEQUENCE',b,26,2);
+text(2690,45,'DRIVE LIMITS',g,24);dot(3010,36,8,g,g);
+text(153,742,'SC–07   /   INTREPID',c,22);text(538,742,'EARTH     /     CALIBRATION ORBIT',b,20);
+text(1865,742,'ROUTE     /     NOT TO SCALE',p,20);text(2690,742,'REFERENCE   07',b,21);
+s+='</svg>';
+const png=execFileSync('rsvg-convert',[],{input:s,maxBuffer:4*1024**2});
+if(process.argv.includes('--check')){
+ if(!readFileSync(file+'.png').equals(png))throw Error('Stale orbital reference chart');
+}else{
+ if(!existsSync(file+'.svg')||s!==readFileSync(file+'.svg','utf8'))writeFileSync(file+'.svg',s);
+ if(!existsSync(file+'.png')||!readFileSync(file+'.png').equals(png))writeFileSync(file+'.png',png);
+}

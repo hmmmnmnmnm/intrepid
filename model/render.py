@@ -262,7 +262,9 @@ def camera(name,shot):
  if name=="stations":c.clip_start=1.46
  if name=='living':c.clip_start=1.19
  if name=='social':c.clip_start=.663
- if name in ['head','shower']:c.clip_start=.822
+ # Clear the jamb with the whole near plane still between the side walls.
+ if name=='head':c.clip_start=.65
+ if name=='shower':c.clip_start=.50
  if name=='wardroom':c.clip_start=1.407
  if name=='lift':c.clip_start=.993
  if name=='clinic':c.clip_start=1.156

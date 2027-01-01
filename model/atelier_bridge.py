@@ -190,7 +190,8 @@ def servicebay(a,b,side,aft):
  else:
   with onwall(x,1.42):
    fillet((0,0,0),.97,.58,.044,.03,'iron',.008,5)
-   screen(.896,.504,1 if side<0 else 7,.022)
+   # Fixed survey itinerary to port, emergency exits to starboard.
+   screen(.896,.504,'console1' if side<0 else 'console2',.022)
    for s in (-1,1):
     for t in (-1,1):cap((s*.469,t*.26,.022),.006)
   light('Bridge display',wallpoint(x,1.42,.038),wallpoint(x,1.12,1.),2.4,COOL,.88,.48)
@@ -335,7 +336,8 @@ def aftwall(y,offsets):
    for serial,dx in enumerate(offsets,first):
     with frame((side*dx,0,0)):
      shared('Jump seat mount',jump_panel)
-     label('JUMP   /   %02d'%serial,(0,-.014,1.906),.055,'paint',X,Z,1,.18)
+     # Leave 29 mm of dark plate inside each status light, even for the widest number.
+     label('JUMP / %02d'%serial,(0,-.014,1.906),.055,'paint',X,Z,1,.18,maxw=.44)
      crashseat(serial)
 def plot():
  """Keep the four-to-one orbital chart above the command couch, between the banks."""

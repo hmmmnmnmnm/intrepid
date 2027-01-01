@@ -15,6 +15,8 @@ The vessel, interior fittings, vehicle, instruments, plans, mission narrative an
 
 ## Flight record
 
+- Order 41 adapts the Tern Basin adventure, field tests, crew and ship intelligence from *Intrepid 2149*, Core Rulebook, Edition 0.3. The four portraits, survey team, satellite mosaic, Camp East, frontier council and freeport plates come from the same project. The field recorder and the continuing mysteries aboard SC-07 were written for *Dead Reckoning*.
+
 - The eight action plates in the [flight log](docs/index.html#gallery) were composed with Curds and OpenAI image-to-image tools from views of Intrepid. The scale drawings and interactive ship provide the reference geometry.
 - The [mission trailer](docs/films/Intrepid-trailer.mp4) is supplied in two resolutions with English captions. The walkthrough mixes ship, machinery and environmental sounds drawn from the original Intrepid film effects.
 

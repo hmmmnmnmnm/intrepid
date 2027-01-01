@@ -12,7 +12,7 @@ const qa=process.argv.includes('--test')
 const root=resolve(dir,'../renders/work')
 mkdirSync(root,{recursive:true})
 const nodePaths=[dirname(dirname(require.resolve('esbuild/package.json')))]
-const options={bundle:true,loader:{'.mp3':'binary','.jpg':'binary','.glb':'binary','.webp':'dataurl'},nodePaths,legalComments:'none',target:'es2022',logLevel:'warning',charset:'utf8'}
+const options={bundle:true,loader:{'.ttf':'dataurl','.mp3':'binary','.jpg':'binary','.glb':'binary','.webp':'dataurl'},nodePaths,legalComments:'none',target:'es2022',logLevel:'warning',charset:'utf8'}
 function put(path,data) {
   if(existsSync(path)&&readFileSync(path).equals(Buffer.from(data)))return
   writeFileSync(path,data)
@@ -36,7 +36,7 @@ const page=`<!doctype html>
 <style>${css}</style></head><body>
 <canvas id="scene" tabindex="0"></canvas><div id="ui"></div>
 <noscript>This viewer requires JavaScript and WebGL 2. <a href="../#gallery">Open stills</a></noscript>
-<script>/*!\n${license}\n*/\n${js}</script>
+<script>/*!\n${license}\n${readFileSync('../model/assets/barlow-OFL.txt','utf8')}\n*/\n${js}</script>
 </body></html>`
 put('index.html',page)
 if(!process.argv.includes('--served'))put('payload/scout.js','globalThis.SC07_DATA="'+blob.toString('base64')+'"\n')

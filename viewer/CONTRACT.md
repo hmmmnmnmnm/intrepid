@@ -16,6 +16,8 @@ The glTF export supplies 37 seat anchors in deck coordinates. The six additional
 
 In flight, `control/flight.js` integrates pitch, heading and bank into the attitude quaternion. The stage applies the inverse rotation to the surroundings and feeds while cabin geometry and collision surfaces remain in deck coordinates. The chase camera holds the horizon level. Touch and keyboard inputs share the same axes. Landing clears attitude and disables steering. These controls do not integrate translation.
 
+Select `#bridge?seat=helm`, `#bridge?seat=operations` or `#bridge?seat=captain` to inspect a station. The tour has reference flight profiles for the ten locations. The instruments respond to the actual attitude, location and freight load. Dead Reckoning supplies its own flight state, contacts, approach and power. Both use the same instrument faces and retain the baked texture outside the bridge. In the game the route repeats the assigned destination and current sector on the port wall and the captain’s tablet. The orbital reference above the folding seats, evacuation plan and two procedure cards are fixed references.
+
 For future translation or navigation work, follow [Flight and navigation](../FLIGHT.md) and the `systems` section of [ship.json](../ship.json). Preserve the inertial velocity vector across a jump and test the entire trajectory against each body’s tidal limit. Camera changes, environment selections and the bridge jump seats have no effect on propulsion.
 
 ## Maintenance access
@@ -61,6 +63,8 @@ The plan accepts a tank code in its fragment, for example `#tankage?tank=A23C`. 
 ## Generated files
 
 `refresh.py` stages the model, glTF packing, ambient occlusion, walk maps, browser bundle and single-file viewer. It reuses unchanged mesh outputs and checks the staged bundle before publication. A camera or CSS change normally needs only the bundle and tests. `--stage-only` leaves the public files untouched. `--check` checks the published input and output digests.
+
+After editing the glass, run `node model/consoles.mjs` from the repository root with the game dependencies installed. The `--check` option verifies the eight printed maps without writing files. Use `node model/survey.mjs` with librsvg to print the ninth map on the aft wall. It also accepts `--check`. Print the maps before exporting a new model. The PNGs travel in the design kit, so the renderer needs no canvas package to use them. For live frame captures the offscreen harness needs `@napi-rs/canvas` 1.0.8, available through the game dependencies or on `NODE_PATH`.
 
 The HTTP build fetches `payload/Intrepid.glb`. A local file can load the same bytes from `payload/scout.js`. The portable viewer embeds that payload and the two display clips. The apron, maps and static textures are bundled. Ship geometry and all the articulation pivots remain available in the downloadable GLB, while walking, lighting, button logic and the media feeds run in the viewer.
 

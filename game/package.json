@@ -1,0 +1,15 @@
+{
+  "name": "intrepid-dead-reckoning",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test --test-concurrency=1 test/*.test.mjs",
+    "controls": "node build.mjs --controls",
+    "check": "node build.mjs --test"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "1.0.8"
+  }
+}

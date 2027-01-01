@@ -67,19 +67,25 @@ OPERATION_FRAMES = {
     'canistersopen': 'plantfeed',
 }
 LOCATION_VIEWS = ('orbit', 'docking', 'stores', 'crawlers', 'apronkeel', 'hydraulics', 'compressor', 'crest', 'rampfoot', 'supplys', 'bowtrunk', 'tailtrunk')
-LOCATION_OPTIONS = dict(WIDTH='2880', HEIGHT='1620', HIGH='1', WORLDS='1',
-                        FOREDECK='1', REFUEL='1', HANDLING='1', PREFIX='loc-')
+BRIDGE_FRAMES = {'lcd-bank': 'helmwatch', 'lcd-operations': 'powerwatch', 'lcd-field': 'transitwatch'}
+BRIDGE_OPTIONS = dict(WIDTH='2880', HEIGHT='1620', HIGH='1', BRIDGE='1', WORLDS='command', PREFIX='loc-')
+LOCATION_OPTIONS = dict(BRIDGE_OPTIONS, WORLDS='1', FOREDECK='1', REFUEL='1', HANDLING='1')
 
 
-def collect_locations(frames, final, worlds):
+def collect_locations(frames, final, worlds, *, bridge_only=False, prefix='loc-'):
     frames = Path(frames)
     final.mkdir(parents=True, exist_ok=True)
-    stems = [*worlds, 'intake-jovian', 'intake-earth']
-    published = {**OPERATION_FRAMES, **{name: name for name in stems}}
     if len(set(worlds)) != 30:
         raise ValueError('Expected three views for each of ten locations')
+    shots = [name for name in worlds if name.startswith('world-command-')]
+    if len(shots) != 10:
+        raise ValueError('Expected a bridge view for each of ten locations')
+    published = {**BRIDGE_FRAMES, **{name: name for name in shots}}
+    if not bridge_only:
+        published.update(OPERATION_FRAMES)
+        published.update({name: name for name in (*worlds, 'intake-jovian', 'intake-earth')})
     for capture, plate in published.items():
-        image = frames / f'loc-{capture}.png'
+        image = frames / f'{prefix}{capture}.png'
         dest = final / f'{plate}.png'
         if not dest.exists() or image.read_bytes() != dest.read_bytes():
             temp = dest.with_suffix('.tmp')
@@ -174,7 +180,8 @@ def main():
     commands.add_parser('model', help='regenerate geometry and navigation, test and assemble')
     commands.add_parser('check', help='check the site, plans and viewer controls')
     commands.add_parser('geometry', help='check fitting clearances, landing and ramp geometry')
-    commands.add_parser('locations', help='record all viewer locations via offscreen WebGL 2')
+    locations = commands.add_parser('locations', help='record viewer locations via offscreen WebGL 2')
+    locations.add_argument('--bridge', action='store_true', help='only the ten bridge views and three seated close-ups')
     for cmd, engine, groups in [
         ('stills', stills, ['flight','landed','living','inside','sections','options','studies','trials','mission','gear','tankage']),
         ('native', native, ['flight','landed']),
@@ -199,6 +206,7 @@ def main():
         run('node', 'site/build.mjs', '--new-mesh')
     elif opts.task == 'check':
         run('node', 'build.mjs', '--check')
+        run('node', 'game/build.mjs', '--check')
         run('node', 'site/check.mjs')
         run('node', '--test', 'viewer/interface/test.mjs', 'viewer/control/surface.test.mjs', 'viewer/control/gates.test.mjs', 'viewer/control/handling.test.mjs', 'viewer/sound/test.mjs')
         run(PY, '-B', '-m', 'unittest', 'viewer.test_refresh')
@@ -212,10 +220,13 @@ def main():
         run(PY, '-Bu', 'model/clearance.py', INTREPID_MAGAZINE='16')
     elif opts.task == 'locations':
         run('node', 'site/build.mjs')
-        run('node', 'viewer/build.mjs', '--test', *LOCATION_VIEWS, **LOCATION_OPTIONS)
+        if opts.bridge:
+            run('node', 'viewer/build.mjs', '--test', 'command', **BRIDGE_OPTIONS)
+        else:
+            run('node', 'viewer/build.mjs', '--test', *LOCATION_VIEWS, **LOCATION_OPTIONS)
         catalogue = json.loads((ROOT / 'site/catalogue.json').read_text())
         worlds = [plate['id'] for plate in catalogue if plate['group'] == 'Worlds']
-        collect_locations(ROOT / 'renders/realtime', ROOT / 'renders/final', worlds)
+        collect_locations(ROOT / 'renders/realtime', ROOT / 'renders/final', worlds, bridge_only=opts.bridge)
     else:
         run(PY, '-B', 'model/assets/fetch.py')
         opts.device = ['--threads',str(opts.threads)] + (['--metal'] if opts.metal else [])

@@ -11,34 +11,6 @@
   const entries = new Map([...photos,...plates].map(a=>[a.dataset.open,a]))
   document.documentElement.classList.add('enhanced')
 
-  // The disclosure and its viewer links also work without JavaScript.
-  const picker = one('#ship-picker')
-  const trigger = picker.querySelector('summary')
-  const choices = all('#ship-picker a')
-  function dismissPicker(event){
-    if(picker.open && !picker.contains(event.target))picker.open=false
-  }
-  document.addEventListener('click',dismissPicker)
-  document.addEventListener('focusin',dismissPicker)
-  document.addEventListener('keydown',event=>{
-    if(event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || one('#lightbox').open)return
-    if(event.shiftKey && event.code==='KeyV' && !event.repeat && !event.target.closest?.('input,textarea,select,[contenteditable]')){
-      event.preventDefault()
-      picker.open=true
-      choices[0].focus()
-    }else if(event.key==='Escape' && picker.open){
-      picker.open=false
-      trigger.focus({preventScroll:true})
-    }else if(picker.contains(event.target) && ['ArrowDown','ArrowUp'].includes(event.key)){
-      event.preventDefault()
-      picker.open=true
-      const index=choices.indexOf(event.target)
-      const step=event.key==='ArrowDown'?1:-1
-      choices[wrap((index<0 && step<0?0:index)+step,choices.length)].focus()
-    }
-  })
-  window.addEventListener('pageshow',()=>{picker.open=false})
-
   // Change the portrait only on request. None of the other hero shots are preloaded.
   const portraits = [['orbit','Port bow'],['trailing','Torch wake'],['parked','Caldera 09'],['winghead','Bow elevation']]
   let frame = 0
