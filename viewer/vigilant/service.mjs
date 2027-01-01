@@ -1,4 +1,5 @@
 import {outside} from './hardware.js'
+import {indexed} from './tour.js'
 // Build route cards and printable deck diagrams from the same walk planes,
 // doors, equipment stations and compartment records used by the live viewer.
 import spec from './ship.json' with {type:'json'}
@@ -33,7 +34,9 @@ function card(a){
  if(!r||route(a.view).id!==a.view)throw Error('Missing access route or camera for '+a.id)
  const [x,s]=a.point,view='../index.html#'+inspectLink(a),via=a.via?.map(id=>'<a href="#'+id+'">'+esc(entries.get(id).title)+'</a>').join(' · ')
  const linked=outside(a.id)
- const hardware=linked?'<a href="../index.html#'+linked.id+'?outside='+a.id+'">See outside ↗</a>':''
+ const equipment=linked&&route(indexed(a.id))
+ const hardware=linked?'<a href="../index.html#'+linked.id+'?outside='+a.id+'">See outside ↗</a>'+
+   '<a href="../index.html#'+equipment.id+'" title="'+esc(equipment.title)+'">Equipment view ↗</a>':''
  const passed=thresholds(a)
  const nearby=a.gates?.filter(id=>!passed.some(g=>g.id===id)).map(id=>esc(spec.gates[id].title)).join(' · ')
  const doors=passed.map(g=>esc(g.title)).join(' → ')

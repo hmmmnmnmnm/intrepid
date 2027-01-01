@@ -528,7 +528,7 @@ function checkViewControls(){
     el.textContent=title;el.value=id
     return el
   }
-  const {controls}=runInNewContext(bundle.outputFiles[0].text+'\nviewer',{window,document,location,Option,btoa,atob,clearTimeout,URLSearchParams})
+  const {controls}=runInNewContext(bundle.outputFiles[0].text+'\nviewer',{window,document,location,Option,btoa,atob,clearTimeout,URLSearchParams,matchMedia:q=>window.matchMedia(q)})
   document.body.innerHTML='<canvas tabindex="0"></canvas><div id="ui"></div>'
   const find=s=>document.querySelector(s)
   const state={position:[0,0,0],pose:{},zone:'deck',heading:0}
@@ -582,6 +582,12 @@ function checkViewControls(){
     const parent=rows.findIndex(b=>b.dataset.id===active())
     assert(parent>=0)
     key(']');assert.equal(active(),rows[(parent+1)%rows.length].dataset.id)
+    for(const id of ['fitB1P','fitintake2S','fitdock']){
+      show(id)
+      find('.r-access').click()
+      assert.equal(find('#r-entries [aria-current=true]').dataset.stop,route(id).panelId)
+      find('#r-directory .iv-close').click()
+    }
   }finally{ui.dispose();window.close()}
 }
 

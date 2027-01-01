@@ -49,14 +49,15 @@ test('deep links preserve the original camera and use its visible neighbour cont
     assert.equal(route(id),view,id)
     assert.ok(publicIds.has(anchor),id)
     assert.equal(indexed(anchor),anchor,id)
-    // An omitted assignment falls back to orbit. Only the flank shares this view.
-    if(anchor==='orbit')assert.ok(id==='orbit'||id==='flank',id)
+    if(anchor==='orbit')assert.equal(id,'orbit')
   }
-  for(const [id,anchor] of Object.entries({
-    rescuePacks:'suits',manifold:'suits',watch:'command',seatSensor:'seatPilot',
-    bench:'workshop',svcgear3S:'gear',svcB1P:'battery'
-  })){
-    assert.equal(indexed(id),anchor,id)
+  assert.equal(catalog.length,145)
+  for(const [mode,count] of Object.entries({orbit:52,walk:73,cutaway:20}))
+    assert.equal(catalog.filter(v=>v.mode===mode).length,count,mode)
+  for(const id of accessById.keys()){
+    const study=[...byId.values()].find(v=>v.panelId===id)
+    assert.ok(study,id)
+    assert.equal(indexed(study.id),indexed(id))
     assert.ok(!publicIds.has(id),id)
   }
   for(const [alias,id] of Object.entries(aliases)){

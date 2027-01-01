@@ -16,6 +16,15 @@ const stations={
   sensor:['05','SENSORS','TRACKING WINDOWS','PASSIVE'],
   operations:['06','DEFENCE','MAGAZINE REGISTER','SAFE'],
   'RELIEF HELM':['P','RELIEF HELM','INERTIAL','LOCAL'],
+  MEDICAL:['01','SCAN BED','CALIBRATION','STANDBY'],
+  'D3 PLAN':['03','UPPER DECK','DIRECTORY','FORWARD'],
+  'D2 PLAN':['02','SERVICE DECK','DIRECTORY','FORWARD'],
+  'REHEAT A':['A','GALLEY','REHEAT','HOLD'],
+  'REHEAT B':['B','GALLEY','REHEAT','IDLE'],
+  OPTICAL:['O1','OPTICAL BUS','CROSSPOINTS','RECEIVE'],
+  DEPOSITION:['M1','DEPOSITION','TITANIUM','TOOL PATH'],
+  SPINDLE:['M2','FINISH PASS','VALVE STEM','PROFILE'],
+  'DC ROUTING':['D8','ISOLATION','SERVICE MAP','HULL'],
   SIGNALS:['R1','SIGNALS','RELAY','PICKETS'],
   'DC DISPATCH':['D8','HULL INTEGRITY','D1','MONITOR'],
   'LOOP P':['P','DAMAGE CONTROL','LOOP P','D1'],
@@ -26,6 +35,7 @@ const stations={
   LIBRARY:['03','LISTENING DESK','ARCHIVE','LOCAL'],
   LOAD:['03','ERGOMETER','INTERVALS','PROGRAM'],
   '01 CHASSIS':['01','CHASSIS','FRAME JIG','D8'],
+  ROLLER:['04','TRACK TEST','DYNAMOMETER','D8'],
   '02 DRIVE':['02','DRIVE','ROLLER TEST','D8'],
   '03 LINK':['03','LINK','CONTROL CASSETTE','D8'],
 }
@@ -54,10 +64,10 @@ export function reading(key,{order={},pose={},instruments={},environment='earth'
   switch(key){
     case 'pilot':case 'RELIEF HELM':return {heading,pitch,bank,environment}
     case 'navigation':return {environment,heading}
-    case 'SIGNALS':case 'captain':return {station,pickets:pickets.map(position)}
+    case 'OPTICAL':case 'SIGNALS':case 'captain':return {station,pickets:pickets.map(position)}
     case 'FP':case 'FS':case 'AP':case 'AS':case 'HP':case 'HS':
     case 'systems':return {load,heat}
-    case 'DC DISPATCH':return {seals:['splitFore','splitAft'].map(position)}
+    case 'DC ROUTING':case 'DC DISPATCH':return {seals:['splitFore','splitAft'].map(position)}
     case 'sensor':return {pickets:pickets.map(position)}
     case 'operations':return {covers:Object.keys(banks).map(position),battery:position('battery')}
     default:return null
@@ -444,6 +454,102 @@ function draw(canvas,key,feed,data){
     profile.forEach((k,j)=>box(442+j*28,358-247*k,20,247*k,k>.75?ivory:green))
     for(let j=0;j<=3;j++)mid(two(j*7),446+j*193,391,22,quiet,true)
     foot('WORK   03 min    /    RECOVER   02 min','21 min')
+  }else if(key==='D3 PLAN'||key==='D2 PLAN'){
+    const upper=key==='D3 PLAN'
+    const names=upper?[['LIBRARY','MESS'],['WORKS','D8 LINE']]:[['RAIL','PORT'],['RAIL','STBD']]
+    // Diagram faces forward. Show the adjacent branches and the central
+    // route aft from the two ladders, with the observer at the junction.
+    grid(42,102,556,302,34)
+    const wing=upper?144:102
+    for(const d of [-1,1]){
+      const x=320+d*165
+      box(x-wing/2,117,wing,115,trace)
+      box(x-wing/2+3,120,wing-6,109,'#112d37')
+      mid(names[d>0?1:0][0],x,155,23,white)
+      mid(names[d>0?1:0][1],x,193,22,quiet)
+      stroke([[x,234],[x,274],[320,274],[320,387]],green,6)
+      for(let j=0;j<4;j++)box(x-16,302+j*12,32,5,ivory)
+    }
+    ring(320,274,19,gold,5,dark);mark(320,274,gold)
+    mid('AFT',376,374,21,quiet)
+    list(652,150,403,upper
+      ?[['PORT','MESS'],['STARBOARD','WORKS'],['AFT','MAGAZINES'],['ACCESS','D1  /  D2']]
+      :[['FORWARD','RAILS'],['AMIDSHIPS','ARRAY'],['AFT','TORCH'],['ACCESS','D1  /  D3']],73)
+    foot('YOU ARE HERE    /    FORWARD LADDERS',upper?'UPPER GALLERY':'LOW CLEARANCE')
+  }else if(key==='MEDICAL'){
+    grid(38,109,528,289,38)
+    stroke([[92,205],[463,205],[498,242],[498,288],[92,288],[92,205]],quiet,3,'#112e35')
+    for(const d of [-1,1]){
+      const x=292+d*109
+      box(x-29,173,58,147,trace)
+      box(x-24,180,48,131,dark)
+      for(let i=0;i<5;i++)box(x-12,197+i*23,24,8,i===2?green:line)
+      mid(d<0?'A':'B',x,142,25,ivory)
+      stroke([[x,320],[x,357],[292,357]],green,3)
+    }
+    mark(292,357)
+    list(610,148,452,[['HEAD A','ALIGNED',green],['HEAD B','ALIGNED',green],['TABLE','PARKED'],['SCAN','OFF']],74)
+    foot('CALIBRATION    /    TWIN ARRAY','BED CLEAR')
+  }else if(key.startsWith('REHEAT ')){
+    const active=key.endsWith('A')
+    arc(286,267,143,143,line,19,.73*pi,2.27*pi)
+    if(active)arc(286,267,143,143,ivory,15,.73*pi,1.99*pi)
+    for(let i=0;i<=20;i++){
+      const a=pi*(.73+i*.077)
+      stroke([164,176].map(r=>[286+r*Math.cos(a),267+r*Math.sin(a)]),quiet,3)
+    }
+    mid(active?'62°C':'OFF',286,253,65,active?ivory:quiet,true)
+    mid(active?'HOLD':'IDLE',286,318,27,green)
+    list(564,167,485,[['CHAMBER',active?'SEALED':'CLEAR'],['HEATER',active?'REGULATED':'OFF'],['DOOR',active?'LOCKED':'RELEASED']],91)
+    foot('GALLEY    /    '+key,'LOCAL')
+  }else if(key==='OPTICAL'){
+    const rows=[['PICKET   P','CONN',green],['PICKET   S','RELAY',ivory],['BONDED','ARCHIVE','#8eb8ff']]
+    grid(276,103,521,306,33)
+    for(let i=0;i<3;i++){
+      const [src,dst,c]=rows[i],v=149+104*i,h=i===2?'MAIL':data.pickets[i]===100?'FREE':data.pickets[i]?'TRANSFER':'DOCKED'
+      text(src,42,v-12,30,c)
+      text(h,42,v+23,22,quiet)
+      end(dst,1068,v,32,c)
+      stroke([[211,v],[301+36*i,v],[435+36*i,357-104*i],[615-36*i,357-104*i],[718-23*i,v],[869,v]],dark,15)
+      stroke([[211,v],[301+36*i,v],[435+36*i,357-104*i],[615-36*i,357-104*i],[718-23*i,v],[869,v]],c,4)
+      for(const x of [242,825])ring(x,v,10,c,4,dark)
+      mark(520,357-104*i,c,12)
+    }
+    foot('OPTICAL MATRIX    /    03 ROUTES',formation[data.station].name.toUpperCase())
+  }else if(key==='DEPOSITION'){
+    grid(36,106,570,300,32)
+    const X=320,Y=257
+    for(let i=0;i<12;i++){
+      const points=[]
+      for(let j=0;j<18;j++){
+        const a=i*tau/12+j*.027,r=43+5.34*j
+        points.push([X+r*Math.cos(a),Y+r*Math.sin(a)])
+      }
+      stroke(points,i===9?ivory:green,9)
+    }
+    for(const r of [24,42,142])ring(X,Y,r,quiet,3)
+    stroke([[X+16,106],[X-16,106],[X,138]],gold,3,gold)
+    list(631,151,430,[['IMPELLER','Ti'],['BLADE COUNT','12'],['DEPOSITION','RADIAL',green],['NEXT','BALANCE']],72)
+    foot('BUILD PLAN    /    ROTOR','AXIS   Z')
+  }else if(key==='SPINDLE'){
+    grid(40,109,598,293,30)
+    const outline=[[72,86],[135,86],[155,48],[213,48],[228,29],[472,29],[494,48],[545,48],[567,31],[611,31]]
+    stroke([...outline.map(([x,y])=>[x,256-y]),...outline.toReversed().map(([x,y])=>[x,256+y])],green,4,'#14404a')
+    stroke([[51,256],[631,256]],quiet,2,'',[20,7])
+    stroke([[226,208],[464,208],[447,193],[464,208],[447,222]],gold,4)
+    stroke([[225,151],[273,151],[248,227]],ivory,3,ivory)
+    list(668,151,396,[['CHUCK','LEFT'],['AXIAL FEED','+ Z',green],['CUT','FINISH'],['NEXT','GAUGE']],72)
+    foot('STEM PROFILE    /    TURNING','SECTION  A')
+  }else if(key==='DC ROUTING'){
+    const x=300,y=237
+    grid(36,112,538,257,30);ship(x,y,5.4)
+    for(const [j,val] of data.seals.entries()){
+      const a=x+(j?14:-8)*5.4
+      box(a-4,y-46,8,92,val?gold:green)
+      mid(j?'AFT':'FORE',a,390,22,quiet)
+    }
+    list(621,151,437,[...data.seals.map((v,i)=>[i?'AFT SEAL':'FWD SEAL',v===0?'SHUT':v===100?'OPEN':v+'%',v?gold:green]),['D8  03–05','CHARGE',green],['D8  06','ISOLATED',ivory]],72)
+    foot('PRESSURE BOUNDARIES    /    D1','REPAIR BAY')
   }else if(key==='01 CHASSIS'){
     const x=312,y=254
     grid(38,111,540,286,36)
@@ -461,7 +567,7 @@ function draw(canvas,key,feed,data){
     mark(x,y)
     list(629,146,434,[['SIDE RAILS','02'],['CROSSPIECES','02'],['JIG STOPS','04'],['SQUARE','CHECK',gold]],74)
     foot('ASSEMBLY    /    01 OF 03','NEXT   TRACKS')
-  }else if(key==='02 DRIVE'){
+  }else if(key==='02 DRIVE'||key==='ROLLER'){
     const x=329,y=224
     stroke([[125,y-55],[533,y-55],[533,y+55],[125,y+55]],trace,3,'#183744')
     for(const d of [-1,1]){
@@ -474,8 +580,17 @@ function draw(canvas,key,feed,data){
       ring(x+i*136,y,41,quiet,4,dark);ring(x+i*136,y,14,green,3)
     }
     stroke([[136,118],[516,118],[498,104],[516,118],[498,132]],gold,4)
+    if(key==='ROLLER'){
+      for(const d of [-1,1]){
+        ring(x+129*d,337,32,gold,4)
+        stroke([[x+129*d-28,392],[x+129*d+28,392]],gold,5)
+      }
+      list(662,146,400,[['BRAKE','SET',gold],['SPEED','0 RPM'],['DRIVE','INHIBIT'],['CALIBRATION','READY',green]],74)
+      foot('TEST STAND    /    04','LOAD CELL    /    ZERO')
+    }else{
     list(662,146,400,[['TRACKS','P + S'],['WHEELS','04 EACH'],['FORWARD','TEST'],['REVERSE','TEST']],74)
     foot('ASSEMBLY    /    02 OF 03','NEXT   LINK')
+    }
   }else if(key==='03 LINK'){
     grid(49,131,526,236,39)
     for(let j=0;j<2;j++){

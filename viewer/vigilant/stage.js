@@ -132,28 +132,43 @@ export async function stage(canvas,state,camera,progress){
        let rt=desk?{texture:instrument(tags.screen.slice(6))}:feeds.get(tags.screen)
        if(rt?.texture.updateWatch)desks.push(rt.texture)
        if(!rt){rt=new T.WebGLRenderTarget(1920,544);feeds.set(tags.screen,rt)}
-       // Rebuild normalized screen coordinates after meshopt's integer UV packing.
-       const geom=child.geometry,pos=geom.getAttribute('position')
-       geom.computeBoundingBox()
-       const {min,max}=geom.boundingBox,uv=new Float32Array(pos.count*2)
-       // Each FEED mesh contains two separate readouts, one on either side
-       // of the centreline. Give each its own left-to-right texture span.
-       const reversed=['panel/DC DISPATCH','panel/SIGNALS','panel/AP','panel/AS'].includes(tags.screen)
-       const paired=tags.screen.startsWith('panel/FEED ')&&min.x<0&&max.x>0
-       let left=max.x,right=min.x
-       if(paired)for(let i=0;i<pos.count;i++){
-          const x=pos.getX(i)
-          if(x<0)right=Math.max(right,x)
-          else left=Math.min(left,x)
+       // Preserve the authored UVs on angled glass and side-facing instruments.
+       if(geomHasPlate(child.geometry,tags.screen)){
+         // meshopt may store the 0..1 corners in a small integer subrange.
+         // Keep each axis and its direction, normalize only the packed span.
+         const attr=child.geometry.getAttribute('uv')
+         const normalized=new Float32Array(attr.count*2)
+         for(let j=0;j<2;j++){
+           const values=Array.from({length:attr.count},(_,i)=>attr.getComponent(i,j))
+           const lo=Math.min(...values),span=Math.max(...values)-lo
+           values.forEach((v,i)=>normalized[i*2+j]=(v-lo)/span)
+         }
+         child.geometry.setAttribute('uv',new T.BufferAttribute(normalized,2))
+         rt.texture.flipY=false
+       }else{
+         // Rebuild normalized screen coordinates after meshopt's integer UV packing.
+         const geom=child.geometry,pos=geom.getAttribute('position')
+         geom.computeBoundingBox()
+         const {min,max}=geom.boundingBox,uv=new Float32Array(pos.count*2)
+         // Each FEED mesh contains two separate readouts, one on either side
+         // of the centreline. Give each its own left-to-right texture span.
+         const reversed=['panel/DC DISPATCH','panel/SIGNALS','panel/AP','panel/AS'].includes(tags.screen)
+         const paired=tags.screen.startsWith('panel/FEED ')&&min.x<0&&max.x>0
+         let left=max.x,right=min.x
+         if(paired)for(let i=0;i<pos.count;i++){
+            const x=pos.getX(i)
+            if(x<0)right=Math.max(right,x)
+            else left=Math.min(left,x)
+         }
+         for(let i=0;i<pos.count;i++){
+            const x=pos.getX(i)
+            const x0=paired&&x>0?left:min.x,x1=paired&&x<0?right:max.x
+            const u=(x-x0)/(x1-x0)
+            uv[i*2]=reversed?1-u:u
+            uv[i*2+1]=(pos.getY(i)-min.y)/(max.y-min.y)
+         }
+         geom.setAttribute('uv',new T.BufferAttribute(uv,2))
        }
-       for(let i=0;i<pos.count;i++){
-          const x=pos.getX(i)
-          const x0=paired&&x>0?left:min.x,x1=paired&&x<0?right:max.x
-          const u=(x-x0)/(x1-x0)
-          uv[i*2]=reversed?1-u:u
-          uv[i*2+1]=(pos.getY(i)-min.y)/(max.y-min.y)
-       }
-       geom.setAttribute('uv',new T.BufferAttribute(uv,2))
        child.material=new T.MeshBasicMaterial({map:rt.texture,side:T.DoubleSide,toneMapped:false})
      }
      if(tags.tank){
@@ -207,15 +222,15 @@ export async function stage(canvas,state,camera,progress){
    const sig=[state.id,state.order.station,state.seat?.id,inside,state.zone,cut,place,state.high,state.tank,state.environment,state.chase].join('.')
    if(sig!==prev){
      prev=sig;renderer.shadowMap.needsUpdate=true
-     key.castShadow=!(inside||cut)
-     key.intensity=inside?.19:cut?2.75:profile?.power||(state.landed?3.2:4.42)
+     key.castShadow=!inside&&!cut
+     key.intensity=inside?.19:cut?3.65:profile?.power||(state.landed?3.2:4.42)
      key.color.fromArray(profile?.key||[1,.89,.79])
      key.position.copy(key.target.position).addScaledVector(profile?.sun||v(-.63,.69,.55).normalize(),97)
      rim.position.copy(key.target.position).add(v(62,35,54))
-     rim.intensity=inside?.17:cut?1.45:profile?.bounce||2.35
-     fill.intensity=inside?.32:cut?1.12:state.landed?1.95:profile?.fill||1.32
+     rim.intensity=inside?.17:cut?1.12:profile?.bounce||2.35
+     fill.intensity=inside?.32:cut?.56:state.landed?1.95:profile?.fill||1.32
      lamp.intensity=inside?.12:state.landed?5.2:0
-     scene.environmentIntensity=inside?.238:profile?.probe||(cut?.61:state.landed?.73:.42)
+     scene.environmentIntensity=inside?.238:profile?.probe||(cut?.32:state.landed?.73:.42)
      renderer.toneMappingExposure=inside?1.01:profile?.exposure||(cut?.99:state.landed?1.01:.86)
      renderer.localClippingEnabled=exploded
      renderer.clippingPlanes=cut&&!exploded?[cutPlane]:[]
@@ -352,7 +367,7 @@ export async function stage(canvas,state,camera,progress){
  function render(dt){
    clock+=dt
    const inside=adjust()
-   if(inside&&(optics||useOptics())){
+   if((inside||state.mode==='cutaway')&&(optics||useOptics())){
      if(!optics){
        optics=makeOptics(renderer,{tint:'vec3(.79,.82,.86)'})
        optics.resize(size.x,size.y,state.high)
@@ -372,4 +387,8 @@ export async function stage(canvas,state,camera,progress){
  }
  resize()
  return {render,resize,pick,dispose}
+}
+
+function geomHasPlate(geometry,id){
+ return geometry.hasAttribute('uv')&&['D3 PLAN','D2 PLAN','MEDICAL','REHEAT A','REHEAT B','OPTICAL','SIGNALS','SPINDLE','DEPOSITION','DC ROUTING','ROLLER'].includes(id.slice(6))
 }

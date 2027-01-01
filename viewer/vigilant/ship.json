@@ -10601,7 +10601,7 @@
       "purpose": "Dispatch a crawler with the frame and pressure reports in view. Return each chassis to its own charging cradle.",
       "equipment": [
         "D8 units 03–06",
-        "Patchboard",
+        "Service network",
         "Hull and tether kits"
       ]
     },
@@ -10960,7 +10960,7 @@
       "equipment": [
         "Twin picket receivers",
         "Write-once archive",
-        "Voice patchboard",
+        "Optical cross-connect",
         "Mail safe"
       ]
     },
@@ -49474,11 +49474,53 @@
   ],
   "fixtures": [
     [
+      -5.921,
+      -0.477,
+      35.413,
+      4.0,
+      true
+    ],
+    [
+      -7.027,
+      -1.138,
+      38.618,
+      6.0,
+      true
+    ],
+    [
+      5.921,
+      -0.477,
+      35.413,
+      4.0,
+      true
+    ],
+    [
+      7.06,
+      -0.794,
+      38.668,
+      6.0,
+      false
+    ],
+    [
+      3.034,
+      -0.879,
+      69.482,
+      7.0,
+      false
+    ],
+    [
       -13.713,
       -0.846,
       50.374,
       11.0,
       true
+    ],
+    [
+      -7.201,
+      -0.798,
+      74.299,
+      8.0,
+      false
     ],
     [
       -8.693,
@@ -49513,6 +49555,20 @@
       -1.016,
       65.545,
       10.0,
+      true
+    ],
+    [
+      7.158,
+      -0.836,
+      74.299,
+      10.0,
+      false
+    ],
+    [
+      8.568,
+      -1.139,
+      75.536,
+      7.0,
       true
     ],
     [
@@ -49584,6 +49640,48 @@
       50.638,
       2.3,
       true
+    ],
+    [
+      -6.312,
+      3.316,
+      36.112,
+      5.0,
+      true
+    ],
+    [
+      5.738,
+      3.598,
+      36.25,
+      6.0,
+      false
+    ],
+    [
+      6.833,
+      3.279,
+      37.808,
+      9.0,
+      true
+    ],
+    [
+      5.625,
+      3.027,
+      31.553,
+      7.0,
+      false
+    ],
+    [
+      6.849,
+      3.654,
+      33.69,
+      8.0,
+      false
+    ],
+    [
+      3.339,
+      3.395,
+      32.881,
+      7.0,
+      false
     ],
     [
       -7.14,
@@ -51345,6 +51443,161 @@
   ],
   "lighting": [
     {
+      "id": "berthP",
+      "zone": "deck",
+      "room": "01-P03",
+      "role": "task",
+      "position": [
+        -5.921,
+        -0.477,
+        35.413
+      ],
+      "power": 4.0,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.617,
+        0.064
+      ]
+    },
+    {
+      "id": "galley",
+      "zone": "deck",
+      "room": "01-P05",
+      "role": "task",
+      "position": [
+        -7.027,
+        -1.138,
+        38.618
+      ],
+      "power": 6.0,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "size": [
+        1.55,
+        0.064
+      ]
+    },
+    {
+      "id": "berthS",
+      "zone": "deck",
+      "room": "01-S03",
+      "role": "task",
+      "position": [
+        5.921,
+        -0.477,
+        35.413
+      ],
+      "power": 4.0,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        0.617,
+        0.064
+      ]
+    },
+    {
+      "id": "doctor",
+      "zone": "deck",
+      "room": "01-S05",
+      "role": "task",
+      "position": [
+        7.06,
+        -0.794,
+        38.668
+      ],
+      "power": 6.0,
+      "color": [
+        0.72,
+        0.87,
+        1.0
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "size": [
+        1.138,
+        0.064
+      ]
+    },
+    {
+      "id": "press",
+      "zone": "deck",
+      "room": "01-S10",
+      "role": "task",
+      "position": [
+        3.034,
+        -0.879,
+        69.482
+      ],
+      "power": 7.0,
+      "color": [
+        0.72,
+        0.87,
+        1.0
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "size": [
+        1.139,
+        0.064
+      ]
+    },
+    {
       "id": "helm",
       "zone": "deck",
       "room": "01-P07",
@@ -51372,6 +51625,37 @@
       ],
       "size": [
         1.136,
+        0.064
+      ]
+    },
+    {
+      "id": "d8transfer",
+      "zone": "deck",
+      "room": "01-P12",
+      "role": "task",
+      "position": [
+        -7.201,
+        -0.798,
+        74.299
+      ],
+      "power": 8.0,
+      "color": [
+        0.72,
+        0.87,
+        1.0
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "size": [
+        1.239,
         0.064
       ]
     },
@@ -51527,6 +51811,68 @@
       ],
       "size": [
         0.62,
+        0.064
+      ]
+    },
+    {
+      "id": "optic",
+      "zone": "deck",
+      "room": "01-S12",
+      "role": "task",
+      "position": [
+        7.158,
+        -0.836,
+        74.299
+      ],
+      "power": 10.0,
+      "color": [
+        0.72,
+        0.87,
+        1.0
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "size": [
+        1.11,
+        0.064
+      ]
+    },
+    {
+      "id": "vault",
+      "zone": "deck",
+      "room": "01-S12",
+      "role": "task",
+      "position": [
+        8.568,
+        -1.139,
+        75.536
+      ],
+      "power": 7.0,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "size": [
+        0.619,
         0.064
       ]
     },
@@ -51837,6 +52183,192 @@
       ],
       "size": [
         0.694,
+        0.064
+      ]
+    },
+    {
+      "id": "pantry",
+      "zone": "upper",
+      "room": "03-P01",
+      "role": "task",
+      "position": [
+        -6.312,
+        3.316,
+        36.112
+      ],
+      "power": 5.0,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        2.123,
+        0.064
+      ]
+    },
+    {
+      "id": "deposition",
+      "zone": "upper",
+      "room": "03-S01",
+      "role": "task",
+      "position": [
+        5.738,
+        3.598,
+        36.25
+      ],
+      "power": 6.0,
+      "color": [
+        0.72,
+        0.87,
+        1.0
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        1.23,
+        0.064
+      ]
+    },
+    {
+      "id": "spindle",
+      "zone": "upper",
+      "room": "03-S01",
+      "role": "task",
+      "position": [
+        6.833,
+        3.279,
+        37.808
+      ],
+      "power": 9.0,
+      "color": [
+        1.0,
+        0.75,
+        0.49
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "size": [
+        1.47,
+        0.064
+      ]
+    },
+    {
+      "id": "d8line",
+      "zone": "upper",
+      "room": "03-S02",
+      "role": "task",
+      "position": [
+        5.625,
+        3.027,
+        31.553
+      ],
+      "power": 7.0,
+      "color": [
+        0.72,
+        0.87,
+        1.0
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "size": [
+        2.78,
+        0.064
+      ]
+    },
+    {
+      "id": "d8test",
+      "zone": "upper",
+      "room": "03-S02",
+      "role": "task",
+      "position": [
+        6.849,
+        3.654,
+        33.69
+      ],
+      "power": 8.0,
+      "color": [
+        0.72,
+        0.87,
+        1.0
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "size": [
+        1.21,
+        0.064
+      ]
+    },
+    {
+      "id": "d8stock",
+      "zone": "upper",
+      "room": "03-S02",
+      "role": "task",
+      "position": [
+        3.339,
+        3.395,
+        32.881
+      ],
+      "power": 7.0,
+      "color": [
+        0.72,
+        0.87,
+        1.0
+      ],
+      "aim": [
+        0.0,
+        -1.0,
+        -0.0
+      ],
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "size": [
+        2.474,
         0.064
       ]
     },
@@ -59632,9 +60164,9 @@
     }
   },
   "triangles": {
-    "skin": 598806,
+    "skin": 809378,
     "service": 464472,
-    "inside": 5029095
+    "inside": 6409538
   },
   "groups": {
     "skin_0": {
@@ -61975,140 +62507,120 @@
     },
     "inside_151": {
       "layer": "inside",
-      "screen": "panel/01  CHASSIS",
-      "system": "upper"
-    },
-    "inside_152": {
-      "layer": "inside",
-      "screen": "panel/02  DRIVE",
-      "system": "upper"
-    },
-    "inside_153": {
-      "layer": "inside",
-      "screen": "panel/03  LINK",
-      "system": "upper"
-    },
-    "inside_154": {
-      "layer": "inside",
       "screen": "panel/AP",
       "system": "deck"
     },
-    "inside_155": {
+    "inside_152": {
       "layer": "inside",
       "screen": "panel/AS",
       "system": "deck"
     },
-    "inside_156": {
+    "inside_153": {
       "layer": "inside",
       "screen": "panel/DC DISPATCH",
       "system": "repair"
     },
-    "inside_157": {
+    "inside_154": {
       "layer": "inside",
       "screen": "panel/FEED 1",
       "system": "serviceDeck"
     },
-    "inside_158": {
+    "inside_155": {
       "layer": "inside",
       "screen": "panel/FEED 2",
       "system": "serviceDeck"
     },
-    "inside_159": {
+    "inside_156": {
       "layer": "inside",
       "screen": "panel/FEED 3",
       "system": "serviceDeck"
     },
-    "inside_160": {
+    "inside_157": {
       "layer": "inside",
       "screen": "panel/FEED 4",
       "system": "serviceDeck"
     },
-    "inside_161": {
+    "inside_158": {
       "layer": "inside",
       "screen": "panel/FEED 5",
       "system": "serviceDeck"
     },
-    "inside_162": {
+    "inside_159": {
       "layer": "inside",
       "screen": "panel/FP",
       "system": "deck"
     },
-    "inside_163": {
+    "inside_160": {
       "layer": "inside",
       "screen": "panel/FS",
       "system": "deck"
     },
-    "inside_164": {
+    "inside_161": {
       "layer": "inside",
       "screen": "panel/HP",
       "system": "deck"
     },
-    "inside_165": {
+    "inside_162": {
       "layer": "inside",
       "screen": "panel/HS",
       "system": "deck"
     },
-    "inside_166": {
+    "inside_163": {
       "layer": "inside",
       "screen": "panel/LIBRARY",
       "system": "upper"
     },
-    "inside_167": {
+    "inside_164": {
       "layer": "inside",
       "screen": "panel/LOAD",
       "system": "upper"
     },
-    "inside_168": {
+    "inside_165": {
       "layer": "inside",
       "screen": "panel/LOOP P",
       "system": "deck"
     },
-    "inside_169": {
+    "inside_166": {
       "layer": "inside",
       "screen": "panel/RELIEF HELM",
       "system": "deck"
     },
-    "inside_170": {
-      "layer": "inside",
-      "screen": "panel/SIGNALS",
-      "system": "signals"
-    },
-    "inside_171": {
+    "inside_167": {
       "layer": "inside",
       "screen": "panel/WATCH",
       "system": "upper"
     },
-    "inside_172": {
+    "inside_168": {
       "layer": "inside",
       "screen": "panel/captain",
       "system": "deck"
     },
-    "inside_173": {
+    "inside_169": {
       "layer": "inside",
       "screen": "panel/navigation",
       "system": "deck"
     },
-    "inside_174": {
+    "inside_170": {
       "layer": "inside",
       "screen": "panel/operations",
       "system": "deck"
     },
-    "inside_175": {
+    "inside_171": {
       "layer": "inside",
       "screen": "panel/pilot",
       "system": "deck"
     },
-    "inside_176": {
+    "inside_172": {
       "layer": "inside",
       "screen": "panel/sensor",
       "system": "deck"
     },
-    "inside_177": {
+    "inside_173": {
       "layer": "inside",
       "screen": "panel/systems",
       "system": "deck"
     },
-    "aftP_178": {
+    "aftP_174": {
       "gate": "aftP",
       "layer": "inside",
       "move": [
@@ -62122,7 +62634,7 @@
       ],
       "system": "deck"
     },
-    "aftP_179": {
+    "aftP_175": {
       "gate": "aftP",
       "layer": "inside",
       "move": [
@@ -62136,7 +62648,7 @@
       ],
       "system": "deck"
     },
-    "aftS_180": {
+    "aftS_176": {
       "gate": "aftS",
       "layer": "inside",
       "move": [
@@ -62150,7 +62662,7 @@
       ],
       "system": "deck"
     },
-    "aftS_181": {
+    "aftS_177": {
       "gate": "aftS",
       "layer": "inside",
       "move": [
@@ -62164,19 +62676,23 @@
       ],
       "system": "deck"
     },
-    "inside_182": {
+    "inside_178": {
       "layer": "inside",
       "system": "stations"
     },
-    "inside_183": {
+    "inside_179": {
       "layer": "inside",
       "system": "drive"
     },
-    "inside_184": {
+    "inside_180": {
       "layer": "inside",
       "system": "thrust"
     },
-    "rec_185": {
+    "skin_181": {
+      "layer": "skin",
+      "system": "fitting"
+    },
+    "rec_182": {
       "gate": "rec",
       "layer": "inside",
       "move": [
@@ -62190,7 +62706,7 @@
       ],
       "system": "upper"
     },
-    "rec_186": {
+    "rec_183": {
       "gate": "rec",
       "layer": "inside",
       "move": [
@@ -62204,7 +62720,7 @@
       ],
       "system": "upper"
     },
-    "watchS_187": {
+    "watchS_184": {
       "gate": "watchS",
       "layer": "inside",
       "move": [
@@ -62218,7 +62734,7 @@
       ],
       "system": "deck"
     },
-    "watchS_188": {
+    "watchS_185": {
       "gate": "watchS",
       "layer": "inside",
       "move": [
@@ -62232,21 +62748,133 @@
       ],
       "system": "deck"
     },
+    "inside_186": {
+      "layer": "inside",
+      "screen": "panel/01  CHASSIS",
+      "system": "upper"
+    },
+    "inside_187": {
+      "layer": "inside",
+      "screen": "panel/02  DRIVE",
+      "system": "upper"
+    },
+    "inside_188": {
+      "layer": "inside",
+      "screen": "panel/03  LINK",
+      "system": "upper"
+    },
     "inside_189": {
+      "layer": "inside",
+      "screen": "panel/D2 PLAN",
+      "system": "serviceDeck"
+    },
+    "inside_190": {
+      "layer": "inside",
+      "screen": "panel/D3 PLAN",
+      "system": "upper"
+    },
+    "inside_191": {
+      "layer": "inside",
+      "screen": "panel/DC ROUTING",
+      "system": "repair"
+    },
+    "inside_192": {
+      "layer": "inside",
+      "screen": "panel/DEPOSITION",
+      "system": "upper"
+    },
+    "inside_193": {
+      "layer": "inside",
+      "screen": "panel/MEDICAL",
+      "system": "deck"
+    },
+    "inside_194": {
+      "layer": "inside",
+      "screen": "panel/OPTICAL",
+      "system": "signals"
+    },
+    "inside_195": {
+      "layer": "inside",
+      "screen": "panel/REHEAT A",
+      "system": "upper"
+    },
+    "inside_196": {
+      "layer": "inside",
+      "screen": "panel/REHEAT B",
+      "system": "upper"
+    },
+    "inside_197": {
+      "layer": "inside",
+      "screen": "panel/ROLLER",
+      "system": "upper"
+    },
+    "inside_198": {
+      "layer": "inside",
+      "screen": "panel/SIGNALS",
+      "system": "signals"
+    },
+    "inside_199": {
+      "layer": "inside",
+      "screen": "panel/SPINDLE",
+      "system": "upper"
+    },
+    "inside_200": {
       "layer": "inside",
       "system": "consoles"
     },
-    "inside_190": {
+    "inside_201": {
       "layer": "inside",
       "screen": "forward",
       "system": "deck"
     },
-    "inside_191": {
+    "inside_202": {
       "layer": "inside",
       "screen": "aft",
       "system": "deck"
     },
-    "privacy1_192": {
+    "picketS_203": {
+      "gate": "picketS",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.42,
+          6.5,
+          0,
+          0
+        ],
+        [
+          0.42,
+          1,
+          13,
+          4,
+          -9
+        ]
+      ],
+      "system": "fitting"
+    },
+    "picketP_204": {
+      "gate": "picketP",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.42,
+          -6.5,
+          0,
+          0
+        ],
+        [
+          0.42,
+          1,
+          -13,
+          4,
+          -9
+        ]
+      ],
+      "system": "fitting"
+    },
+    "privacy1_205": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -62260,7 +62888,7 @@
       ],
       "system": "deck"
     },
-    "privacy1_193": {
+    "privacy1_206": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -62274,7 +62902,7 @@
       ],
       "system": "deck"
     },
-    "privacy1_194": {
+    "privacy1_207": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -62288,7 +62916,7 @@
       ],
       "system": "deck"
     },
-    "privacy1_195": {
+    "privacy1_208": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -62302,7 +62930,7 @@
       ],
       "system": "deck"
     },
-    "privacy1_196": {
+    "privacy1_209": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -62316,7 +62944,7 @@
       ],
       "system": "deck"
     },
-    "privacy1_197": {
+    "privacy1_210": {
       "gate": "privacy1",
       "layer": "inside",
       "move": [
@@ -62330,7 +62958,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_198": {
+    "privacy2_211": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -62344,7 +62972,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_199": {
+    "privacy2_212": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -62358,7 +62986,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_200": {
+    "privacy2_213": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -62372,7 +63000,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_201": {
+    "privacy2_214": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -62386,7 +63014,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_202": {
+    "privacy2_215": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -62400,7 +63028,7 @@
       ],
       "system": "deck"
     },
-    "privacy2_203": {
+    "privacy2_216": {
       "gate": "privacy2",
       "layer": "inside",
       "move": [
@@ -62414,7 +63042,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_204": {
+    "privacy3_217": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62428,7 +63056,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_205": {
+    "privacy3_218": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62442,7 +63070,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_206": {
+    "privacy3_219": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62456,7 +63084,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_207": {
+    "privacy3_220": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62470,7 +63098,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_208": {
+    "privacy3_221": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62484,7 +63112,7 @@
       ],
       "system": "deck"
     },
-    "privacy3_209": {
+    "privacy3_222": {
       "gate": "privacy3",
       "layer": "inside",
       "move": [
@@ -62498,7 +63126,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_210": {
+    "privacy4_223": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62512,7 +63140,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_211": {
+    "privacy4_224": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62526,7 +63154,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_212": {
+    "privacy4_225": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62540,7 +63168,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_213": {
+    "privacy4_226": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62554,7 +63182,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_214": {
+    "privacy4_227": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62568,7 +63196,7 @@
       ],
       "system": "deck"
     },
-    "privacy4_215": {
+    "privacy4_228": {
       "gate": "privacy4",
       "layer": "inside",
       "move": [
@@ -62582,7 +63210,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_216": {
+    "privacy5_229": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62596,7 +63224,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_217": {
+    "privacy5_230": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62610,7 +63238,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_218": {
+    "privacy5_231": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62624,7 +63252,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_219": {
+    "privacy5_232": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62638,7 +63266,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_220": {
+    "privacy5_233": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62652,7 +63280,7 @@
       ],
       "system": "deck"
     },
-    "privacy5_221": {
+    "privacy5_234": {
       "gate": "privacy5",
       "layer": "inside",
       "move": [
@@ -62666,7 +63294,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_222": {
+    "privacy6_235": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62680,7 +63308,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_223": {
+    "privacy6_236": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62694,7 +63322,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_224": {
+    "privacy6_237": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62708,7 +63336,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_225": {
+    "privacy6_238": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62722,7 +63350,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_226": {
+    "privacy6_239": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62736,7 +63364,7 @@
       ],
       "system": "deck"
     },
-    "privacy6_227": {
+    "privacy6_240": {
       "gate": "privacy6",
       "layer": "inside",
       "move": [
@@ -62750,11 +63378,11 @@
       ],
       "system": "deck"
     },
-    "inside_228": {
+    "inside_241": {
       "layer": "inside",
       "system": "frames"
     },
-    "jtbowP_229": {
+    "jtbowP_242": {
       "gate": "jtbowP",
       "layer": "inside",
       "move": [
@@ -62768,7 +63396,7 @@
       ],
       "system": "tubes"
     },
-    "jtbowP_230": {
+    "jtbowP_243": {
       "gate": "jtbowP",
       "layer": "inside",
       "move": [
@@ -62782,7 +63410,7 @@
       ],
       "system": "tubes"
     },
-    "jtbowS_231": {
+    "jtbowS_244": {
       "gate": "jtbowS",
       "layer": "inside",
       "move": [
@@ -62796,7 +63424,7 @@
       ],
       "system": "tubes"
     },
-    "jtbowS_232": {
+    "jtbowS_245": {
       "gate": "jtbowS",
       "layer": "inside",
       "move": [
@@ -62810,7 +63438,7 @@
       ],
       "system": "tubes"
     },
-    "alcoveP_233": {
+    "alcoveP_246": {
       "gate": "alcoveP",
       "layer": "inside",
       "move": [
@@ -62824,7 +63452,7 @@
       ],
       "system": "deck"
     },
-    "alcoveP_234": {
+    "alcoveP_247": {
       "gate": "alcoveP",
       "layer": "inside",
       "move": [
@@ -62838,7 +63466,7 @@
       ],
       "system": "deck"
     },
-    "annexP_235": {
+    "annexP_248": {
       "gate": "annexP",
       "layer": "inside",
       "move": [
@@ -62852,7 +63480,7 @@
       ],
       "system": "deck"
     },
-    "annexP_236": {
+    "annexP_249": {
       "gate": "annexP",
       "layer": "inside",
       "move": [
@@ -62866,15 +63494,15 @@
       ],
       "system": "deck"
     },
-    "inside_237": {
+    "inside_250": {
       "layer": "inside",
       "system": "lockers"
     },
-    "inside_238": {
+    "inside_251": {
       "layer": "inside",
       "system": "signals"
     },
-    "officeS_239": {
+    "officeS_252": {
       "gate": "officeS",
       "layer": "inside",
       "move": [
@@ -62888,7 +63516,7 @@
       ],
       "system": "deck"
     },
-    "officeS_240": {
+    "officeS_253": {
       "gate": "officeS",
       "layer": "inside",
       "move": [
@@ -62902,7 +63530,7 @@
       ],
       "system": "deck"
     },
-    "annexS_241": {
+    "annexS_254": {
       "gate": "annexS",
       "layer": "inside",
       "move": [
@@ -62916,7 +63544,7 @@
       ],
       "system": "deck"
     },
-    "annexS_242": {
+    "annexS_255": {
       "gate": "annexS",
       "layer": "inside",
       "move": [
@@ -62930,11 +63558,11 @@
       ],
       "system": "deck"
     },
-    "inside_243": {
+    "inside_256": {
       "layer": "inside",
       "system": "yoke"
     },
-    "splitAft_244": {
+    "splitAft_257": {
       "gate": "splitAft",
       "layer": "inside",
       "move": [
@@ -62948,7 +63576,7 @@
       ],
       "system": "deck"
     },
-    "splitAft_245": {
+    "splitAft_258": {
       "gate": "splitAft",
       "layer": "inside",
       "move": [
@@ -62962,7 +63590,7 @@
       ],
       "system": "deck"
     },
-    "splitFore_246": {
+    "splitFore_259": {
       "gate": "splitFore",
       "layer": "inside",
       "move": [
@@ -62976,7 +63604,7 @@
       ],
       "system": "deck"
     },
-    "splitFore_247": {
+    "splitFore_260": {
       "gate": "splitFore",
       "layer": "inside",
       "move": [
@@ -62989,548 +63617,12 @@
         ]
       ],
       "system": "deck"
-    },
-    "inside_248": {
-      "layer": "inside",
-      "system": "isolation"
-    },
-    "B1P_249": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "B1P"
-    },
-    "B1S_250": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "B1S"
-    },
-    "B2P_251": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "B2P"
-    },
-    "B2S_252": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "B2S"
-    },
-    "B3P_253": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "B3P"
-    },
-    "B3S_254": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "B3S"
-    },
-    "B4P_255": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "B4P"
-    },
-    "B4S_256": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "B4S"
-    },
-    "B5P_257": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "B5P"
-    },
-    "B5S_258": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "B5S"
-    },
-    "WP_259": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "WP"
-    },
-    "WS_260": {
-      "layer": "inside",
-      "system": "beds",
-      "tank": "WS"
     },
     "inside_261": {
       "layer": "inside",
-      "system": "harness"
+      "system": "isolation"
     },
-    "jtwingP_262": {
-      "gate": "jtwingP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          1.148,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingP_263": {
-      "gate": "jtwingP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.922,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingP_264": {
-      "gate": "jtwingP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.696,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingP_265": {
-      "gate": "jtwingP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.47,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingP_266": {
-      "gate": "jtwingP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.244,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingS_267": {
-      "gate": "jtwingS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          1.148,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingS_268": {
-      "gate": "jtwingS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.922,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingS_269": {
-      "gate": "jtwingS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.696,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingS_270": {
-      "gate": "jtwingS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.47,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtwingS_271": {
-      "gate": "jtwingS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.244,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "liftAft_272": {
-      "gate": "liftAft",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          -0.56,
-          0,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "liftAft_273": {
-      "gate": "liftAft",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0.56,
-          0,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "inside_274": {
-      "layer": "inside",
-      "system": "ladders"
-    },
-    "washP_275": {
-      "gate": "washP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          -0.4285
-        ]
-      ],
-      "system": "deck"
-    },
-    "washP_276": {
-      "gate": "washP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          0.4285
-        ]
-      ],
-      "system": "deck"
-    },
-    "washS_277": {
-      "gate": "washS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          -0.4285
-        ]
-      ],
-      "system": "deck"
-    },
-    "washS_278": {
-      "gate": "washS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          0.4285
-        ]
-      ],
-      "system": "deck"
-    },
-    "workS_279": {
-      "gate": "workS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          -0.555,
-          0,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "workS_280": {
-      "gate": "workS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0.555,
-          0,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "battery_281": {
-      "gate": "battery",
-      "layer": "skin",
-      "move": [
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          13,
-          -5.9,
-          6.148,
-          36.27
-        ]
-      ]
-    },
-    "battery_282": {
-      "gate": "battery",
-      "layer": "skin",
-      "move": [
-        [
-          0,
-          0.74,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          19,
-          -5.9,
-          6.148,
-          36.27
-        ],
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          13,
-          -5.9,
-          6.148,
-          36.27
-        ]
-      ]
-    },
-    "battery_283": {
-      "gate": "battery",
-      "layer": "skin",
-      "move": [
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          -13,
-          5.9,
-          6.148,
-          36.27
-        ]
-      ]
-    },
-    "battery_284": {
-      "gate": "battery",
-      "layer": "skin",
-      "move": [
-        [
-          0,
-          0.74,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          19,
-          5.9,
-          6.148,
-          36.27
-        ],
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          -13,
-          5.9,
-          6.148,
-          36.27
-        ]
-      ]
-    },
-    "battery_285": {
-      "gate": "battery",
-      "layer": "skin",
-      "move": [
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          13,
-          -9.83,
-          -5.237,
-          65.38
-        ]
-      ]
-    },
-    "battery_286": {
-      "gate": "battery",
-      "layer": "skin",
-      "move": [
-        [
-          0,
-          0.74,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          -19,
-          -9.83,
-          -5.237,
-          65.38
-        ],
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          13,
-          -9.83,
-          -5.237,
-          65.38
-        ]
-      ]
-    },
-    "battery_287": {
-      "gate": "battery",
-      "layer": "skin",
-      "move": [
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          -13,
-          9.83,
-          -5.237,
-          65.38
-        ]
-      ]
-    },
-    "battery_288": {
-      "gate": "battery",
-      "layer": "skin",
-      "move": [
-        [
-          0,
-          0.74,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          -19,
-          9.83,
-          -5.237,
-          65.38
-        ],
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          -13,
-          9.83,
-          -5.237,
-          65.38
-        ]
-      ]
-    },
-    "strike_289": {
+    "strike_262": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63550,7 +63642,7 @@
         ]
       ]
     },
-    "strike_290": {
+    "strike_263": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63570,7 +63662,7 @@
         ]
       ]
     },
-    "strike_291": {
+    "strike_264": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63590,7 +63682,7 @@
         ]
       ]
     },
-    "strike_292": {
+    "strike_265": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63610,7 +63702,7 @@
         ]
       ]
     },
-    "strike_293": {
+    "strike_266": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63630,7 +63722,7 @@
         ]
       ]
     },
-    "strike_294": {
+    "strike_267": {
       "gate": "strike",
       "layer": "skin",
       "move": [
@@ -63647,6 +63739,542 @@
           0,
           4.461,
           70.002
+        ]
+      ]
+    },
+    "B1P_268": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "B1P"
+    },
+    "B1S_269": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "B1S"
+    },
+    "B2P_270": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "B2P"
+    },
+    "B2S_271": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "B2S"
+    },
+    "B3P_272": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "B3P"
+    },
+    "B3S_273": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "B3S"
+    },
+    "B4P_274": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "B4P"
+    },
+    "B4S_275": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "B4S"
+    },
+    "B5P_276": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "B5P"
+    },
+    "B5S_277": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "B5S"
+    },
+    "WP_278": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "WP"
+    },
+    "WS_279": {
+      "layer": "inside",
+      "system": "beds",
+      "tank": "WS"
+    },
+    "inside_280": {
+      "layer": "inside",
+      "system": "harness"
+    },
+    "jtwingP_281": {
+      "gate": "jtwingP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          1.148,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingP_282": {
+      "gate": "jtwingP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.922,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingP_283": {
+      "gate": "jtwingP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.696,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingP_284": {
+      "gate": "jtwingP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.47,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingP_285": {
+      "gate": "jtwingP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.244,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingS_286": {
+      "gate": "jtwingS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          1.148,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingS_287": {
+      "gate": "jtwingS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.922,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingS_288": {
+      "gate": "jtwingS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.696,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingS_289": {
+      "gate": "jtwingS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.47,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtwingS_290": {
+      "gate": "jtwingS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.244,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "liftAft_291": {
+      "gate": "liftAft",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          -0.56,
+          0,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "liftAft_292": {
+      "gate": "liftAft",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0.56,
+          0,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "inside_293": {
+      "layer": "inside",
+      "system": "ladders"
+    },
+    "washP_294": {
+      "gate": "washP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.4285
+        ]
+      ],
+      "system": "deck"
+    },
+    "washP_295": {
+      "gate": "washP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.4285
+        ]
+      ],
+      "system": "deck"
+    },
+    "washS_296": {
+      "gate": "washS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          -0.4285
+        ]
+      ],
+      "system": "deck"
+    },
+    "washS_297": {
+      "gate": "washS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0.4285
+        ]
+      ],
+      "system": "deck"
+    },
+    "workS_298": {
+      "gate": "workS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          -0.555,
+          0,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "workS_299": {
+      "gate": "workS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0.555,
+          0,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "battery_300": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_301": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          19,
+          -5.9,
+          6.148,
+          36.27
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_302": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_303": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          19,
+          5.9,
+          6.148,
+          36.27
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_304": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -9.83,
+          -5.237,
+          65.38
+        ]
+      ]
+    },
+    "battery_305": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -19,
+          -9.83,
+          -5.237,
+          65.38
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -9.83,
+          -5.237,
+          65.38
+        ]
+      ]
+    },
+    "battery_306": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          9.83,
+          -5.237,
+          65.38
+        ]
+      ]
+    },
+    "battery_307": {
+      "gate": "battery",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -19,
+          9.83,
+          -5.237,
+          65.38
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          9.83,
+          -5.237,
+          65.38
         ]
       ]
     },
@@ -63693,5 +64321,5 @@
       96.0
     ]
   ],
-  "objects": 4338
+  "objects": 4370
 }

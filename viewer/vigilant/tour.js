@@ -1,60 +1,100 @@
-import {byId,accessById,aliases} from './views.js'
+import {byId,aliases} from './views.js'
 
-// One entry per composition. A maintenance route, room, opposite-handed
-// fitting or alternate seat may still be addressed by its permanent URL.
-// Its neighbours in the viewer are those of its parent composition.
-const groups=[
- ['Flight',[
-  'orbit flank','stern','bow','underside scoops collar','jovian','escort alongside'
- ]],
- ['Landed',[
-  'landed refuel carbon canisters aftercanisters forwardport afterstarboard','walkout',
-  'gear apronkeel','lift ride liftride'
- ]],
- ['Orbital transfer',['approach dock','dockshaft transfer transferLock']],
- ['Bridge',[
-  'command watch flightHall watchHall watchPlan','seatPilot seatNavigation seatCaptain seatSystems seatSensor seatOperations','backuphelm'
- ]],
- ['Crew',[
-  'berth berths shutter locker quarters wash washS','galley','mess pantry companion upperForward',
-  'board','exercise','quiet library offwatch','medical trauma aidRoute aidPlan'
- ]],
- ['Operations',[
-  'suits rescuePacks manifold','dcport crawlerBay patchPanel repairPlan',
-  'relayS mail radio','workshop bench toolroom','fabrication printer lathe materials machinePlan',
-  'droneline chassis droneTest parts robotPlan','galleryP galleryS junctionLow serviceFore serviceRun aftLadder',
-  'reclaim airPlant','jtwingP jtwingS jtkeelP jtkeelS jtbowP jtbowS jtwaistP jtwaistS topside strikeWatch escapeTop',
-  'engineering control diagnostics aftPlant seal ring afterCross afterPlan bypassP bypassS resupplyP resupplyS spine ladderP junction sightGlass drivewatch'
- ]],
- ['Mission',[
-  'battery railtrain bearing','beamguard emfaces tracker decoy foreEyes','payload lids strikeBank',
-  'mixed sleeves','picketOut pickets','withdrawal hammerfall'
- ]],
- ['Sections',[
-  'section longitudinal transverse stack bridgeSlice','deckplan serviceDeck upperdeck',
-  'quartersSlice wellSlice','liftSlice','plantSlice bedSlice coilSlice rackSlice spineSlice',
-  'exploded routes foreHarness junctions aftHarness watchService'
- ]],
- ['Engineering',[
-  'breech frames yoke receiver','liner narrowBeds cradle water tankage','life',
-  'magazine stores support','pulse restart shield','core coreS processor',
-  'drive winding nozzle thrust','thermal inlet plant routing separation press'
- ]]
-]
-const parent=new Map()
-export const catalog=[]
-for(const [group,rows] of groups){
- for(const row of rows){
-  const ids=row.split(' '),main=ids[0]
-  for(const id of ids){
-   if(!byId.has(id)||parent.has(id))throw Error('Unknown or repeated view '+id)
-   parent.set(id,main)
-  }
-  catalog.push({...byId.get(main),group})
- }
+// One sequence for the picker, arrow keys, touch gestures and gallery.
+const groups={
+ 'Flight':'orbit ringplane stern fittorchS fitfinS flank moonpass fitintake5P bow hammerfall withdrawal foreEyes underside scoops jovian escort alongside',
+ 'Mission':'debris railtrain fitR2S battery fitB2P beamguard emfaces fitemForeP tracker decoy payload fitforwardS strikeBank pickets picketOut fitpicketS',
+ 'Arrival':'cloudbreak lowpass landed apronBow gear fitgear1S apronkeel fitanchor2S fitscoopP refuel fitreact2P aftercanisters lift fitlift liftride walkout ride',
+ 'Orbital transfer':'approach collar dock dockshaft transfer',
+ 'Bridge':'command seatPilot seatNavigation seatCaptain watch seatSensor seatSystems seatOperations watchHall backuphelm',
+ 'Main deck':'junction ladderP companion berth locker wash berths shutter',
+ 'Off watch':'mess pantry galley board exercise quiet library',
+ 'Rescue':'medical trauma suits manifold rescuePacks',
+ 'Signals':'relayS radio mail',
+ 'Damage control':'dcport patchPanel crawlerBay bench workshop toolroom',
+ 'Fabrication':'fabrication printer materials lathe droneline chassis droneTest parts',
+ 'Pressure hull':'spine seal bypassP resupplyP afterCross drivewatch',
+ 'Life support':'serviceFore airPlant reclaim aftLadder',
+ 'Service deck':'serviceRun galleryP jtwingP junctionLow galleryS jtwingS',
+ 'Upper deck':'topside strikeWatch escapeTop',
+ 'Engineering':'engineering control diagnostics aftPlant',
+ 'Sections':'section deckplan upperdeck serviceDeck quartersSlice rackSlice liftSlice exploded',
+ 'Tankage':'plant tankage liner life',
+ 'Machinery':'breech receiver magazine sleeves pulse drive thermal winding'
 }
-const areas={Ordnance:'battery',Protection:'beamguard',Detection:'picketOut',Plant:'galleryP',Handling:'gear'}
+
+// Direct links, Access and the engineering overlays can open narrower studies.
+// Anchor their previous/next controls in the corresponding public subject.
+const studies={
+ 'command':'flightHall bridgeSlice',
+ 'watch':'watchPlan watchService',
+ 'section':'longitudinal transverse stack frames',
+ 'upperdeck':'upperForward spineSlice',
+ 'quartersSlice':'quarters offwatch',
+ 'wash':'washS',
+ 'medical':'aidRoute aidPlan',
+ 'suits':'fithatchP fithatchS',
+ 'relayS':'fittrunk',
+ 'fitpicketS':'fitpicketP',
+ 'dcport':'repairPlan',
+ 'fabrication':'machinePlan',
+ 'droneline':'robotPlan',
+ 'spine':'sightGlass ring routes',
+ 'afterCross':'afterPlan',
+ 'resupplyP':'resupplyS',
+ 'bypassP':'bypassS',
+ 'life':'support stores',
+ 'serviceRun':'jtbowP foreHarness jtbowS',
+ 'junctionLow':'jtwaistS junctions jtwaistP',
+ 'jtwingP':'jtkeelP aftHarness',
+ 'jtwingS':'jtkeelS',
+ 'thermal':'fitventP fitthermalP fitventS fitthermalS',
+ 'rackSlice':'wellSlice',
+ 'fitanchor2S':'fitanchor1P fitanchor2P fitanchor1S',
+ 'fitgear1S':'fitgear1P',
+ 'gear':'fitgear3P fitgear3S fitgear2S fitgear2P',
+ 'refuel':'fitfuelP forwardport fitfuelS carbon',
+ 'fitreact2P':'fitreactS fitreact2S fitreactP',
+ 'aftercanisters':'canisters afterstarboard',
+ 'fitscoopP':'fitscoopS inlet fitpurgeS fitpurgeP',
+ 'liner':'bedSlice narrowBeds cradle water',
+ 'plant':'plantSlice core processor coreS shield',
+ 'pulse':'routing separation press restart',
+ 'winding':'coilSlice',
+ 'drive':'thrust nozzle',
+ 'fittorchS':'fittorchP fittransomP fittransomS',
+ 'fitintake5P':'fitintake1P fitintake2P fitintake3P fitintake4P fitintake5S fitintake4S fitintake3S fitintake2S fitintake1S',
+ 'hammerfall':'fitsled',
+ 'foreEyes':'fitsight fitrangeP fitrangeS',
+ 'tracker':'fittrackForeP fittrackUpperP fittrackOutboardP fittrackLowerP fittrackQuarterP fittrackAftP fittrackAftS fittrackQuarterS fittrackLowerS fittrackOutboardS fittrackUpperS fittrackForeS',
+ 'fitemForeP':'fitemWaistP fitemQuarterP fitemQuarterS fitemWaistS fitemForeS',
+ 'decoy':'fitdecoyUpperP fitdecoyLowerP fitdecoyLowerS fitdecoyUpperS',
+ 'fitB2P':'fitB1P fitB3P fitB4P fitB5P fitB6P fitB6S fitB5S fitB4S fitB3S fitB2S fitB1S',
+ 'fitR2S':'fitR1P fitR2P bearing fitR1S yoke',
+ 'breech':'fitfixedP fitfixedS',
+ 'fitforwardS':'fitforwardP fitaftP fitaftS mixed',
+ 'strikeBank':'fitstrikeP fitstrikeS',
+ 'magazine':'lids',
+ 'transfer':'transferLock',
+ 'fitfinS':'fitfinP fitcool1S fitcool1P fitcool2P fitcool2S',
+ 'dock':'fitdock'
+}
+const position=new Map()
+export const catalog=[]
+function register(id,anchor){
+ const view=byId.get(id)
+ if(!view||position.has(id))throw Error('Unknown or repeated view '+id)
+ position.set(id,anchor)
+ if(view.panelId)position.set(view.panelId,anchor)
+ return view
+}
+for(const [group,row] of Object.entries(groups)){
+ for(const id of row.split(' '))catalog.push({...register(id,id),group})
+}
+for(const [anchor,row] of Object.entries(studies)){
+ if(position.get(anchor)!==anchor)throw Error('Missing index anchor '+anchor)
+ for(const id of row.split(' '))register(id,anchor)
+}
 export function indexed(id){
- const access=accessById.get(id)
- return parent.get(aliases[id]||id) || areas[access?.group] || 'orbit'
+ return position.get(aliases[id]||id)||'orbit'
 }

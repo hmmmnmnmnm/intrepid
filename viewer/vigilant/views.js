@@ -1,3 +1,4 @@
+import {equipment} from './equipment.js'
 import {cameras} from './framing.js'
 import {panelName} from './panel-name.js'
 import {stations} from './stations.js'
@@ -7,6 +8,12 @@ const bank=(id,title,eye,target,text,focus)=>ship(id,title,eye,target,text,{grou
 export const aliases={bridge:'command',docking:'dock',crew:'berth',jump:'drive',power:'plant',surface:'landed',bays:'payload',intake:'scoops',hold:'workshop',lounge:'galley'}
 const list=[
  ship('orbit','Vigilant in orbit',[-65,38,-35],[0,0,42],'Look for the oxide-red bands and fin tips of Vigilant’s Red Watch livery. Drag to orbit and scroll to approach.'),
+ ship('ringplane','Ring plane crossing',[-79,51,-7],[0,0,43],'Look down the port armor seam toward the ring plane beyond the stern.',{env:'rings',fov:40}),
+ ship('moonpass','Above the lunar rim',[-22,104,123],[0,0,55],'Follow the spine from the raised tail fins to the forward observation ports against the lunar surface.',{env:'moon',fov:45}),
+ ship('debris','Belt patrol',[-46,14,122],[0,1,64],'The outer stabilizers flank the two torch housings as Vigilant crosses the asteroid belt.',{env:'belt',fov:46}),
+ ship('cloudbreak','Above the cloud deck',[-72,30,-19],[0,-1,40],'The leading edges of the shoulders stand out against the clouds.',{env:'atmosphere',fov:39}),
+ ship('lowpass','Canyon run',[-102,9,76],[0,0,52],'Follow the low profile of the hull against the canyon walls.',{env:'rocky',fov:36}),
+ ship('apronBow','Under the bow',[-25,-6.9,-22],[0,-.9,16],'From the apron the shield sled and twin bores sit high above the forward landing pads.',{env:'berth',fov:47}),
  ship('stern','Twin torch housings',[58,23,161],[0,1,66],'The two low torch housings sit under the stabilizers. The four converters feed a common power bus.'),
  ship('bow','Cold Bore bow',[-14,10,-56],[0,0,24],'The parallel bores and narrow gold line frame the shield sled.'),
  ship('flank','Long Shoulder',[-105,6,34],[0,0,48],'The silver shoulder follows the armor seam above the blue electronic arrays.'),
@@ -25,6 +32,7 @@ const list=[
  bank('pickets','Recoverable pickets',[-46,24,8],[-13,0,40],'Two independent sensor craft leave the shoulders laterally. Recover both before the next jump.','picketP'),
  bank('hammerfall','Hammerfall cradle',[17,18,-37],[0,0,7],'Inspect straight withdrawal and recovery. With the sled away, Vigilant loses bow protection. A spent projector needs inspection and 14.4 TWh to recharge.','sled'),
  ...stations,
+ ...equipment,
  ...spec.views.map(v=>({mode:'orbit',fov:v.mode==='walk'?76:43,...v}))
 ]
 const used=new Set()

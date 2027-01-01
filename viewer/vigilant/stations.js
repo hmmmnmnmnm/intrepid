@@ -50,8 +50,8 @@ top('pantry','Tea and hot lockers',[-4.68,37.47],[-6.25,35.69,1.11],'Two warmers
 top('exercise','Exercise station',[-4.226,34.879],[-6.58,33.802,.94],'Lock the feet into the short ergometer and clip the belt before starting. The load display lets the medic compare recovery on successive watches.',['rec'],65)
 top('quiet','Listening desk',[-4.857,33.848],[-5.716,31.496,1.13],'The archive plays through a headset. With the door to the mess shut, a crewmember can hear a letter from home over the ventilation fans.',undefined,63)
 top('library','Cartridge shelves',[-5.043,33.612],[-3.204,32.45,1.047],'The removable library mixes recordings, medical refreshers and printed service cards. The crew can read a drawing here when a link to the ship is down.')
-top('fabrication','Fabrication shop',[3.348,38.625],[6.421,36.609,1.015],'Two machines share a stock ledger. Print a seal carrier, machine its mating face and try it against the gauge before sending it below.',['shop'],65)
-top('printer','Deposition table',[5.221,37.713],[5.969,36.009,1.291],'The gantry builds up the bracket in layers from sealed feed cartridges. A finished part still needs a dimensional check before it goes to a pressure boundary.',undefined,56)
+top('fabrication','Fabrication shop',[3.348,38.625],[6.421,36.609,1.015],'A deposition arm lays down the vanes of a new impeller. The spindle on the right holds a valve stem for its finishing pass. Both stations draw from the same certified stock.',['shop'],65)
+top('printer','Deposition table',[5.221,37.713],[5.969,36.009,1.291],'The rotor fixture indexes each vane under the deposition head. A finished part still needs a dimensional check before assembly.',undefined,56)
 top('lathe','Machine bench',[4.906,37.317],[7.041,37.822,1.187],'The short spindle accepts valve stems and hinge pins. The chip pan keeps swarf out of the return air and the neighbouring drone assembly.',undefined,58)
 top('materials','Reclaim and feedstock',[4.624,36.701],[5.971,39.431,1.095],'Keep recovered stock separate from the certified billet drawers. A melted hull patch cannot be assumed to have its old strength.',undefined,62)
 top('droneline','Repair drone assembly',[4.294,34.823],[5.787,31.585,1.121],'The D8 line takes a frame through track fitting and controller installation. Build a replacement for a lost unit here. Check it on the rollers before adding it to the working six.',['shop'],62)
@@ -79,7 +79,7 @@ for(const [side,d,label] of [['P',-1,'Port'],['S',1,'Starboard']]){
  if(d<0)walk('jtwingP','Port torch tube',[-8.72,62],[-13.71,62,.512],'The port heat run passes the converter jacket and the cold side of the torch. Follow the grating outboard to the turn at the wing.',['jtwingP'],'service',85)
  else low('jtwing'+side,label+' torch tube',[6.64*d,62.17],[8.36*d,62,.75],'The outboard door leads to the heat plant, wing trackers and torch. The other door here takes the field route aft.')
  if(d>0)walk('jtkeelS','Starboard field tube',[7.74,63.31],[7.81,66.91,.584],'The first service panels on the way aft are the tether and lower rail. The return route turns inboard behind the starter.',['jtkeelS'],'service',84)
- else low('jtkeel'+side,label+' field tube',[7.74*d,64.07],[7.74*d,62.58,.58],'Looking forward from the field tube. Open the door to reach the after crossing. Turn around to follow the field run to the stern.',78)
+ else low('jtkeel'+side,label+' field tube',[7.74*d,64.07],[7.74*d,62.58,.58],'Looking forward from the field tube. The open door leads to the after crossing. Turn around to follow the field run to the stern.',78)
 }
 group='Main deck'
 walk('ladderP','Forward ladders',[-3.434,38.978],[-1.544,37.596,1.832],'The paired ladders leave a clear cross-passage behind the rungs. Step under a well and use E to ascend. The lower pressure seal stays clear.')
@@ -106,7 +106,7 @@ walk('crawlerBay','D8 ready rack',[-7.421,73.923],[-8.91,73.081,1.073],'Four num
 walk('patchPanel','Repair dispatch',[-8.346,74.934],[-6.915,74.201,1.337],'Local pressure, crawler control and strain reports share this board. Match the frame number on a remote image to the hull map before sending out a patch.')
 walk('relayS','Signals office',[7.7,71.963],[8.516,74.449,1.195],'Picket receivers and the write-once record live across the ship from damage control. The courier safe is at the far end.')
 walk('mail','Bonded mail safe',[7.414,74.763],[8.682,75.442,1.217],'A fast hull carries the news across the Reach long before a radio signal arrives. The receiving clerk returns a signed custody slip.')
-walk('radio','Emergency patchboard',[8.225,73.639],[6.901,74.319,1.454],'A manual patch can bring the scout’s voice to the relief helm even after a break in the bridge distribution panel.')
+walk('radio','Optical cross-connect',[8.225,73.639],[6.901,74.319,1.454],'The optical matrix routes the picket feeds to the relay and the local archive.')
 walk('bench','Crawler service',[2.134,65.763],[3.375,64.861,1.188],'Strip a fouled track or exchange a drive module on D1. Frames too damaged to repair go to the reclaim drawer on D3.')
 walk('toolroom','Field fabricator',[2.141,68.63],[3.346,69.507,1.143],'The small after machine makes a clamp at the point of use. Save measured work and large runs for the full upper shop.')
 walk('manifold','Suit checks',[-2.143,66.973],[-3.27,65.658,1.33],'The rescue lead checks the umbilical and helmet seals before releasing a suit from the wall. Count the six numbered packs again on return.')

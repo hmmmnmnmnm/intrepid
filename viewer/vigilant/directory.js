@@ -4,6 +4,7 @@ import './hardware.css'
 import {mountFitting} from './hardware.js'
 import {fittings,deckName,ladderName,directory,entries,trail,thresholds,hullReference,inspectLink} from './inspection.js'
 import {byId as views} from './views.js'
+import {indexed} from './tour.js'
 import spec from './ship.json' with {type:'json'}
 
 const gates=a=>(a.gates||[]).map(id=>spec.gates[id]?.title||id)
@@ -175,6 +176,9 @@ export function createDirectory(root,state,on,act,locator){
      make(body,'h4',caption);make(body,'p',text)
    }
    if(fitting){
+     const equipment=views.get(indexed(a.id))
+     make(body,'h4','Equipment view')
+     make(body,'button',equipment.title+' ›').dataset.equipment=equipment.id
      const opposite=peer(a)
      if(opposite){
        make(body,'h4','Opposite station')
@@ -257,6 +261,7 @@ export function createDirectory(root,state,on,act,locator){
    search.value='';filter.value='';refresh(current)
  }
  on(q('.r-notes'),'click',e=>{
+   if(e.target.dataset.equipment)return act('view',e.target.dataset.equipment)
    const row=byItem.get(e.target.dataset.goto)
    if(row){clear(row);show(row)}
  })
@@ -282,7 +287,8 @@ export function createDirectory(root,state,on,act,locator){
  return {
    open(term=''){
      switchTool('directory')
-     const closest=state.start?byItem.get(state.start.entry.id):byItem.get(state.outside)||itemsByView.get(state.id)
+     const linked=state.start?.entry.id||state.outside||views.get(state.id)?.panelId
+     const closest=byItem.get(linked)||itemsByView.get(state.id)
      search.value=term;filter.value='';refresh(closest||selected)
      if(matchMedia('(pointer:fine)').matches){search.focus({preventScroll:true});search.select()}
      else q('.iv-close').focus({preventScroll:true})
