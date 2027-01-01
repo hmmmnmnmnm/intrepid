@@ -25,7 +25,7 @@ function checkHome(read){
     /(viewer\/(?:vigilant\/(?:guide\/|choose\.(?:css|js))?)?|plans\.html)\?v=([0-9a-f]{12})/g,
     (link,path,rev)=>{
       if(!versions.has(path))versions.set(path,stamp(read('docs/'+path+(path.endsWith('/')?'index.html':''))))
-      if(versions.get(path)!==rev)throw Error('Stale briefing link to '+path+'. Run node site/build.mjs')
+      if(versions.get(path)!==rev)throw Error('Stale docs/index.html link to '+path+'. Run node site/build.mjs')
       return path
     })
   return versions.size===6 && digest(page)==='c8d100d2646c744e0466a16c1785062df380661c03f59611bb44f2c21bfb9180'
@@ -57,7 +57,7 @@ export function verifyIntrepid({cached=false,revision,inputsOnly=false}={}){
     exact('docs/viewer/index.html',viewer)
     exact('docs/plans.html',plans)
     for(const file of ['docs/power/index.html','docs/refuel/index.html'])exact(file,withLinks(original(file)))
-    if(!checkHome(read))bad.add('docs/index.html')
+    if(!bad.size&&!checkHome(read))bad.add('docs/index.html')
   }
   if(bad.size)throw Error('Intrepid is read-only outside a Gersham merge. Unexpected changes against '
     +upstream.slice(0,7)+':\n  '+[...bad].join('\n  '))
@@ -68,5 +68,6 @@ if(import.meta.main){
   const [mode,revision,...extra]=process.argv.slice(2)
   if(extra.length||!(mode==='--commit'?/^[\da-f]{40}$/.test(revision):!revision&&(!mode||mode==='--cached')))
     throw Error('Usage: node viewer/vigilant/guard.mjs [--cached | --commit SHA]')
-  verifyIntrepid({cached:mode==='--cached',revision})
+  try{verifyIntrepid({cached:mode==='--cached',revision})}
+  catch(error){console.error(error.message);process.exitCode=1}
 }

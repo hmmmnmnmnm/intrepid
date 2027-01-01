@@ -6,6 +6,8 @@
 
 A fresh visit opens in orbit. Vigilant has its own copy of Intrepid’s grouped view list with escort shortcuts, search terms and numbered views. The category and position in the lower left follow the active view. Use the arrows, bracket keys or a swipe across the name to step through the gallery. **V** opens the index. **/** searches by number, room or task.
 
+Choose **Location** to set the surroundings. Changing the camera keeps the selected sky. A view of deployed ground hardware takes you to Caldera 09, a transfer camera needs the station, and selecting a flight view from the apron returns you to orbit. Inside the ship, changing Location keeps your seat or walking position. Orbit framing, section height and tank selection also carry over where the camera is compatible. An unqualified link such as `#ringplane` opens the original photograph’s sky. `#ringplane?env=earth` opens the same angle over Earth.
+
 **J** opens Access. Search for the S3 landing pad to inspect its brake and downlock. **See outside** shows both struts and their shared foot. **Back to panel** restores the inspection. Service positions, alternate camera angles and transfer routes retain their direct links. When you arrive by one of these links, the arrows continue at the related gallery view.
 
 ## Escort refit
@@ -79,7 +81,9 @@ python3 -m http.server --bind 127.0.0.1 --directory docs 8786
 
 [Open R14](http://127.0.0.1:8786/viewer/vigilant/index.html#orbit) · [Compare the hulls](http://127.0.0.1:8786/viewer/vigilant/index.html#alongside) · [Separate the decks](http://127.0.0.1:8786/viewer/vigilant/index.html#exploded)
 
-For a copy that opens directly from disk, build the site first, then run `node viewer/vigilant/build.mjs --portable=/absolute/path/to/new-folder`. Keep the resulting directory together. Open `viewer/vigilant/index.html` in that copy. The portable build includes both models as local scripts for browsers with file access restrictions. The hosted edition uses binary glTF.
+For Vigilant alone, use `node viewer/vigilant/build.mjs`. Before checking or releasing the site, run `node site/build.mjs` to refresh the picker and its links. The [Intrepid guard](../../AGENTS.md) verifies the scout against the merged Gersham commit.
+
+For a copy that opens directly from disk, run `node viewer/vigilant/build.mjs --portable=/absolute/path/to/new-folder`. Keep the resulting directory together. Open `viewer/vigilant/index.html` in that copy. The portable build includes both models as local scripts for browsers with file access restrictions. The hosted edition uses binary glTF.
 
 ## Maintain the viewer
 
@@ -89,6 +93,7 @@ For a copy that opens directly from disk, build the site first, then run `node v
 - `mission.js` binds Operations, Endurance and Support to the viewer. `orders.js` holds the presets, station offsets and exercise state. `endurance.js` uses the guide’s ratings. `coverage.js` draws the sampled Guardian beam sectors.
 - `views.js` combines the ship cameras, the studies in `stations.js` and the exported crew and equipment views. The build generates the gallery and service index from `gallery.mjs` and `service.mjs`.
 - With the server running on port 8786 and Playwright installed, `node viewer/vigilant/plates.mjs` renders missing stills for the 145 public views, 160 additional studies, 101 inspection panels and two room details. To refresh specific frames append the stills directory and camera IDs. The two detail IDs are `room01-C04` and `room01-C05`. Set `PLAYWRIGHT_PATH`, `CHROME_PATH` or `FLEET_URL` to override local defaults.
+- Use `PORTRAIT=1` with `plates.mjs` for a 390 × 844 review. Use `ACCESS_EXTERIOR=1` for the 101 linked exterior angles. Supply a separate output directory as the first argument for each set, such as `ACCESS_EXTERIOR=1 PORTRAIT=1 node viewer/vigilant/plates.mjs /tmp/vigilant-outside-phone`. The standard desktop gallery uses 1440 × 810.
 - `tour.js` defines one public sequence for the viewer and gallery, plus the parents of unlisted locations. `framing.js` contains camera retakes and narrow-screen variants. `lighting.js` ranks compartment fixtures and accounts for door positions. `hardware.js` frames fittings from surveyed points. After changing views, regenerate the affected stills and rebuild the site.
 - `gear-clearance.test.mjs` checks the packed mesh independently of the controller. It requires 100 mm of horizontal clearance between the full reach of each lower R2 and B6 mount and every moving gear triangle at any extension.
 - `check.mjs` checks the models, cameras, fittings, operating interlocks and guide links. It replays every indexed route with only the listed thresholds open and checks both ends of each tube run. It does not calculate structural loads or fluid flow.

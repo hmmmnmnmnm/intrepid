@@ -43,7 +43,7 @@ const fragmentShader=`
    float envelope=smoothstep(-.71,.03,flow.x)*(1.-smoothstep(.38,1.,flow.z))*(1.-smoothstep(.52,1.,abs(flow.y)));
    // Fade only the gas between the eye and the grille in close inspection.
    float clarity=smoothstep(.4,2.9,flow.w)*mix(.75,1.,smoothstep(4.,10.,flow.w));
-   float density=(.57*streak+.118*mist.r+.11*hot)*envelope*clarity;
+   float density=(.39*streak+.076*mist.r+.075*hot)*envelope*clarity;
    vec3 light=mix(vec3(.21,.057,.016),vec3(2.15,1.74,1.07),smoothstep(.39,.73,.63*mist.g+.37*tone));
    light+=vec3(1.25,.56,.17)*(.85*hot+.6*streak*tone);
    gl_FragColor=vec4(light,density);

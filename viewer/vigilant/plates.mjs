@@ -4,14 +4,17 @@ import {mkdirSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {indexed} from './tour.js'
 import {allViews as presets} from './views.js'
-import {roomDetails,inspectShot,inspectLink} from './inspection.js'
+import {outside} from './hardware.js'
+import {fittings,roomDetails,inspectShot,inspectLink} from './inspection.js'
 const details=roomDetails.map(a=>({id:inspectShot(a),preset:a.view,title:a.title,fragment:inspectLink(a)}))
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright')
 const dir=resolve(process.argv[2]||'docs/viewer/vigilant/guide/stills')
 mkdirSync(dir,{recursive:true})
 const requested=new Set(process.argv.slice(3))
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:process.platform==='darwin'?['--enable-gpu','--use-angle=metal']:[]})
-const page=await browser.newPage({viewport:{width:1440,height:810},reducedMotion:'reduce'})
+const phone=process.env.PORTRAIT==='1'
+const viewport=phone?{width:390,height:844}:{width:1440,height:810}
+const page=await browser.newPage({viewport,isMobile:phone,hasTouch:phone,reducedMotion:'reduce'})
 const errors=[]
 page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,210))})
@@ -23,7 +26,13 @@ try{
   await page.keyboard.press('h')
   // Render requested proofs first. A partially completed batch can resume
   // without replacing successful plates from the same model revision.
-  const queue=[...presets,...details].sort((a,b)=>Number(requested.has(b.id))-Number(requested.has(a.id)))
+  // Access uses a separate exterior angle at each surveyed location.
+  const exterior=process.env.ACCESS_EXTERIOR==='1'
+  const cameras=exterior?[...fittings.keys()].map(panel=>{
+    const {id,title}=outside(panel)
+    return {id:panel,title,preset:id,fragment:id+'?outside='+panel}
+  }):[...presets,...details]
+  const queue=cameras.sort((a,b)=>Number(requested.has(b.id))-Number(requested.has(a.id)))
   for(const view of queue){
     const {id,title}=view
     const output=dir+'/'+id+'.jpg'
@@ -37,5 +46,5 @@ try{
     console.log(id)
     if(errors.length)throw Error(errors.join(' '))
   }
-  console.log('Checked',presets.length,'cameras and',details.length,'room details')
+  console.log('Finished',exterior?'exterior inspection':'gallery',queue.length,'available angles')
 } finally {await browser.close()}

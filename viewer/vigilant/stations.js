@@ -91,7 +91,7 @@ walk('locker','Personal lockers',[-5.89,37.118],[-5.819,39.442,1.256],'Each watc
 walk('shutter','Privacy shutters',[5.574,37.737],[6.811,36.525,1.325],'Compare the closed middle rack with the open ones. A latched shutter blocks ordinary monitoring. Breach, fire, medical collapse and a direct call still get through.',['privacy5'])
 walk('aidRoute','Medical approach',[3.369,38.561],[6.907,38.521,1.154],'Clear the cabin door before moving a litter through. The scanner parks on the outboard rail to leave a straight approach from the landing.',['cabinS'])
 walk('sightGlass','Bed isolation',[-.145,46.133],[-.897,47.515,1.301],'Match the B2P label with the service repeater overhead. A positive local indication is required before opening the connecting feed.')
-walk('seal','Spine isolation',[0,51.37],[0,52.79,1.279],'The paired doors enclose the section between the converters and the heat controls. One outboard bypass can keep a repair party moving.',['plantP','plantS'])
+walk('seal','Spine isolation',[0,51.37],[0,52.79,1.279],'The closed doors isolate the section between the converters and the heat controls. One outboard bypass can keep a repair party moving.',['plantP','plantS'])
 walk('aftPlant','After converter panel',[10.556,50.549],[11.101,52.066,1.301],'The after starboard watch reads converter output, cartridge mass and usable fraction. The other three units can stay online while this one is isolated.')
 walk('diagnostics','Environmental panel',[4.636,51.787],[5.32,50.106,1.29],'Check oxygen and water indications first. A simultaneous change on both sides can point to a shared service fault.',['plantS'])
 walk('backuphelm','Relief helm',[-13.592,51.738],[-13.712,50.171,1.298],'The protected repeater on the port side can hold a heading and trim a departure if command is cut off. It has no release circuit.',['alcoveP'])
@@ -126,7 +126,7 @@ cut('frames','Load paths',[-54,29,21],[0,0,45],3.13,'Isolated structure study. T
 cut('yoke','Bore saddles',[-16,14,2.72],[-5.89,0,14.373],1.25,'The slideways run inside paired longitudinal members. Eleven transverse saddles support each tube. The orange collars leave a clear route for the side conduits.',45,'frames breech')
 cut('breech','Fixed rail breech',[-9.92,4.45,32.929],[-5.888,0,28.94],1.52,'The end drum finishes ahead of the port watch room. The striped datum measures one metre. The two hard points take the load into the framing on either side of the tube.',44,'breech frames')
 cut('receiver','Sled receiver',[4.436,8.718,26.97],[0,.02,31.799],1.371,'Four buffered guides line up the returning sled. The twin recovery drums are behind the crosshead between the watch rooms.',43,'yoke')
-cut('cradle','Keel cradles',[-16.489,11.904,47.69],[-3.4,-2.086,50.28],-.65,'Crossmembers fit below the flooded beds and the uprights land in the gaps beside them. This view strips away the pressure corridors.',45,'beds thrust')
+cut('cradle','Keel cradles',[-16.489,11.904,47.69],[-3.4,-2.086,50.28],-.65,'Crossmembers fit below the flooded beds and the uprights land in the gaps beside them. This view strips away the pressure corridors.',45,'beds thrust frames')
 cut('thrust','Torch load ties',[.175,13.332,86.628],[8.634,-.24,81.134],2.052,'Four saddles bridge the gap from the field service space to the starboard torch pack. The narrow inboard members end before the cold restart enclosure.',41,'thrust drive')
 group='Engineering'
 cut('liner','B2P · Flooded liner',[-7.75,8.65,51.38],[-4.88,.61,47.515],.88,'The study bed exposes its inner liner and baffles. Graphite pellets are enlarged to show the spaces occupied by water. They do not show the true grain size.',39,'beds')
@@ -151,7 +151,7 @@ orbit('emfaces','Electronic arrays',[31.744,4.357,54.495],[18.505,.657,55.727],'
 orbit('tracker','Outboard trackers',[26.996,-1.084,68.687],[21.928,-.087,70.309],'The two edge windows observe across the starboard quarter. Their bearings remain useful while the nearby mounts turn.')
 orbit('decoy','Decoy shutters',[-24.129,8.351,55.924],[-18.511,2.706,58.91],'The shoulder bank covers the upper quarter. Count six shutters here and three matching banks distributed around the hull.')
 orbit('foreEyes','Bow tracking window',[3.513,-5.076,-5.727],[5.9,-1.403,.42],'The forward window looks along the fixed line from below the mouth. A separate return can confirm what the picket reported.')
-orbit('strikeBank','Open strike bank',[14.726,17.66,71.626],[4.197,4.073,66.997],'A single long-range bank has twenty-four positions. Both can open independently of the mixed cover groups.',['strike'])
+orbit('strikeBank','Starboard strike bank',[14.726,17.66,71.626],[4.197,4.073,66.997],'A single long-range bank has twenty-four positions. Both can open independently of the mixed cover groups.',['strike'])
 orbit('mixed','Forward mixed bank',[-14.768,17.529,41.78],[-5.028,4.175,44.974],'The six covers stand behind B6 and its aft stop. Compare this single row with the 36-cell bank beyond it.',['forward'])
 orbit('withdrawal','Sled clear',[21.207,10.946,-53.437],[0,.4,-20.415],'Hammerfall leaves along the centreline. Its own energy reserve must cover the detached interval. The bow loses its shield until recovery.',['sled'])
 orbit('picketOut','Port picket away',[-52.255,13.563,22.562],[-33.411,4.779,35.128],'One scout craft can extend the observing baseline while the other remains docked. The returning picket has to be secured before transition.',['picketP'])
@@ -161,16 +161,16 @@ group='Sections'
 cut('exploded','Three decks separated',[-74,39,40],[0,8.1,48],1.34,'From bottom to top, D1 holds the watches and bunks, D2 the inspection galleries and hull access tubes and D3 the mess and production shops. Slide the cut to lift the roofs. The vertical spacing here is for inspection only.',42,main+' upper '+service)
 
 group='Bridge'
-walk('throne','Captain’s chair',[-7.92,34.53],[-7.14,33.59,1.18],'Look for the amber side rails. The command seat and its controls rise together on a 180 mm platform. The aisle behind the seat stays open for watch changes.',[],'deck',73)
+walk('throne','Captain’s chair',[-7.92,34.53],[-7.14,33.59,1.18],'Look for the amber trim at shoulder height. The command seat and its controls rise together on a 180 mm platform. The aisle behind the seat stays open for watch changes.',[],'deck',73)
 stations.push({id:'plot',seat:'captain',title:'Common command plot',group,mode:'walk',zone:'deck',eye:[-7.14,-1.417,33.28],target:[-7.14,-1.853,32.56],fov:55,text:'Flight and Operations share this return estimate. Change posture or isolate an after bank in Mission to compare the watch picture. Contacts belong to the exercise.'})
 group='Quarters'
-top('reliefBerths','Port relief cabin',[-5.05,42.53],[-6.78,41.20,.93],'Berths 07 and 08 sit across the aisle from the third washroom. Each sleeper has a restraint, a reading light and a screen. Two more bunks face the starboard casualty station.',[],68)
+top('reliefBerths','Port relief cabin',[-5.05,42.40],[-6.78,41.20,.93],'Berths 07 and 08 sit across the aisle from the third washroom. Each sleeper has a restraint, a reading light and a screen. Two more bunks face the starboard casualty station.',[],68)
 group='Off watch'
-top('dryStore','Ration lockers',[5.53,42.04],[3.54,42.69,1.03],'Twenty sealed drawers carry the additional dry ration packs. The galley and these lockers together supply 960 person-days. Keep the raft hatch clear when taking stores.',[],69)
+top('dryStore','Ration lockers',[5.66,41.96],[3.97,42.68,1.12],'Twenty sealed drawers carry the additional dry ration packs. The galley and these lockers together supply 960 person-days. Keep the raft hatch clear when taking stores.',[],69)
 group='Rescue'
-top('raft','Forward escape station',[3.88,42.46],[3.23,41.43,1.66],'Find two suits and six survival wraps. The overhead ring leads to the starboard raft. Its port twin has a separate release. Each takes six people.',[],78)
+top('raft','Forward escape station',[3.88,42.40],[3.23,41.43,1.66],'Find two suits and six survival wraps. The overhead ring leads to the starboard raft. Its port twin has a separate release. Each takes six people.',[],78)
 group='Sections'
-cut('citadel','Command protection',[-19,14,21],[-2,-.62,36.53],3.96,'The two inner shells sit on opposite sides of the receiver. Flight ends at station 35.05. The first launch sleeves begin at 48.216, beyond the refuge, two stops and B6.',49,main+' protection cells yoke')
+cut('citadel','Command protection',[-18,10.5,23],[-2,-.62,33.95],-.87,'The two inner shells sit on opposite sides of the receiver. Flight ends at station 35.05. The first launch sleeves begin at 48.216, beyond the refuge, two stops and B6.',49,main+' protection cells yoke')
 group='Tankage'
 cut('fuelCrown','Crown beds B6',[-11.34,12.71,37.19],[-3.52,2.14,45.78],3.78,'The short upper liners add 40 tonnes each. A transverse stop at each end separates them from the relief cabins and the six remaining covers on each side.',46,'beds protection upper cells')
 group='Machinery'
