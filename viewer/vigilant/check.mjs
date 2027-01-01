@@ -8,6 +8,8 @@ import spec from './ship.json' with {type:'json'}
 import {presets, aliases, byId, accessById, allViews, route} from './views.js'
 import {directory,entries,trail,thresholds,hullReference,inspectLink,inspectShot,roomDetails,roomPosition} from './inspection.js'
 import {deckRoute} from './routes.js'
+import {weapons,weaponForView} from './weapons.js'
+import {weaponBook} from './weapon-book.mjs'
 import {systems, height, liftRect, eyeHeight} from './systems.js'
 import {vigilantSound} from './sound.js'
 import {compartment} from './acoustics.js'
@@ -340,9 +342,10 @@ function guide(files,verify){
     const fragment=url.hash.slice(1)
     if(href==='../../../index.html'||href==='../../../index.html#briefing')verify(href,'viewer/vigilant/guide/')
     else if(media.has(href)||href==='Vigilant-refit.pdf')asset(href)
-    else if(/^(gallery|watchbook|duty|service)\.html(?:#|$)/.test(href)){
+    else if(/^(gallery|watchbook|duty|service|weapons)\.html(?:#|$)/.test(href)){
       asset(href.split('#')[0])
       if(fragment&&href.startsWith('service.html'))assert(entries.has(fragment),href)
+      if(fragment&&href.startsWith('weapons.html'))assert(weapons.some(w=>w.id===fragment),href)
     }
     else if(url.href.startsWith(base+'index.html#'))testRoute(fragment)
     else {
@@ -359,10 +362,26 @@ function guide(files,verify){
       }
     }
   }
-  for(const name of ['duty','watchbook','service','gallery']){
+  for(const name of ['duty','watchbook','service','gallery','weapons']){
     const chapter=new Window({url:base+'guide/'+name+'.html',settings})
     const doc=chapter.document
     doc.write(text('guide/'+name+'.html'))
+    if(name==='weapons'){
+      assert.equal(text('guide/weapons.html'),weaponBook())
+      assert.equal(new Set(weapons.map(w=>w.id)).size,weapons.length)
+      for(const w of weapons){
+        assert(doc.getElementById(w.id),w.id)
+        for(const id of [...Object.keys(w.views),w.service]){
+          testRoute(id)
+          assert.equal(weaponForView(id),w.id,id)
+        }
+        if(w.plan){
+          const q=new URLSearchParams('sheet='+w.plan)
+          assert(plans.get(q.get('sheet'))?.has(q.get('part')),w.plan)
+        }
+      }
+      for(const v of spec.access.filter(a=>a.kind==='Ordnance'))assert(weaponForView(v.id),v.id)
+    }
     if(name==='gallery'){
       const groups=[...new Set(allViews.map(v=>v.group))]
       const views=groups.flatMap(group=>allViews.filter(v=>v.group===group))
@@ -414,6 +433,7 @@ export function checkVigilant(verify){
        'projection.js','ratings.js','watch.js','fonts/OFL.txt','fonts/barlow-Barlow-Bold.ttf',
        'fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf'].map(f=>'guide/'+f)])
   files.add('guide/gallery.html')
+  files.add('guide/weapons.html')
   files.add('guide/service.html')
   files.add('guide/Vigilant-refit.pdf')
   assert(readFileSync(local('guide/Vigilant-refit.pdf')).subarray(0,5).equals(Buffer.from('%PDF-')))

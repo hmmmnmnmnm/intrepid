@@ -8,6 +8,7 @@ import {route} from './views.js'
 import {systems,height,inside,liftRect,smooth,eyeHeight,inTube} from './systems.js'
 import {departure,roomPosition} from './inspection.js'
 import {stage} from './stage.js'
+import {applyPosture,readOrder,writeOrder,readiness,stow,sledStep} from './orders.js'
 import spec from './ship.json' with {type:'json'}
 
 const canvas=document.querySelector('#scene'),abort=new AbortController()
@@ -16,7 +17,7 @@ const camera=new PerspectiveCamera(42,1,.035,4200)
 camera.rotation.order='YXZ'
 const orbit=new OrbitControls(camera,canvas)
 orbit.minDistance=.17;orbit.maxDistance=980;orbit.autoRotateSpeed=.61
-const s={pose:{},position:[0,0,0],heading:0,environment:'earth',mode:'orbit',zone:'deck',high:false}
+const s={order:readOrder(),pose:{},position:[0,0,0],heading:0,environment:'earth',mode:'orbit',zone:'deck',high:false}
 const sys=systems(s),g=sys.g,flight=flightControls(s),keys=new Set()
 const ui=controls(document.querySelector('#ui'),canvas,s,on,act)
 const sound=vigilantSound(s,bank,document,on)
@@ -35,6 +36,7 @@ function updateHash(){
  if(s.tank)q.set('tank',s.tank)
  if(s.seat)q.set('seat',s.seat.id)
  if(s.chase)q.set('chase','1')
+ writeOrder(q,s.order)
  const active=s.gates.filter(a=>(a.open||a.pending)&&a.id!=='gear'&&a.id!=='scoops').map(a=>a.id)
  if(active.length)q.set('open',active.join(','))
  else if(s.view.open)q.set('open','')
@@ -52,8 +54,8 @@ function sync(){
  s.crouched=live()&&!s.ghost&&inTube(spec.levels[s.zone],x,z)
  s.gateFocus=sys.focus();s.missionFocus=!!s.gateFocus
 }
-function refreshUI(){
- sync();sys.tick(0);ui.current();updateHash()
+function refreshUI(keepPanel=false){
+ sync();sys.tick(0);ui.current(keepPanel);updateHash()
 }
 function widthRatio(view){
  return ['serviceDeck','exploded'].includes(view.id)?1.8:view.formation?1.56:1.29
@@ -67,8 +69,15 @@ function fitLens(){
    2*MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(base/2))/camera.aspect)):base
  camera.updateProjectionMatrix()
 }
-function frameView(){
- const v=s.start||s.seat||s.view
+function frameView(mission=false){
+ let v=s.start||s.seat||s.view
+ // Keep the whole 35 m sled travel in view when operating the cradle.
+ if(v.id==='hammerfall'&&(mission||s.order.check))v={eye:[50,29,-61],target:[0,0,-4]}
+ if(v.id==='escort'){
+   if(s.order.station==='port')v={eye:[66,55,-76],target:[-25,5,47]}
+   // View across the longer Guardian spacing with both hulls in frame.
+   if(s.order.station==='trail')v={eye:[306,193,36],target:[-39,17,151]}
+ }
  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
  camera.position.fromArray(s.chase?[12,15,129]:v.eye)
  orbit.target.fromArray(s.chase?[0,2,65]:v.target)
@@ -77,6 +86,7 @@ function frameView(){
    if(camera.position.distanceTo(orbit.target)>22)camera.position.sub(orbit.target).multiplyScalar(factor).add(orbit.target)
  }
  camera.lookAt(orbit.target)
+ orbit.maxDistance=Math.max(980,camera.position.distanceTo(orbit.target))
  camera.near=live()?.025:.07;fitLens()
  orbit.enabled=!live();orbit.autoRotate=false
  if(orbit.enabled)orbit.update()
@@ -86,6 +96,7 @@ function choose(id,options={}){
  const v=route(id),start=departure(options.from,v)||roomPosition(options.room,v)
  let env=v.env||options.env||s.environment
  if(!validEnv(env))env='earth'
+ if(v.id==='escort'&&s.order.station==='solo')s.order.station='starboard'
  if(v.formation||['battery','pickets','payload','hammerfall'].includes(v.id)){
    if(['dock','warp','jovian','atmosphere','berth','rocky'].includes(env))env='earth'
  }
@@ -95,21 +106,25 @@ function choose(id,options={}){
    focus:v.focus||({dock:'dock',dockshaft:'dock',jovian:'scoops',scoops:'scoops',gear:'gear',collar:'station'}[v.id])||v.open?.[0]||''})
  if(v.seat||['command','watch'].includes(v.id))s.seat=spec.seats.find(a=>a.id===(v.seat||options.seat))||null
  s.chase=!!(s.seat&&options.chase)
- frameView();sync()
+ frameView(options.keepPanel);sync()
  const open=(options.open??(start?start.open:v.open)??[]).filter(id=>!options.shut?.includes(id))
  const touchdown=v.id==='landed'&&!s.landed&&!options.reset
  s.landing=false
  // Explicit presets restore their documented service pose, normal camera changes preserve the doors.
- sys.configure(env,!!options.reset||!!start||!!v.open||v.id==='ride',open)
+ sys.configure(env,!!options.reset||!!start||!!v.open||v.id==='ride',open,{
+   keepMission:!options.reset,restoring:!!options.open
+ })
+ if(g.forward.blocked)s.order.station='solo'
  if(touchdown){s.landing=true;g.gear.progress=0;sys.tick(0)}
  if(s.zone==='car')camera.position.y=spec.deck+1.62-height(g.lift.progress)
  if(env==='berth'||env==='dock')flight.reset()
- refreshUI()
+ refreshUI(options.keepPanel)
 }
 function restore(){
  handledHash=location.hash
  const [id,q]=location.hash.slice(1).split('?')
  const p=new URLSearchParams(q)
+ s.order=readOrder(p)
  choose(id,{reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
 }
 function gate(id){
@@ -122,10 +137,31 @@ function act(type,value){
  if(!ready)return
  switch(type){
    case 'view':return choose(value)
+   case 'missionView':return choose(value,{keepPanel:canvas.clientWidth>=940&&route(value).mode==='orbit'})
+   case 'equipment':
+     if(value==='sled'&&!g.sled.open&&!g.sled.blocked&&['orbit','hammerfall'].includes(s.id)){
+       choose('hammerfall',{keepPanel:true})
+     }
+     return gate(value)
+   case 'posture':
+     if(!applyPosture(s,sys,value))return
+     return choose(s.order.station==='solo'?'orbit':'escort',{keepPanel:true})
+   case 'station':
+     if(g.forward.blocked)return
+     s.order.station=value
+     return choose(value==='solo'?'orbit':'escort',{keepPanel:true})
+   case 'load':case 'mixed':case 'heat':s.order[type]=value;break
+   case 'sled':sledStep(s.order,g.sled,value);break
+   case 'stow':stow(sys);break
+   case 'resetOrder':
+     s.order=readOrder()
+     sys.resetMission()
+     if(s.view.formation)return choose('orbit',{keepPanel:true})
+     break
    case 'inspect':return choose(value.view,{room:value.id})
-   case 'depart':return choose(value.view,{from:value.id,reset:true})
+   case 'depart':return choose(value.view,{from:value.id})
    case 'env':{
-     if(value==='warp'&&s.gates.some(a=>a.kind==='mission'&&(a.open||a.progress>0))){
+     if(value==='warp'&&readiness(g).active){
        ui.close();return ui.notify('Recover the pickets and sled and stow the battery and covers before warp.')
      }
      let id=s.id
@@ -168,7 +204,7 @@ function act(type,value){
    case 'lift':return gate('lift')
    case 'doors':{
      if(g.forward.blocked)return ui.notify(g.forward.blocked)
-     const open=!g.forward.open
+     const open=!(g.forward.open&&g.aft.open&&g.strike.open)
      for(const id of ['forward','aft','strike'])sys.request(id,open)
      break
    }
@@ -288,14 +324,17 @@ on(window,'hashchange',()=>{if(ready)restore()})
 on(window,'resize',()=>{
  if(!rig)return
  rig.resize()
+ lastMargin=-1
  const aspect=canvas.clientWidth/canvas.clientHeight
  if(!live()&&camera.position.distanceTo(orbit.target)>22){
    const limit=widthRatio(s.view)
    const resizeFactor=Math.max(1,limit/aspect)/Math.max(1,limit/camera.aspect)
    camera.position.sub(orbit.target).multiplyScalar(resizeFactor).add(orbit.target)
+   orbit.maxDistance=Math.max(980,camera.position.distanceTo(orbit.target))
  }
  camera.aspect=aspect;fitLens()
 })
+let lastMargin=0
 function loop(time){
  const dt=Math.min(.16,Math.max(0,(time-previous)/1000));previous=time
  if(ui.busy()){keys.clear();flight.release()}
@@ -303,6 +342,16 @@ function loop(time){
     orbit.update(dt)
     const near=MathUtils.clamp(camera.position.distanceTo(orbit.target)*.003,.026,.54)
     if(Math.abs(near-camera.near)>.003){camera.near=near;camera.updateProjectionMatrix()}
+ }
+ // Shift the exterior into the unobscured part of the viewport. Keep
+ // orbit controls, projection and pointer picking on the same camera.
+ const margin=ui.missionWidth()
+ if(margin!==lastMargin){
+   lastMargin=margin
+   const w=canvas.clientWidth,h=canvas.clientHeight
+   camera.zoom=margin?Math.max(.62,(w-margin)/w):1
+   if(margin)camera.setViewOffset(w,h,margin/2,0,w,h)
+   else camera.clearViewOffset()
  }
  if(s.mode==='walk')move(dt)
  sync();sys.tick(dt);sound.update()

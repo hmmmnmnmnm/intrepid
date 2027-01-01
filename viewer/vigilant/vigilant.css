@@ -1,11 +1,8 @@
-.iv #iv-mission .iv-option,.iv #iv-locations .iv-option{display:flex;gap:11px;width:100%;justify-content:flex-start;text-align:left;min-height:39px;padding-inline:14px}
-.iv #iv-mission .iv-option span,.iv #iv-locations .iv-option span{flex:1}
-.iv #iv-mission .iv-option svg,.iv #iv-locations .iv-option svg{opacity:1;color:var(--muted)}
-.iv #iv-locations .iv-option:not([aria-current=true]) svg:last-child{opacity:0}
-.iv #iv-locations .iv-option[aria-current=true] svg,.iv #iv-mission .iv-option:hover svg{color:var(--gold)}
+.iv #iv-locations .iv-option{display:flex;gap:11px;padding-inline:14px}
+.iv #iv-locations .iv-option svg{visibility:visible;color:var(--muted)}
+.iv #iv-locations .iv-option:not([aria-current=true]) svg:last-child{visibility:hidden}
+.iv #iv-locations .iv-option[aria-current=true] svg{color:var(--gold)}
 .iv .iv-location b{font-size:10.5px}
-.iv .iv-mission+.iv-doors{white-space:nowrap}
-.iv #iv-mission .iv-intro,.iv #iv-mission .iv-links{margin-inline:12px}
 .iv .r-help{color:var(--silver);line-height:1.6;font-size:13px}
 .iv .r-toast{position:absolute;height:auto;left:50%;top:calc(var(--top) + 2 * var(--edge-y));transform:translateX(-50%);font-size:14px;padding:12px 18px;min-width:210px;text-align:center;color:var(--gold);pointer-events:none;z-index:6}
 .iv .iv-failure a{padding:8px}
@@ -25,9 +22,6 @@
   .iv .iv-ladder{top:calc(2 * (var(--top) + var(--gap)))}
 }
 
-.iv #iv-mission .iv-option svg,.iv #iv-locations .iv-option svg{visibility:visible}
-.iv #iv-locations .iv-option:not([aria-current=true]) svg:last-child{visibility:hidden}
-
 .iv .r-decks{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + var(--gap));height:auto;width:max-content;max-width:100%}
 .iv .r-decks button{min-height:36px;white-space:nowrap}
 .iv-surface:has(.iv-panel:not([hidden])) .r-decks,.iv-surface:has(.r-toast:not([hidden])) .r-decks{visibility:hidden}
@@ -41,6 +35,18 @@
 /* Service directory. The schematic and the walking scope share a route. */
 .iv .r-access .iv-icon{color:var(--gold)}
 .iv #r-directory{right:0;top:calc(var(--top) + var(--gap));width:min(756px,100%);height:min(648px,100% - var(--top) - var(--gap));overflow:hidden}
+.r-access-switch{display:flex;flex:none;gap:4px;padding:5px 8px;border-bottom:1px solid var(--line);color:var(--silver)}
+.r-access-switch button{flex:1;min-height:38px;font-weight:580}
+.r-access-switch button[aria-pressed=true]{background:var(--tint);color:var(--gold)}
+.iv .r-shortcuts{padding:0 14px 14px}
+.r-shortcuts h3{margin:15px 0 8px;font-size:14px;font-weight:600}
+.r-view-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:5px}
+.r-view-grid :is([data-view=drivewatch],[data-view=routes]){grid-column:1/-1}
+.r-view-grid .iv-option{min-height:44px;background:var(--light);border:1px solid var(--line)}
+.iv .r-view-grid .iv-icon{visibility:visible;color:var(--muted)}
+.iv .r-view-grid .iv-option:is(:hover,[aria-current]) .iv-icon{color:var(--gold)}
+.r-shortcuts .iv-links{margin-top:15px;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+@media(pointer:coarse){.r-access-switch button{min-height:44px}}
 .r-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);min-height:0;flex:1}
 .r-browser,.r-card{display:flex;flex-direction:column;min-height:0}
 .r-browser{border-right:1px solid var(--line)}
@@ -101,6 +107,8 @@
 @media(max-height:520px){
   .iv #r-directory{top:0;height:100%}
 }
+.iv #r-directory:has(#r-stops[hidden]){height:auto;max-height:calc(100% - var(--top) - var(--gap))}
+@media(max-height:520px){.iv #r-directory:has(#r-stops[hidden]){max-height:100%}}
 /* Leave room for the shared ship picker at intermediate widths. */
 @media(min-width:1381px) and (max-width:1510px){
  .iv:has(.fleet-toggle) .iv-modes button{padding-inline:9px}

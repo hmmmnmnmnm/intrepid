@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080e16">
+<title>Vigilant R13 · Weapon systems</title>
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="flight.css">
+<style>
+.frame{max-width:1420px}
+.mast .bar{display:flex}
+.intro{padding:clamp(30px,4vw,64px) 0 36px;border-bottom:1px solid var(--bright)}
+h1{font-size:clamp(48px,6.4vw,108px);margin:16px 0}
+.intro p:last-child{max-width:74ch;font-size:clamp(16px,1.25vw,19px)}
+.armament{display:grid;grid-template-columns:clamp(185px,17vw,245px) minmax(0,1fr);gap:clamp(28px,5vw,86px);align-items:start}
+#contents{position:sticky;top:var(--header);padding-top:36px}
+#contents a{min-height:45px;display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);color:var(--copy);font:700 16px var(--sans)}
+#contents small{font:12px var(--mono);color:var(--quiet)}
+#contents a:hover,#contents a:focus-visible,.kicker a:hover{color:var(--amber)}
+article{border-bottom:1px solid var(--bright);padding:36px 0 42px}
+.kicker{margin-bottom:18px}
+article .kicker a{color:var(--quiet);font-size:11px}
+h2{font-size:clamp(38px,4vw,68px);overflow-wrap:anywhere}
+.lead{margin:14px 0 23px;font-size:clamp(17px,1.35vw,21px);max-width:74ch}
+.equipment{display:grid;grid-template-columns:1.42fr 1fr;gap:clamp(22px,3vw,44px);align-items:start}
+.photo{display:block;position:relative;overflow:hidden;background:var(--night)}
+.photo img{width:100%}
+.photo span{position:absolute;bottom:10px;right:10px;background:#050a11ed;border:1px solid var(--bright);padding:8px 12px;font:700 14px var(--sans)}
+.photo:hover span{background:var(--amber);color:var(--night)}
+figcaption,.related{display:flex;flex-wrap:wrap;column-gap:22px}
+figcaption a,.related a{display:flex;align-items:center;color:var(--amber);min-height:44px;font:700 16px var(--sans)}
+figcaption a:hover,.related a:hover{color:var(--paper)}
+dl div{padding:12px 0 14px;border-top:1px solid var(--bright)}
+dt{color:var(--quiet);text-transform:uppercase;font:12px/1.4 var(--mono);letter-spacing:.09em}
+dd{margin-top:4px;font:600 clamp(23px,2vw,32px)/1.14 var(--face)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:clamp(16px,2vw,32px);margin:20px 0 23px}
+.notes p{margin:0}
+.notes strong{display:block;color:var(--paper);font:600 25px/1.18 var(--face);margin-bottom:8px}
+.related{border-top:1px solid var(--line);padding-top:5px}
+.end{padding:32px 0 55px;max-width:78ch}
+@media(max-width:1020px),(max-height:570px){
+  .armament{display:block}
+  #contents{position:static;display:grid;grid-template-columns:repeat(3,1fr);padding-top:8px;gap:0 18px}
+}
+@media(max-width:710px){
+  .equipment{grid-template-columns:auto;gap:10px}
+  .notes{display:block}.notes p+p{margin-top:18px}
+  dl div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 0}
+  dd{margin:0;text-align:right;font-size:21px}
+  #contents{gap:0 12px}#contents a{font-size:14px;gap:6px}
+  .intro{padding-bottom:20px}
+  article{padding:27px 0}
+  .mast .brand{font-size:16px}
+  .mast .entry{padding:0 10px}
+}
+@media(max-width:480px){#contents small{display:none}#contents a{font-size:13px}dt{font-size:11px}}
+@media print{
+  .mast,.kicker a,#contents{display:none}
+  .armament{display:block}article{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#contents">Skip to weapon systems</a>
+<header class="mast"><div class="frame bar">
+  <a class="brand" href="index.html"><img src="mark.svg" alt="" width="38" height="38">Vigilant</a>
+  <nav aria-label="Ship file"><a href="index.html#systems">Technical readout</a><a href="index.html#plans?sheet=battery">Battery plan</a><a href="index.html#guardian">Escort film</a></nav>
+  <a class="entry" href="../index.html#hammerfall">Ship viewer ↗</a>
+</div></header>
+<main class="frame">
+  <div class="intro">
+    <p class="folio"><span></span>R13 <i></i> Picket destroyer</p>
+    <h1>Weapon systems</h1>
+    <p>Intrepid is still taking her survey party aboard. Vigilant can turn her guns to cover the climb, send interceptors out ahead or put her own bow shield between the scout and an incoming salvo.</p>
+  </div>
+  <div class="armament">
+    <nav id="contents" aria-label="Weapon systems"><a href="#hammerfall"><small>01</small>Hammerfall</a><a href="#fixed"><small>02</small>Bow guns</a><a href="#rails"><small>03</small>Twin rails</a><a href="#missiles"><small>04</small>Missiles</a><a href="#beams"><small>05</small>Beams</a><a href="#arrays"><small>06</small>EM arrays</a><a href="#decoys"><small>07</small>Decoys</a><a href="#tracking"><small>08</small>Tracking</a><a href="#power"><small>09</small>Power and heat</a></nav>
+    <div><article id="hammerfall" aria-labelledby="title-hammerfall">
+    <div class="kicker"><span>01</span> Hammerfall <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="title-hammerfall">Hammerfall shield ram</h2>
+    <p class="lead">Vigilant can launch her bow shield to catch a salvo meant for Intrepid or try to break another ship’s shield.</p>
+    <div class="equipment">
+      <figure>
+        <a class="photo" href="../index.html#withdrawal" aria-label="Inspect Hammerfall shield ram in 3D">
+          <img src="stills/withdrawal.jpg" alt="The gold-striped projector sled clear of the bow, between the two fixed railguns" width="1440" height="810" loading="eager">
+          <span>Inspect in 3D ↗</span>
+        </a>
+        <figcaption><a href="../index.html#hammerfall">Cradle ↗</a><a href="../index.html#receiver">Recovery gear ↗</a></figcaption>
+      </figure>
+      <dl><div><dt>Sled width</dt><dd>4.50 m</dd></div><div><dt>Full charge</dt><dd>14.4 TWh</dd></div><div><dt>At 300 GW</dt><dd>48 hours · ≈577 g of diamond</dd></div></dl>
+    </div>
+    <div class="notes"><p><strong>Launch</strong> The gold-striped sled between the bow guns carries the shield projector and its own power supply. In the proposed manoeuvre, a crescent of shield takes the hit and the sled turns clear under its own thrust.</p><p><strong>Recovery</strong> Vigilant loses her forward shield as soon as the sled leaves. The pickets guide it home to two recovery drums between the watch rooms. The crew inspect the latches and emitter before restoring the bow shield.</p><p><strong>Second discharge</strong> The ram needs a fresh charge even after the bow shield returns. In Mission → Operations, try a discharge, recover the sled and confirm inspection. The drill tracks the recharge cost. The shield impact remains a design proposal.</p></div>
+    <nav class="related" aria-label="Hammerfall references"><a href="index.html#plans?sheet=battery&amp;part=sled">Locate on plan ↗</a><a href="service.html#svcsled">Service route ↗</a><a href="index.html#patrol">Recharge budget ↗</a></nav>
+  </article>
+<article id="fixed" aria-labelledby="title-fixed">
+    <div class="kicker"><span>02</span> Bow guns <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="title-fixed">Cold Bore railguns</h2>
+    <p class="lead">Vigilant aims her two heavy railguns by turning the whole ship. The bores stay parallel on either side of Hammerfall.</p>
+    <div class="equipment">
+      <figure>
+        <a class="photo" href="../index.html#bow" aria-label="Inspect Cold Bore railguns in 3D">
+          <img src="stills/bow.jpg" alt="Two square armoured gun collars flanking the stowed shield sled" width="1440" height="810" loading="lazy">
+          <span>Inspect in 3D ↗</span>
+        </a>
+        <figcaption><a href="../index.html#yoke">Saddles ↗</a><a href="../index.html#breech">Breech ↗</a></figcaption>
+      </figure>
+      <dl><div><dt>Fixed barrels</dt><dd>2</dd></div><div><dt>Axis spacing</dt><dd>11.80 m</dd></div><div><dt>Support</dt><dd>11 saddles per tube</dd></div></dl>
+    </div>
+    <div class="notes"><p><strong>Inside the bow</strong> Each bore runs 5.90 m from the centreline. Follow the tube aft through its transverse saddles to the breech just ahead of the watch room. The paired hard points take the load into the hull framing.</p><p><strong>On escort</strong> Turning the bow also turns the shield and changes the scout’s position relative to every mount. The turrets can cover a crossing while the helm holds the formation. All ten rail barrels share the 90 GW rail allocation in the cover drill.</p></div>
+    <nav class="related" aria-label="Bow guns references"><a href="index.html#plans?sheet=battery&amp;part=yokeP">Locate on plan ↗</a><a href="service.html#svcfixedP">Service route ↗</a><a href="index.html#guardian">Escort film ↗</a></nav>
+  </article>
+<article id="rails" aria-labelledby="title-rails">
+    <div class="kicker"><span>03</span> Twin rails <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="title-rails">Low Guard rail turrets</h2>
+    <p class="lead">Four twin turrets let Vigilant keep her bow on the route home while the guns turn to cover Intrepid.</p>
+    <div class="equipment">
+      <figure>
+        <a class="photo" href="../index.html#railtrain" aria-label="Inspect Low Guard rail turrets in 3D">
+          <img src="stills/railtrain.jpg" alt="A pair of rail barrels on the low forward port pedestal" width="1440" height="810" loading="lazy">
+          <span>Inspect in 3D ↗</span>
+        </a>
+        <figcaption><a href="../index.html#battery">Battery ↗</a><a href="../index.html#bearing">Lower bearing ↗</a></figcaption>
+      </figure>
+      <dl><div><dt>Upper pair</dt><dd>R1 · forward</dd></div><div><dt>Lower pair</dt><dd>R2 · aft</dd></div><div><dt>Moving barrels</dt><dd>8 on 4 pedestals</dd></div></dl>
+    </div>
+    <div class="notes"><p><strong>The R13 refit</strong> Moving each lower rail 1.30 m outboard and the B4 and B5 beam mounts inboard opened more forward bearings. In a level sweep at one-degree intervals, at least one lower rail cleared 350 of 360 bearings, up from 340. Both could cover 188, down from 196.</p><p><strong>Why the lower guns wait</strong> At 8.13 seconds in Guardian, a B5 beam turret crosses the lower rails’ path. Both R2 mounts hold while the upper guns remain available. The first lower gun fires on a fresh order at 9.29 seconds.</p></div>
+    <nav class="related" aria-label="Twin rails references"><a href="index.html#plans?sheet=battery&amp;part=R2S">Locate on plan ↗</a><a href="service.html#svcR2S">Service route ↗</a><a href="index.html#guardian">Watch the interlock ↗</a></nav>
+  </article>
+<article id="missiles" aria-labelledby="title-missiles">
+    <div class="kicker"><span>04</span> Missiles <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="title-missiles">Six missile banks</h2>
+    <p class="lead">Vigilant carries 192 rounds at full load. The 108 interceptors protect the formation. The other 84 positions carry anti-ship and long-range rounds.</p>
+    <div class="equipment">
+      <figure>
+        <a class="photo" href="../index.html#magazine" aria-label="Inspect Six missile banks in 3D">
+          <img src="stills/magazine.jpg" alt="Six banks split along the centre passage with gold rims on the two deep banks" width="1440" height="810" loading="lazy">
+          <span>Inspect in 3D ↗</span>
+        </a>
+        <figcaption><a href="../index.html#mixed">Mixed bank ↗</a><a href="../index.html#strikeBank">Deep bank ↗</a><a href="../index.html#sleeves">Sleeves ↗</a></figcaption>
+      </figure>
+      <dl><div><dt>Area interceptors</dt><dd>72</dd></div><div><dt>Close interceptors</dt><dd>36</dd></div><div><dt>Anti-ship rounds</dt><dd>36</dd></div><div><dt>Long-range rounds</dt><dd>48</dd></div></dl>
+    </div>
+    <div class="notes"><p><strong>Four mixed banks</strong> Each bank has six rows of six cells. Together they hold the interceptors and anti-ship rounds. In Guardian, four interceptors take the first four incoming missiles. The beam crews take the remaining four.</p><p><strong>Two deep banks</strong> The long-range rounds need deeper sleeves. Each side of the aft passage holds 24. From Deck 3 the watch can check the indicators without opening a cover. A closed lid can hide an empty or isolated cell.</p></div>
+    <nav class="related" aria-label="Missiles references"><a href="index.html#plans?sheet=magazine&amp;part=StrikeS01">Locate on plan ↗</a><a href="service.html#svcstrikeS">Service route ↗</a><a href="index.html#plans?sheet=magazine&amp;part=ForwardP01">Mixed cell plan ↗</a></nav>
+  </article>
+<article id="beams" aria-labelledby="title-beams">
+    <div class="kicker"><span>05</span> Beams <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="title-beams">Twin beam mounts</h2>
+    <p class="lead">Six twin mounts above the hull and six below it cover steep approaches and intercept missiles that reach the inner defence.</p>
+    <div class="equipment">
+      <figure>
+        <a class="photo" href="../index.html#beamguard" aria-label="Inspect Twin beam mounts in 3D">
+          <img src="stills/beamguard.jpg" alt="The two emitters of the starboard aft beam guard below a torch housing" width="1440" height="810" loading="lazy">
+          <span>Inspect in 3D ↗</span>
+        </a>
+        <figcaption><a href="../index.html#svcB5S">B5 isolator ↗</a><a href="../index.html#seatOperations">Defence desk ↗</a></figcaption>
+      </figure>
+      <dl><div><dt>Emitters</dt><dd>24 on 12 mounts</dd></div><div><dt>Upper / lower</dt><dd>B1–B3 / B4–B6 on each side</dd></div><div><dt>Beam allocation</dt><dd>100 GW across the battery</dd></div></dl>
+    </div>
+    <div class="notes"><p><strong>Under the engines</strong> The last pair, B6, looks back beneath the torch housings. The exhaust and the scout can mask parts of that view. Both emitters turn together, while fixed tracking windows keep watching the contact.</p><p><strong>Behind Intrepid</strong> In the Guardian formation study, only one mount had a clear line at eight of the 2,522 sampled positions 120 m from the scout. Another 156 positions were off limits because of Intrepid. These counts describe the geometry of that formation.</p></div>
+    <nav class="related" aria-label="Beams references"><a href="index.html#plans?sheet=battery&amp;part=B6S">Locate on plan ↗</a><a href="service.html#svcB6S">Service route ↗</a><a href="index.html#picket-watch">Coverage study ↗</a></nav>
+  </article>
+<article id="arrays" aria-labelledby="title-arrays">
+    <div class="kicker"><span>06</span> EM arrays <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="title-arrays">Electronic countermeasures</h2>
+    <p class="lead">The blue panels along Vigilant’s shoulders carry the electronic countermeasures. Each panel looks out in a fixed direction while the gun turrets turn.</p>
+    <div class="equipment">
+      <figure>
+        <a class="photo" href="../index.html#emfaces" aria-label="Inspect Electronic countermeasures in 3D">
+          <img src="stills/emfaces.jpg" alt="Blue electronic countermeasure panels set flush in the starboard shoulder" width="1440" height="810" loading="lazy">
+          <span>Inspect in 3D ↗</span>
+        </a>
+        <figcaption><a href="../index.html#flank">Flank ↗</a><a href="../index.html#jtwaistS">Service tube ↗</a></figcaption>
+      </figure>
+      <dl><div><dt>Fixed faces</dt><dd>3 per flank · 6 total</dd></div><div><dt>Segment drivers</dt><dd>8 per face</dd></div><div><dt>Array allocation</dt><dd>110 GW across all six</dd></div></dl>
+    </div>
+    <div class="notes"><p><strong>Along the flank</strong> On either side, the forward, waist and quarter faces sit at different points on the shoulder. The waist face sits lower than the other two. A cold plate carries heat away from the segment drivers behind each face.</p><p><strong>Shared power</strong> The arrays compete with the shield, guns and torches for converter output. The design leaves interference range and effectiveness open.</p></div>
+    <nav class="related" aria-label="EM arrays references"><a href="index.html#plans?sheet=battery&amp;part=E2S">Locate on plan ↗</a><a href="service.html#svcemWaistS">Service route ↗</a><a href="watchbook.html#battery">Power drill ↗</a></nav>
+  </article>
+<article id="decoys" aria-labelledby="title-decoys">
+    <div class="kicker"><span>07</span> Decoys <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="title-decoys">Decoy shutters</h2>
+    <p class="lead">The six small shutters above the blue panel belong to a decoy bank. They release expendable decoys to draw attention away from the formation.</p>
+    <div class="equipment">
+      <figure>
+        <a class="photo" href="../index.html#decoy" aria-label="Inspect Decoy shutters in 3D">
+          <img src="stills/decoy.jpg" alt="Six shutter openings in the port shoulder above a blue countermeasure panel" width="1440" height="810" loading="lazy">
+          <span>Inspect in 3D ↗</span>
+        </a>
+        <figcaption><a href="../index.html#svcdecoyLowerP">Lower cassette ↗</a><a href="../index.html#svcdecoyUpperS">Upper cassette ↗</a></figcaption>
+      </figure>
+      <dl><div><dt>Cassettes</dt><dd>4 · upper and lower, both sides</dd></div><div><dt>Channels</dt><dd>6 per cassette</dd></div><div><dt>Shutters</dt><dd>24 separate from the 192 cells</dd></div></dl>
+    </div>
+    <div class="notes"><p><strong>Two systems in one view</strong> The blue array stays in the hull and draws electrical power. The shutter bank above it has an ejector and a removable cassette. Firing a decoy leaves the missile inventory unchanged.</p><p><strong>On the other side</strong> The handling tray and the cover switch are accessible from inside the hull. The shutter count tells the crew how many channels are fitted. It cannot tell them how many decoys remain.</p></div>
+    <nav class="related" aria-label="Decoys references"><a href="service.html#svcdecoyUpperP">Service route ↗</a><a href="duty.html#reach">Defence inventory ↗</a></nav>
+  </article>
+<article id="tracking" aria-labelledby="title-tracking">
+    <div class="kicker"><span>08</span> Tracking <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="title-tracking">Tracking and release</h2>
+    <p class="lead">Vigilant can see a contact that none of her guns can reach. A remote picket can look past Intrepid while the scout still blocks every local line of fire.</p>
+    <div class="equipment">
+      <figure>
+        <a class="photo" href="../index.html#picketOut" aria-label="Inspect Tracking and release in 3D">
+          <img src="stills/picketOut.jpg" alt="The port sensor picket flying clear of Vigilant’s shoulder cradle" width="1440" height="810" loading="lazy">
+          <span>Inspect in 3D ↗</span>
+        </a>
+        <figcaption><a href="../index.html#foreEyes">Bow window ↗</a><a href="../index.html#tracker">Outboard pair ↗</a><a href="../index.html#seatSensor">Sensor desk ↗</a></figcaption>
+      </figure>
+      <dl><div><dt>Hull windows</dt><dd>12 · 6 per side</dd></div><div><dt>Sensor pickets</dt><dd>2 recoverable craft</dd></div><div><dt>Watch stations</dt><dd>Sensors and defence</dd></div></dl>
+    </div>
+    <div class="notes"><p><strong>Independent bearings</strong> The bow windows look along the fixed guns. Outboard, quarter, aft, upper and lower windows complete each side. Their optics stay fixed as the turrets turn. The watch compares the time of each return with the reports from both pickets.</p><p><strong>On the watch floor</strong> Costa checks identity at the sensor desk. Varga checks the projected track of the scout and the path past the hull. Captain Tan authorises release except in immediate self-defence. The crew recover both pickets before jumping.</p></div>
+    <nav class="related" aria-label="Tracking references"><a href="index.html#plans?sheet=battery&amp;part=T1S">Locate on plan ↗</a><a href="service.html#svctrackForeS">Service route ↗</a><a href="index.html#picket-watch">Escort exercise ↗</a></nav>
+  </article>
+<article id="power" aria-labelledby="title-power">
+    <div class="kicker"><span>09</span> Power and heat <i></i> <a href="#contents">Index ↑</a></div>
+    <h2 id="title-power">The defence budget</h2>
+    <p class="lead">The cover drill sets aside 500 GW for defence. The figures below give the power each system draws from the ship during that drill.</p>
+    <div class="equipment">
+      <figure>
+        <a class="photo" href="../index.html#pulse" aria-label="Inspect The defence budget in 3D">
+          <img src="stills/pulse.jpg" alt="The pulse bank beside the forward starboard converter in cutaway" width="1440" height="810" loading="lazy">
+          <span>Inspect in 3D ↗</span>
+        </a>
+        <figcaption><a href="../index.html#shield">Switchgear ↗</a><a href="../index.html#thermal">Heat stores ↗</a></figcaption>
+      </figure>
+      <dl><div><dt>Ship shields</dt><dd>200 GW</dd></div><div><dt>EM arrays</dt><dd>110 GW</dd></div><div><dt>Beam battery</dt><dd>100 GW</dd></div><div><dt>All railguns</dt><dd>90 GW</dd></div></dl>
+    </div>
+    <div class="notes"><p><strong>One plant down</strong> Four converters supply 1,800 GW. Allow 40 GW for services and 1,200 GW for the torches. That leaves 60 GW spare at full defence. With one converter offline the same defence order cuts the torch feed to 810 GW. Hammerfall’s stored charge is separate.</p><p><strong>One minute at full draw</strong> The pulse banks cover short demands. Heat keeps accumulating. At 1,740 GW in the vacuum study, a minute adds 15.6 GJ to a 20 GJ store. Start with 8 GJ already aboard and the store fills in about 46 seconds.</p></div>
+    <nav class="related" aria-label="Power and heat references"><a href="service.html#svcthermalP">Service route ↗</a><a href="index.html#relief-drill">Heat exercise ↗</a></nav>
+  </article>
+      <p class="end"><strong>Reading the figures</strong> The R13 study specifies installation, load and power. It leaves weapon ranges, rates of fire, impact energies and interception probabilities open. Guardian shows one scripted encounter.</p>
+    </div>
+  </div>
+</main>
+</body></html>

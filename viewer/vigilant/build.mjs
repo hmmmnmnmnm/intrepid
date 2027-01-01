@@ -2,6 +2,7 @@
 import {readFileSync as read,writeFileSync,cpSync,existsSync} from 'node:fs'
 import {service} from './service.mjs'
 import {gallery} from './gallery.mjs'
+import {weaponBook} from './weapon-book.mjs'
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {createRequire} from 'node:module'
@@ -27,6 +28,7 @@ const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta nam
 function put(dest,data){if(!existsSync(dest)||!read(dest).equals(Buffer.from(data)))writeFileSync(dest,data)}
 put(out+'index.html',html)
 put(out+'guide/gallery.html',gallery())
+put(out+'guide/weapons.html',weaponBook())
 put(out+'guide/service.html',service())
 const portable=process.argv.find(arg=>arg.startsWith('--portable='))
 if(portable){

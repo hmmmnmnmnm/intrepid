@@ -1,0 +1,67 @@
+import './coverage.css'
+
+// Guardian R13 film geometry. Each span gives the first and last held
+// azimuth in a 5° row of R13-coverage.json (noBeamDirections). Single
+// mount points come from Comparison.json (reliantOnOneMount).
+const sweeps=[
+  {range:'1,110 m',centre:'Vigilant',low:0,holds:[[200,205],[195,205],[195,205],[200,205]],single:[]},
+  {range:'400 m',centre:'Intrepid',low:-5,holds:[[195,210],[190,215],[190,215],[190,215],[190,210],[195,210]],
+    single:[[215,15],[190,-5]]},
+  {range:'120 m',centre:'Intrepid',low:-25,holds:[[190,210],[185,220],[180,225],[175,230],[170,230],[170,230],
+    [170,235],[170,235],[170,235],[170,230],[170,230],[175,225],[180,220],[185,215]],
+    single:[[225,-20],[235,0],[230,30],[225,35],[215,-25],[180,-20],[175,-15],[170,-10]]}
+]
+const samples=2522 // 35 elevation rows × 72 bearings, plus the two poles.
+
+function sector({holds,low,single}){
+  let points=''
+  for(let el=-30;el<=45;el+=5){
+    const span=holds[(el-low)/5]
+    for(let az=155;az<=245;az+=5){
+      const x=41+(az-155)*3,y=105-el*2
+      if(span&&az>=span[0]&&az<=span[1]){
+        points+='<path d="M'+(x-2.4)+' '+(y-2.4)+'l4.8 4.8m-4.8 0l4.8-4.8" stroke="var(--gold)" stroke-width="1.6"/>'
+      }else if(single.some(([a,e])=>a===az&&e===el)){
+        points+='<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="none" stroke="var(--ink)" stroke-width="1.6"/>'
+      }else points+='<circle cx="'+x+'" cy="'+y+'" r="1.7"/>'
+    }
+  }
+  return points
+}
+
+export function createCoverage(element,on){
+  element.classList.add('r-sweep')
+  element.innerHTML=`
+    <p>Guardian film formation only. Changing station or deploying pickets leaves this reference unchanged.</p>
+    <div class="iv-shot-list" role="group" aria-label="Contact distance">
+      ${sweeps.map(s=>`<button type="button" aria-label="${s.range} from ${s.centre}">${s.range}</button>`).join('')}
+    </div>
+    <div role="status" aria-atomic="true">
+      <div class="r-sweep-label"></div>
+      <svg viewBox="0 0 325 196" role="img" aria-label="Aft sector sampled every five degrees. Gold crosses mark holds for Intrepid. Rings show one clear beam mount and dots show two or more.">
+        <path d="M116 6V174 M35 105H317" stroke="var(--line)"/>
+        <g class="r-sweep-points"></g>
+        <g fill="var(--muted)">
+          <text x="2" y="19">+45°</text><text x="16" y="109">0°</text><text x="2" y="169">−30°</text>
+          <text x="35" y="189">STBD</text><text x="116" y="189" text-anchor="middle">STERN</text>
+          <text x="317" y="189" text-anchor="end">PORT</text>
+        </g>
+      </svg>
+      <div class="r-sweep-counts"></div>
+    </div>
+    <p>Counts cover all 2,522 positions around the sphere. Holds protect a 54 m radius around Intrepid.</p>`
+  const buttons=[...element.querySelectorAll('button')]
+  function show(i){
+    const sweep=sweeps[i]
+    const held=sweep.holds.reduce((n,[a,b])=>n+1+(b-a)/5,0),one=sweep.single.length
+    buttons.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+    element.querySelector('.r-sweep-label').textContent=`${sweep.range} from ${sweep.centre} · Aft sector`
+    element.querySelector('.r-sweep-points').innerHTML=sector(sweep)
+    element.querySelector('.r-sweep-counts').innerHTML=`
+      <span>● 2+ mounts<b>${(samples-held-one).toLocaleString('en-US')}</b></span>
+      <span>○ 1 mount<b>${one}</b></span>
+      <span>× Held<b>${held}</b></span>`
+  }
+  buttons.forEach((b,i)=>on(b,'click',()=>show(i)))
+  show(2)
+}

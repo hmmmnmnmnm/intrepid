@@ -1,0 +1,50 @@
+.iv .r-weapon-shortcut {
+  position:absolute;left:0;bottom:calc(100% + var(--gap));height:46px;
+  color:var(--gold);font-size:13px;padding:2px
+}
+.iv .iv-panel-head [aria-controls="r-weapons"] {
+  width:auto;margin-left:auto;padding-inline:9px;color:var(--gold);font-size:12px;gap:5px
+}
+.iv .iv-panel-head [aria-controls="r-weapons"] svg {width:16px}
+#iv-mission [aria-controls="r-weapons"] {width:100%;color:var(--gold);gap:6px}
+#iv-mission [aria-controls="r-weapons"] svg {width:16px}
+.iv #iv-guide .iv-links {grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.iv #iv-guide .iv-links a {white-space:normal}
+.iv-surface:has(.iv-panel:not([hidden]):not(#r-weapons)) .r-weapon-shortcut {visibility:hidden}
+.iv #r-weapons {
+  top:calc(var(--top) + var(--gap));right:0;width:min(420px,100%);
+  max-height:calc(100% - var(--top) - var(--gap));overflow:hidden
+}
+.r-weapon-switch {display:flex;flex:none;gap:3px;padding:9px;border-bottom:1px solid var(--line)}
+.r-weapon-switch button {width:38px;min-height:40px}
+.iv .r-weapon-switch select {
+  flex:1;min-width:0;padding:0 9px;color:var(--gold);background:#233040;
+  border:1px solid var(--line);font:600 15px/1.4 system-ui,sans-serif
+}
+.iv #r-weapons article {padding:12px 0 16px;user-select:text;-webkit-user-select:text}
+.iv #r-weapons p {margin:0 0 12px;font-size:13px}
+.iv #r-weapons .r-weapon-role {color:var(--ink);font-size:14px}
+#r-weapons strong {color:var(--gold);font-weight:600;margin-right:4px}
+#r-weapons dl {margin:14px 0;border-bottom:1px solid var(--line)}
+#r-weapons dl div {display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+#r-weapons dt {color:var(--muted)}
+#r-weapons dd {margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.r-weapon-views {display:flex;gap:5px;flex-wrap:wrap}
+.r-weapon-views button {
+  flex:1;padding:7px;min-height:38px;border:1px solid var(--line);background:var(--light);
+  font-size:12px;white-space:normal
+}
+.r-weapon-views button[aria-current] {background:var(--tint);color:var(--gold);border-color:#f0bd535c}
+#r-weapons nav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding-top:5px}
+#r-weapons nav a {justify-content:flex-start;color:var(--silver);min-height:38px;white-space:normal}
+#r-weapons nav a:hover {color:var(--gold)}
+@media(max-width:400px){
+  .iv .iv-panel-head [aria-controls="r-weapons"] svg {display:none}
+  .iv .iv-panel-head [aria-controls="r-weapons"] {padding-inline:4px}
+  #r-weapons .r-weapon-switch button {width:29px}
+  .iv .r-weapon-switch select {font-size:13px;padding-inline:4px}
+}
+@media(max-height:520px){
+  .iv #r-weapons {top:0;max-height:100%}
+  .iv .r-weapon-shortcut {height:38px}
+}

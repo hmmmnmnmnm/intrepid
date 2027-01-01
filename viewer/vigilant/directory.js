@@ -1,6 +1,7 @@
 import {icon} from '../interface/markup.js'
 import {normalize,nextRow,reveal} from '../interface/navigation.js'
 import {deckName,ladderName,directory,entries,trail,thresholds,hullReference,inspectLink} from './inspection.js'
+import {byId as views} from './views.js'
 import spec from './ship.json' with {type:'json'}
 
 const gates=a=>(a.gates||[]).map(id=>spec.gates[id]?.title||id)
@@ -19,6 +20,17 @@ const make=(parent,tag,text)=>{
  parent.append(el)
  return el
 }
+function viewGroup(pane,title,ids){
+ make(pane,'h3',title)
+ const group=make(pane,'div')
+ group.className='r-view-grid'
+ for(const id of ids){
+   const view=views.get(id),button=make(group,'button')
+   button.className='iv-option';button.dataset.view=id
+   button.innerHTML=icon(view.mode)+'<span></span>'+icon('next')
+   button.querySelector('span').textContent=view.title
+ }
+}
 export function createDirectory(root,state,on,act,locator){
  const $=sel=>root.querySelector(sel)
  const trigger=document.createElement('button')
@@ -26,15 +38,22 @@ export function createDirectory(root,state,on,act,locator){
  trigger.setAttribute('aria-controls','r-directory')
  trigger.setAttribute('aria-expanded','false')
  trigger.setAttribute('aria-keyshortcuts','J')
- trigger.title='Access routes and compartments (J)'
+ trigger.setAttribute('aria-label','Access')
+ trigger.title='Access decks, inspections and compartments (J)'
  trigger.innerHTML=icon('map')+'<span>Access</span>'
  $('.iv-doors').before(trigger)
  const panel=make($('.iv-surface'),'section')
  panel.className='iv-panel';panel.id='r-directory';panel.hidden=true
- panel.setAttribute('aria-label','Access routes and compartments')
+ panel.setAttribute('aria-label','Ship access')
  panel.innerHTML='<div class="iv-panel-head"><h2>Ship access</h2><span class="iv-open-count" role="status"></span>'+
    '<button class="iv-close" aria-label="Close access panel">'+icon('close')+'</button></div>'+
-   '<div class="r-columns"><div class="r-browser">'+
+   '<div class="r-access-switch" role="group" aria-label="Access tools">'+
+   '<button data-access="directory" aria-controls="r-stops">Directory</button>'+
+   '<button data-access="decks" aria-controls="r-deck-views">Decks</button>'+
+   '<button data-access="inspection" aria-controls="r-inspection-views">Inspection</button></div>'+
+   '<div id="r-deck-views" class="iv-scroll r-shortcuts" hidden></div>'+
+   '<div id="r-inspection-views" class="iv-scroll r-shortcuts" hidden></div>'+
+   '<div id="r-stops" class="r-columns"><div class="r-browser">'+
    '<div class="iv-filters"><label class="iv-search">'+icon('search')+
    '<input type="search" aria-label="Find equipment or compartment" placeholder="Find a stop" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-controls="r-entries"></label>'+
    '<label class="iv-group"><select aria-label="Type or deck" aria-controls="r-entries"><option value="">All types</option><option value="rooms">Compartments</option></select>'+icon('up')+'</label></div>'+
@@ -48,6 +67,32 @@ export function createDirectory(root,state,on,act,locator){
    '<button class="r-depart">'+icon('map')+'Start at ladder</button></div></section></div>'
  const q=sel=>panel.querySelector(sel)
  const search=q('input'),filter=q('select'),list=q('#r-entries'),details=q('.r-card .iv-scroll')
+ const decks=q('#r-deck-views'),inspection=q('#r-inspection-views')
+ viewGroup(decks,'Three decks',['exploded','deckplan','serviceDeck','upperdeck','longitudinal','transverse','drivewatch'])
+ viewGroup(decks,'Off watch and repair',['mess','exercise','quiet','fabrication','droneline','dcport'])
+ viewGroup(inspection,'Inspection',['routes','foreHarness','junctions','aftHarness','bearing','lids','watchService'])
+ const links=make(inspection,'nav')
+ links.className='iv-links';links.setAttribute('aria-label','Service references')
+ links.innerHTML='<a href="guide/service.html">Service index'+icon('link')+'</a>'+
+   '<a href="guide/index.html#procedure">Service procedures'+icon('link')+'</a>'
+ const tools=panel.querySelectorAll('[data-access]')
+ function switchTool(name){
+   for(const button of tools){
+     const active=button.dataset.access===name
+     button.setAttribute('aria-pressed',active)
+     const pane=q('#'+button.getAttribute('aria-controls'))
+     pane.hidden=!active
+     if(active&&name!=='directory'){
+       pane.scrollTop=0
+       for(const view of pane.querySelectorAll('[data-view]')){
+         if(view.dataset.view===state.id)view.setAttribute('aria-current','true')
+         else view.removeAttribute('aria-current')
+       }
+     }
+   }
+   q('.iv-open-count').hidden=name!=='directory'
+ }
+ for(const button of tools)on(button,'click',()=>switchTool(button.dataset.access))
  const local=document.createElementNS('http://www.w3.org/2000/svg','g')
  locator.querySelector('.escort-you').before(local)
  const deck=locator.querySelector('.escort-chart').cloneNode(true)
@@ -181,6 +226,7 @@ export function createDirectory(root,state,on,act,locator){
  })
  return {
    open(term=''){
+     switchTool('directory')
      const closest=state.start?byItem.get(state.start.entry.id):itemsByView.get(state.id)
      search.value=term;filter.value='';refresh(closest||selected)
      if(matchMedia('(pointer:fine)').matches){search.focus({preventScroll:true});search.select()}

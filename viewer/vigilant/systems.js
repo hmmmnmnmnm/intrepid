@@ -22,7 +22,7 @@ export function systems(state){
  function occupied(a){
    return onDeck(a)&&a.rect&&state.mode==='walk'&&!state.ghost&&!state.chase&&inside(a.rect,state.position[0],state.position[2],.26)
  }
- function restriction(a){
+ function restriction(a,restoring=false){
    if(state.landing&&(a.id==='lift'||a.kind==='ground'))return 'Wait for pad contact'
    if(a.id==='gear')return 'Automatic with landing'
    if(a.id==='scoops')return 'Automatic in atmospheric flight'
@@ -34,6 +34,10 @@ export function systems(state){
      if(!a.open&&state.mode==='walk'&&state.zone==='deck'&&Math.hypot(state.position[0],state.position[2]-68.61)<.83)return 'Stand clear of the floor plugs'
    }
    if(a.kind==='mission'&&(state.landed||state.environment==='dock'||state.environment==='warp'||inAtmosphere(state)))return 'Stowed for this location'
+   if(a.id==='sled'&&!restoring&&!active('sled')){
+     if(state.order?.check)return 'Confirm recovery in Mission'
+     if(state.order?.spent)return 'Recharge in Mission'
+   }
    if(a.id==='lift'&&state.zone==='apron'&&state.mode==='walk'&&inside(liftRect,state.position[0],state.position[2],.22))return 'Step clear of the lift'
    if((a.kind==='ground'||a.id==='lift')&&!state.landed)return 'Land on Caldera 09 first'
    if(a.id==='lift'&&state.zone==='car'&&state.mode==='walk'&&!state.ghost&&(Math.abs(state.position[0])>.57||state.position[2]<63.04||state.position[2]>65.79))return 'Move to the centre of the platform'
@@ -56,10 +60,13 @@ export function systems(state){
    }
    set(a,true);return true
  }
- function configure(env,reset=false,open=[]){
+ function configure(env,reset=false,open=[],{keepMission=false,restoring=false}={}){
    const changed=state.environment!==env
    state.environment=env;state.landed=env==='berth';state.inTube=false
    for(const a of gates){
+     // An inspection shot may reset interior doors, but should not
+     // silently recover deployed craft or erase the rest of a posture.
+     if(keepMission&&!changed&&a.kind==='mission')continue
      if(reset||(changed&&(!['door','fitting'].includes(a.kind)||pairs[a.id]))){
        set(a,false);a.progress=0
      }
@@ -72,9 +79,16 @@ export function systems(state){
    const ordered=[...open].sort((a,b)=>Number(b==='station')-Number(a==='station'))
    for(const id of ordered){
      const a=g[id]
-     if(a&&!restriction(a)&&!(pairs[id]||[]).some(active)){
+     // Restoring a deployed sled also restores its outstanding checks.
+     if(a&&!restriction(a,restoring)&&!(pairs[id]||[]).some(active)){
        set(a,true);a.progress=1
      }
+   }
+   tick(0)
+ }
+ function resetMission(){
+   for(const a of gates)if(a.kind==='mission'){
+     set(a,false);a.progress=0
    }
    tick(0)
  }
@@ -91,6 +105,7 @@ export function systems(state){
      }
      const step=dt/(a.seconds||1.65)
      if(!(occupied(a)&&!a.open))a.progress=a.open?Math.min(1,a.progress+step):Math.max(0,a.progress-step)
+     if(a.id==='sled'&&state.order&&a.progress>0)state.order.check=true
      a.blocked=restriction(a)
      state.pose[a.id]=a.progress
    }
@@ -137,5 +152,5 @@ export function systems(state){
    }
    return nearest
  }
- return {g,request,configure,tick,canWalk,focus}
+ return {g,request,configure,resetMission,tick,canWalk,focus}
 }

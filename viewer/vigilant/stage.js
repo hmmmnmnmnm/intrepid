@@ -12,6 +12,7 @@ import concrete from '../payload/concrete.jpg'
 import {instrument} from './instruments.js'
 import {fitMaterials} from './finish.js'
 import {smooth} from './systems.js'
+import {stations} from './orders.js'
 import spec from './ship.json' with {type:'json'}
 
 async function load(index){
@@ -190,7 +191,7 @@ export async function stage(canvas,state,camera,progress){
    const place=state.environment==='dock'?'earth':state.environment
    const profile=!cut&&!inside&&lighting[place]
    const exploded=state.id==='exploded'
-   const sig=[state.id,state.seat?.id,inside,state.zone,cut,place,state.high,state.tank,state.environment,state.chase].join('.')
+   const sig=[state.id,state.order.station,state.seat?.id,inside,state.zone,cut,place,state.high,state.tank,state.environment,state.chase].join('.')
    if(sig!==prev){
      prev=sig;renderer.shadowMap.needsUpdate=true
      key.castShadow=!(inside||cut)
@@ -226,7 +227,11 @@ export async function stage(canvas,state,camera,progress){
      }
      if(scout?.isObject3D){
        scout.visible=!!state.view.formation
-       scout.position.set(56,state.id==='alongside'?0:8,state.id==='alongside'?6:24)
+       if(state.id==='alongside')scout.position.set(56,0,6)
+       else if(state.id==='escort'){
+         const [x,y,z]=stations[state.order.station].offset
+         scout.position.set(x,y,z+(spec.length-88.2)/2)
+       }
      }
    }
    const sink=state.landing?-(1-smooth(state.pose.gear))*10:0

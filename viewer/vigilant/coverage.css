@@ -1,0 +1,11 @@
+#iv-mission .r-sweep p{margin:7px 0 9px}
+.r-sweep [role=status]{background:#081421;border:1px solid var(--line);border-radius:7px;margin-top:8px;overflow:hidden}
+.r-sweep-label{padding:8px;color:var(--silver);font-size:12px;text-align:center}
+.r-sweep svg{display:block;width:100%;padding-inline:6px;font:12px var(--mono)}
+.r-sweep-points{fill:#84d9d5}
+.r-sweep-counts{display:grid;grid-template-columns:1fr 1fr 1fr;margin-top:6px;border-top:1px solid var(--line)}
+.r-sweep-counts span{padding:7px 0;text-align:center;font-size:11px}
+.r-sweep-counts span+span{border-left:1px solid var(--line)}
+.r-sweep-counts span:first-child{color:#84d9d5}
+.r-sweep-counts span:last-child{color:var(--gold)}
+.r-sweep-counts b{display:block;margin-top:3px;font:600 15px var(--mono)}
