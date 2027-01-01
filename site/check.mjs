@@ -6,6 +6,7 @@ import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
+import {checkVigilant, checkShipPicker} from '../viewer/vigilant/check.mjs'
 import {viewRoute} from '../viewer/routes.js'
 import {tankRegister} from './tanks.mjs'
 import {presets} from '../viewer/presets.js'
@@ -195,7 +196,8 @@ assert.equal(guideLink.getAttribute('href'), guide+'?v='+version(guide))
 assert(guideLink.textContent.includes('38 pages · PDF · '+(statSync(local(guide)).size/1e6).toFixed(1)+' MB'))
 assert.equal(readFileSync(local(guide)).subarray(0,5).toString(), '%PDF-')
 for (const route of Object.values(JSON.parse(readFileSync(new URL('./guide-views.json',import.meta.url))))) verify(viewerUrl+route)
-const expectedExtra=new Set(['.nojekyll','cover.jpg','viewer/payload/Intrepid.glb'])
+const vigilantFiles=checkVigilant((url,from)=>verify(url,base+from))
+const expectedExtra=new Set([...vigilantFiles,'.nojekyll','cover.jpg','viewer/payload/Intrepid.glb'])
 for(const name of readdirSync(root,{recursive:true})){
   const info=statSync(local(name))
   if(!info.isFile())continue
@@ -207,6 +209,7 @@ console.log('Resolved',links.size,'static files,',sheets.length,'vectors and',pr
 
 // Exercise the production script via DOM events, including a pasted link and history.
 evaluate()
+checkShipPicker({window,document,viewerUrl,version,text})
 const click=s=>{const el=$(s);assert(el,'Missing '+s);el.click()}
 const key=(name,shiftKey=false)=>$('#lightbox').dispatchEvent(new window.KeyboardEvent('keydown',{key:name,shiftKey,bubbles:true,cancelable:true}))
 const visible=()=>all('.photo:not([hidden])')
@@ -323,11 +326,11 @@ console.log('Passed filters, stations, portraits, lightbox, keyboard, swipe, his
 // Read the same directory URLs and versioned GLB a visitor receives. Keep
 // ordinary local checks offline and report every stale file in one pass.
 if (process.argv.includes('--live')) {
-  const origin = 'https://gersham.github.io/intrepid/'
+  const origin = process.env.SITE_URL || 'https://gersham.github.io/intrepid/'
   // Also check bookmarks that go straight to the plan or the ship, and
   // the return trip from the viewer to the same plan.
   const requests = publicFiles.map(file => [file, versions.get(file)])
-  requests.push(['game/index.html'], ['viewer/index.html'], ['plans.html'], ['plans.html', version('viewer/index.html')])
+  requests.push(['viewer/vigilant/index.html'], ['game/index.html'], ['viewer/index.html'], ['plans.html'], ['plans.html', version('viewer/index.html')])
   const pending = requests.values()
   const failures = []
   async function verifyPublishedFiles() {

@@ -1,0 +1,512 @@
+// Check the deployed R13 at a subpath, with no network or graphics driver.
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {readFileSync, statSync, existsSync} from 'node:fs'
+import {createRequire} from 'node:module'
+import {runInNewContext} from 'node:vm'
+import spec from './ship.json' with {type:'json'}
+import {presets, aliases, byId, accessById, allViews, route} from './views.js'
+import {directory,entries,trail,thresholds,hullReference,inspectLink,inspectShot,roomDetails,roomPosition} from './inspection.js'
+import {deckRoute} from './routes.js'
+import {systems, height, liftRect, eyeHeight} from './systems.js'
+import {vigilantSound} from './sound.js'
+import {compartment} from './acoustics.js'
+import {environments} from '../environments.js'
+
+const {Window} = createRequire(import.meta.url)('happy-dom')
+const dir = 'viewer/vigilant/'
+const local = path => 'docs/'+dir+path
+const text = path => readFileSync(local(path),'utf8')
+const beds = Array.from({length:5},(_,i)=>['B'+(i+1)+'P','B'+(i+1)+'S']).flat()
+const tankIds = new Set([...beds,'WP','WS'])
+const near = (actual,expected,tolerance=.0001) =>
+  assert(Math.abs(actual-expected)<tolerance,actual+' should be close to '+expected)
+
+function model(bytes,escort) {
+  assert.equal(bytes.toString('ascii',0,4),'glTF')
+  assert.equal(bytes.readUInt32LE(4),2)
+  assert.equal(bytes.readUInt32LE(8),bytes.length)
+  assert.equal(bytes.toString('ascii',16,20),'JSON')
+  const end=20+bytes.readUInt32LE(12)
+  const data=JSON.parse(bytes.toString('utf8',20,end))
+  assert.equal(bytes.readUInt32LE(end+4),0x004e4942)
+  assert.equal(end+8+bytes.readUInt32LE(end),bytes.length)
+  assert(!data.buffers.some(b=>b.uri))
+  assert(!data.images?.some(i=>i.uri))
+  assert.equal(data.buffers[0].byteLength,bytes.readUInt32LE(end))
+  for(const view of data.bufferViews) {
+    const packed=view.extensions?.EXT_meshopt_compression
+    for(const v of packed?[view,packed]:[view])
+      assert((v.byteOffset||0)+v.byteLength <= data.buffers[v.buffer].byteLength)
+  }
+  assert(data.scenes[data.scene].nodes.length>0)
+  assert(data.meshes.length>0 && data.materials.length>0)
+  if(!escort)return
+  const groups={}, counts={}, gates=new Set(), tanks=[]
+  for(const {name,mesh,extras} of data.nodes) {
+    assert(!Object.hasOwn(groups,name),'Duplicate R13 group '+name)
+    groups[name]=extras
+    const {gate,move,layer,tank}=extras
+    if(gate==='apron')assert.deepEqual(move,[])
+    else if(gate){
+      assert(spec.gates[gate],gate)
+      assert(move?.length && move.every(m=>[5,12].includes(m.length)&&m.every(Number.isFinite)),name)
+      gates.add(gate)
+    }
+    if(tank)tanks.push(tank)
+    for(const p of data.meshes[mesh].primitives) {
+      assert.equal(p.mode??4,4)
+      const n=data.accessors[p.indices??p.attributes.POSITION].count
+      assert(n>0 && n%3===0)
+      counts[layer]=(counts[layer]||0)+n/3
+    }
+  }
+  assert.deepEqual(groups,spec.groups,'Rebuild the ship metadata together with the mesh')
+  assert.deepEqual(gates,new Set(Object.keys(spec.gates)))
+  assert.deepEqual(tanks.sort(),[...tankIds].sort())
+  // Source counts precede gltfpack, which removes degenerate triangles.
+  for(const [layer,count] of Object.entries(spec.triangles)){
+    assert(counts[layer]<=count && counts[layer]>count*.995,'Unexpected mesh count in '+layer)
+  }
+}
+
+function testSystems(){
+  const state={mode:'orbit',pose:{},position:[0,-1.24,64.2]}
+  const {g,configure,request,tick,canWalk}=systems(state)
+  const run=seconds=>{for(let n=0;n<seconds*20;n++)tick(.05)}
+  configure('earth',true)
+  for(const id of ['station','dock','lift','fuelP','fuelS','reactP2','gear','scoops'])assert(!request(id,true),id)
+  assert(request('sled',true))
+  configure('jovian',true)
+  assert(!g.sled.open && g.scoops.open && !g.gear.open)
+  assert(!request('forward',true))
+  configure('berth',true,['liftIn','liftAft'])
+  assert(g.gear.open && !g.scoops.open)
+  for(const id of ['fuelP','fuelS','reactP','reactS','reactP2','reactS2'])assert(request(id,true),id)
+  assert(!request('sled',true))
+  assert(request('lift',true))
+  assert(!g.liftIn.open && !g.liftAft.open)
+  run(1)
+  assert.equal(g.lift.progress,0)
+  run(15)
+  assert.equal(g.lift.progress,1)
+  near(height(1),spec.lift.deck-spec.lift.ground)
+  near((liftRect[1]+liftRect[3])/2,spec.lift.s)
+  assert(!canWalk(0,spec.lift.s))
+  configure('dock',true)
+  assert(!g.gear.open && !g.lift.open && !g.fuelP.open)
+  assert(!request('dock',true))
+  assert(request('station',true))
+  run(1)
+  assert(!request('dock',true))
+  run(10)
+  assert(request('dockIn',true))
+  run(3)
+  assert(request('dock',true))
+  run(1)
+  assert.equal(g.dock.progress,0)
+  run(8)
+  assert(!g.dockIn.open && !g.liftAft.open && g.dock.progress===1)
+  assert(!request('station',false))
+  state.inTube=true
+  assert(!request('dock',false))
+  state.inTube=false
+  assert(request('dock',false))
+  run(6)
+  assert(request('station',false))
+  configure('earth',true)
+  state.mode='walk'
+  const [a,b,c,d]=g.watchP.rect
+  state.position=[(a+c)/2,-1.24,(b+d)/2]
+  assert(request('watchP',true))
+  run(25)
+  assert(g.watchP.open && !request('watchP',false))
+  state.position=[0,-1.24,48]
+  run(25)
+  assert.equal(g.watchP.progress,0)
+}
+
+function testRoute(fragment){
+  const [id,params]=fragment.split('?')
+  assert(byId.has(id)||accessById.has(id)||Object.hasOwn(aliases,id),'Unknown R13 view '+fragment)
+  const view=route(id)
+  assert.equal(view.id,aliases[id]||id)
+  for(const [key,value] of new URLSearchParams(params)){
+    if(key==='room')assert(roomPosition(value,view),fragment)
+    else if(key==='from')assert.equal(entries.get(value)?.view,id,fragment)
+    else if(key==='seat')assert(spec.seats.some(s=>s.id===value),fragment)
+    else if(key==='tank')assert(tankIds.has(value),fragment)
+    else {
+      assert(['open','shut'].includes(key),fragment)
+      for(const name of value.split(','))assert(spec.gates[name],fragment)
+    }
+  }
+}
+function cameras(){
+  const locations=new Set([...environments.map(e=>e.id),'dock'])
+  assert.equal(byId.size,presets.length)
+  assert(presets.length>=145)
+  assert.equal(accessById.size,spec.access.length)
+  assert.equal(new Set(allViews.map(v=>v.id)).size,allViews.length)
+  const state={mode:'walk',pose:{},position:[0,0,0],zone:'deck'}
+  const sys=systems(state)
+  sys.configure('earth',true)
+  assert.equal(Object.keys(spec.levels).length,2)
+  for(const zone of ['deck','service','upper']){
+    state.zone=zone
+    for(const [x,z] of spec.ladders)assert(sys.canWalk(x,z),zone+' ladder '+x)
+  }
+  for(const id of [...Object.keys(aliases),'orbit','escort','scoops','dock','lift','landed','command','section','deckplan'])testRoute(id)
+  for(const v of allViews){
+    assert(v.title && v.group && v.text,v.id)
+    assert(!v.open||Array.isArray(v.open),v.id)
+    if(v.mode==='walk'&&!v.seat&&!['apron','car'].includes(v.zone)){
+      state.zone=v.zone||'deck'
+      const level=spec.levels[state.zone]||spec
+      near(v.eye[1],eyeHeight(level,v.eye[0],v.eye[2]))
+      assert(sys.canWalk(v.eye[0],v.eye[2]),'Blocked camera '+v.id)
+      if(v.group==='Tube doors'){
+        state.position=v.eye
+        state.heading=Math.atan2(v.target[0]-v.eye[0],v.eye[2]-v.target[2])*180/Math.PI
+        assert.equal(sys.focus(),v.id,'Wrong door prompt at '+v.id)
+      }
+    }
+    for(const p of [v.eye,v.target])assert(p.length===3 && p.every(Number.isFinite),v.id)
+    assert(!v.env||locations.has(v.env),v.id)
+    for(const gate of v.open||[])assert(spec.gates[gate],v.id+' / '+gate)
+    if(v.focus)assert(spec.gates[v.focus],v.id+' / '+v.focus)
+  }
+}
+
+function serviceRoutes(){
+  assert(spec.compartments.length>=46 && spec.access.length>=100)
+  assert.equal(entries.size,directory.length)
+  assert.equal(spec.access.length,spec.hull.length)
+  assert.equal(new Set(spec.hull.map(f=>f.id)).size,spec.hull.length)
+  for(const f of spec.hull){
+    assert.equal(f.station,'svc'+f.id)
+    const a=entries.get(f.station)
+    assert(a?.task && hullReference(a),f.id)
+    for(const vector of [f.p,f.accessPoint,f.connection])assert(vector.length===3&&vector.every(Number.isFinite),f.id)
+    const [x,y,z]=f.accessPoint
+    assert(Math.hypot(x-a.eye[0],y-a.eye[1],z-a.eye[2])<1.5,'Remote inspection point '+a.id)
+  }
+  assert(spec.runs.length)
+  for(const run of spec.runs){
+    for(const end of [run.a,run.b])assert(deckRoute(spec,'service',end),'Unreachable tube '+run.id+' / '+end)
+  }
+  const state={mode:'walk',pose:{},zone:'deck',position:[0,0,0]}
+  const sys=systems(state)
+  assert.equal(new Set(directory.map(inspectLink)).size,directory.length)
+  for(const a of directory){
+    const v=route(a.view)
+    assert.equal(v.id,a.view,a.id)
+    assert(v.mode==='walk'&&!v.seat,a.id)
+    assert.equal(v.zone==='car'?'deck':v.zone||'deck',a.zone,a.id)
+    if(a.purpose){
+      assert(a.equipment.length && a.via.length,a.id)
+      for(const id of a.via)assert(entries.get(id)?.via.includes(a.id),a.id+' → '+id)
+      for(const id of a.gates)assert(spec.gates[id]?.rect,a.id+' / '+id)
+    }else assert(v.access && a.task && a.route && a.feeds?.length,a.id)
+    state.zone=a.zone
+    const r=trail(a)
+    assert(r && r.slot>=0 && r.path.length,'Unreachable stop '+a.id)
+    // Open only pressure doors on the plotted path. Replay at the same
+    // resolution as the navigation grid, including deck and moving obstacles.
+    sys.configure('earth',true,thresholds(a).map(g=>g.id))
+    for(let i=0;i<r.path.length;i++){
+      const [x,z]=r.path[i],[u,t]=r.path[i+1]||r.path[i]
+      assert(x===u||z===t,a.id)
+      const n=Math.round((Math.abs(x-u)+Math.abs(z-t))*20)
+      for(let j=0;j<=n;j++){
+        const px=(Math.round(x*20)+j*Math.sign(u-x))/20
+        const pz=(Math.round(z*20)+j*Math.sign(t-z))/20
+        if(!sys.canWalk(px,pz))assert.fail('Blocked '+a.id+' at '+px+', '+pz)
+      }
+    }
+    assert(sys.canWalk(...a.point),'Blocked approach '+a.id)
+    const direct=roomPosition(a.id,v)
+    if(direct){
+      sys.configure('earth',true,direct.open)
+      assert(sys.canWalk(...a.point),'Blocked inspection '+a.id)
+      assert.deepEqual([direct.eye[0],direct.eye[2]],a.point)
+    }
+    assert(Math.hypot(...r.path.at(-1).map((p,i)=>p-a.point[i]))<.04,a.id)
+  }
+}
+
+function guide(files,verify){
+  const base='https://example.invalid/ships/'+dir
+  const start=base+'guide/index.html'
+  const settings={disableJavaScriptFileLoading:true,disableJavaScriptEvaluation:true,disableCSSFileLoading:true,disableIframePageLoading:true}
+  const window=new Window({url:start,settings})
+  const {document,history,location,FormData}=window
+  const $=selector=>document.querySelector(selector)
+  const all=selector=>Array.from(document.querySelectorAll(selector))
+  const record='../../../films/Guardian-Onward'
+  const media=new Set(['.mp4','-small.mp4','.jpg','.vtt'].map(ext=>record+ext))
+  const asset=ref=>{
+    if(media.has(ref))return verify(ref, 'viewer/vigilant/guide/')
+    const url=new URL(ref,start)
+    assert(url.href.startsWith(base) && files.has(url.href.slice(base.length)),ref)
+  }
+  document.write(text('guide/index.html'))
+  const ids=all('[id]').map(e=>e.id)
+  assert.equal(new Set(ids).size,ids.length)
+  assert.equal(all('img:not([alt])').length,0)
+  for(const el of all('[src],link[href]'))asset(el.getAttribute('src')||el.getAttribute('href'))
+  const film=$('#guardian video')
+  assert.equal($('#guardian .kicker span').textContent,'Vigilant R13')
+  assert.match($('#guardian-log').textContent,/270 metres ahead of Intrepid/)
+  assert(film.hasAttribute('controls') && film.hasAttribute('playsinline') && !film.hasAttribute('autoplay'))
+  assert.equal(film.getAttribute('preload'),'none')
+  assert.equal(film.getAttribute('poster'),record+'.jpg')
+  asset(film.getAttribute('poster'))
+  assert.equal(film.querySelector('track[kind="captions"]').getAttribute('src'),record+'.vtt')
+  const sources=all('#guardian video source')
+  assert.deepEqual(sources.map(s=>s.getAttribute('src')),[record+'-small.mp4',record+'.mp4'])
+  assert.equal(sources[0].getAttribute('media'),'(max-width: 800px)')
+  assert(!sources[1].hasAttribute('media'))
+  assert.equal($('#guardian a[download]').getAttribute('href'),record+'.mp4')
+  assert($('#guardian a[href="../index.html#escort"]'))
+  for(const path of files)if(path.endsWith('.css'))
+    for(const [,ref] of text(path).matchAll(/url\(['"]?([^'")]+)['"]?\)/g))asset(ref)
+
+  const context={document,window,history,location,FormData,URLSearchParams,console,
+    globalThis:window,requestAnimationFrame:f=>f(),
+    Option:function(label,value){
+      const el=document.createElement('option')
+      el.textContent=label; el.value=value
+      return el
+    }}
+  for(const script of all('script[src]')){
+    const path='guide/'+script.getAttribute('src')
+    runInNewContext(text(path),context,{filename:path})
+  }
+  const {STUDY}=window
+  const mission=STUDY.flight('r11')
+  assert(mission.pass && STUDY.flight('intrepid').pass)
+  near(mission.wet,3160)
+  near(mission.ledger.reduce((sum,p)=>sum+p.days,0),90)
+  near(mission.energy-STUDY.flight('r11',{top:false}).energy,14400)
+  for(const selector of ['#budget','#pickup','#ledger','#loss']){
+    assert($(selector).textContent.length>30,selector)
+    assert.doesNotMatch($(selector).textContent,/NaN|Infinity|undefined/)
+  }
+  assert.equal(all('#orders details').length,3)
+  assert.deepEqual(all('#systems .instruments a').slice(0,4).map(a=>a.hash),
+    ['#drive','#plant','#inlet','#processor'])
+  assert.equal(all('#systems .station-tabs button').length,8)
+  for(const button of all('#systems .station-tabs button')){
+    button.click()
+    const selected=all('#systems .station-info article:not([hidden])')
+    assert.equal(selected.length,1)
+    assert.equal(selected[0].id,button.getAttribute('aria-controls'))
+    assert.equal(button.getAttribute('aria-pressed'),'true')
+  }
+  assert.deepEqual(all('#picket-watch [data-frame]').map(b=>Number(b.dataset.frame)),[55,98,158,196,224,313])
+  for(const [key,held,single] of [['distant',10,0],['escort400',31,2],['escort120',156,8]]){
+    const input=$('#watch-sweep input[value="'+key+'"]')
+    input.click()
+    assert.equal($('#watch-sweep tr[aria-current]').dataset.range,key)
+    assert.equal(all('#watch-sweep svg path').length-1,held)
+    assert.equal(all('#watch-sweep circle[fill="none"]').length,single)
+  }
+  assert.equal($('#watch-peak').textContent,'23.60 / 20 GJ')
+  assert.equal($('#watch-end').textContent,'Order rejected')
+  $('#watch-relief').click()
+  assert.equal($('#watch-end').textContent,'0.00 GJ')
+  const plans=new Map()
+  for(const btn of all('#sheets button')){
+    btn.click()
+    const list=all('#part option')
+    const drawn=all('#chart svg [data-id]').map(g=>g.dataset.id)
+    const parts=new Set(list.map(o=>o.value))
+    assert.equal(parts.size,list.length)
+    assert.deepEqual(new Set(drawn),parts)
+    for(const option of list){
+      testRoute(option.dataset.view)
+      if(option.dataset.stop)assert(entries.has(option.dataset.stop),option.dataset.stop)
+    }
+    plans.set(btn.dataset.sheet,parts)
+  }
+  assert.deepEqual(Object.fromEntries([...plans].map(([k,set])=>[k,set.size])),{
+    crew:59,watch:34,service:21,upper:19,rescue:27,longitudinal:47,transverse:42,after:41,
+    battery:40,magazine:192,tankage:12,systems:26,heat:8,access:16})
+  assert.deepEqual(plans.get('tankage'),tankIds)
+  for(const link of all('a[href]')){
+    const href=link.getAttribute('href')
+    const url=new URL(href,start)
+    const fragment=url.hash.slice(1)
+    if(href==='../../../index.html'||href==='../../../index.html#briefing')verify(href,'viewer/vigilant/guide/')
+    else if(media.has(href)||href==='Vigilant-refit.pdf')asset(href)
+    else if(/^(gallery|watchbook|duty|service)\.html(?:#|$)/.test(href)){
+      asset(href.split('#')[0])
+      if(fragment&&href.startsWith('service.html'))assert(entries.has(fragment),href)
+    }
+    else if(url.href.startsWith(base+'index.html#'))testRoute(fragment)
+    else {
+      assert(url.href.startsWith(start+'#'),href)
+      const [id,query]=fragment.split('?')
+      assert(ids.includes(id),href)
+      if(query){
+        const q=new URLSearchParams(query)
+        if(q.has('tank'))assert(tankIds.has(q.get('tank')),href)
+        if(q.has('sheet')){
+          const set=plans.get(q.get('sheet'))
+          assert(set && (!q.has('part')||set.has(q.get('part'))),href)
+        }
+      }
+    }
+  }
+  for(const name of ['duty','watchbook','service','gallery']){
+    const chapter=new Window({url:base+'guide/'+name+'.html',settings})
+    const doc=chapter.document
+    doc.write(text('guide/'+name+'.html'))
+    if(name==='gallery'){
+      const groups=[...new Set(allViews.map(v=>v.group))]
+      const views=groups.flatMap(group=>allViews.filter(v=>v.group===group))
+      const cards=Array.from(doc.querySelectorAll('article[data-group]'))
+      assert.equal(cards.length,views.length)
+      for(const [i,v] of views.entries()){
+        const card=cards[i]
+        assert.equal(Number(card.dataset.number),i+1)
+        assert.equal(card.dataset.group,v.group)
+        assert.equal(card.querySelector('.photo').id,v.id)
+        assert.equal(card.querySelector('.legend span').textContent,v.title)
+      }
+    }
+    if(name==='service'){
+      const cards=Array.from(doc.querySelectorAll('article[data-deck]'))
+      assert.equal(cards.length,directory.length)
+      for(const a of directory){
+        const card=doc.getElementById(a.id)
+        assert(card?.dataset.deck===a.zone && card.dataset.type===a.kind,a.id)
+        assert(card.querySelector('img').getAttribute('src')==='stills/'+inspectShot(a)+'.jpg',a.id)
+        assert(card.querySelector('a[href="../index.html#'+inspectLink(a)+'"]'),a.id)
+        if(trail(a).distance)assert(card.querySelector('a[href="../index.html#'+a.view+'?from='+a.id+'"]'),a.id)
+      }
+    }
+    for(const el of doc.querySelectorAll('img[src],link[href]'))asset(el.getAttribute('src')||el.getAttribute('href'))
+    for(const a of doc.querySelectorAll('a[href]')){
+      const href=a.getAttribute('href'),[part,id]=href.split('#')
+      if(part==='../index.html'&&id)testRoute(id)
+      else if(!part)assert(doc.getElementById(id),href)
+      else if(part==='index.html'&&id)assert(ids.includes(id.split('?')[0]),href)
+      else if(part.startsWith('../../../'))verify(href,'viewer/vigilant/guide/')
+      else {asset(part);if(id)assert(text('guide/'+part).includes('id="'+id+'"'),href)}
+    }
+    chapter.close()
+  }
+  window.close()
+}
+
+export function checkVigilant(verify){
+  assert.equal(spec.revision,'R13')
+  assert.equal(spec.name,'Vigilant')
+  assert.equal(spec.length,96)
+  assert.equal(spec.beam,44)
+  assert.equal(spec.collar.bore,1.556)
+  assert.equal(spec.collar.seat,2.372)
+  assert.equal(spec.feet.length,3)
+  const files=new Set(['index.html','Vigilant.glb','Formation.glb',
+    ...['index.html','flight.css','field.css','escort.css','duty.css','duty.html','watchbook.css','watchbook.html','escort.webp','mark.svg','plans.js',
+       'projection.js','ratings.js','watch.js','fonts/OFL.txt','fonts/barlow-Barlow-Bold.ttf',
+       'fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf'].map(f=>'guide/'+f)])
+  files.add('guide/gallery.html')
+  files.add('guide/service.html')
+  files.add('guide/Vigilant-refit.pdf')
+  assert(readFileSync(local('guide/Vigilant-refit.pdf')).subarray(0,5).equals(Buffer.from('%PDF-')))
+  const album=text('guide/gallery.html')
+  assert.deepEqual(new Set(roomDetails.map(inspectShot)),new Set(['room01-C04','room01-C05']))
+  for(const a of roomDetails){
+    const file='guide/stills/'+inspectShot(a)+'.jpg'
+    const jpg=readFileSync(local(file))
+    assert(jpg.readUInt16BE()===0xffd8&&jpg.readUInt16BE(jpg.length-2)===0xffd9&&jpg.length>5500,file)
+    assert(!jpg.equals(readFileSync(local('guide/stills/'+a.view+'.jpg'))),file+' duplicates the survey still')
+    files.add(file)
+  }
+  for(const v of allViews){
+    const shot='stills/'+v.id+'.jpg'
+    files.add('guide/'+shot)
+    assert(album.includes('href="../index.html#'+v.id+'"')&&album.includes('src="'+shot+'"'),v.id)
+    const jpg=readFileSync(local('guide/'+shot))
+    assert(jpg.readUInt16BE()===0xffd8&&jpg.readUInt16BE(jpg.length-2)===0xffd9&&jpg.length>5500,v.id)
+  }
+  if(existsSync(local('local.js')))files.add('local.js')
+  for(const file of files)assert(statSync(local(file)).size>0,file)
+  const page=text('index.html')
+  const raw=['Vigilant.glb','Formation.glb'].map(file=>readFileSync(local(file)))
+  const revision=createHash('sha256').update(raw[0]).update(raw[1]).digest('hex').slice(0,16)
+  for(const str of ['Vigilant R13','id="scene"','guide/index.html','Vigilant.glb','Formation',revision])
+    assert(page.includes(str),'Rebuild the viewer, missing '+str)
+  if(files.has('local.js')){
+    const encoded=text('local.js')
+    for(const data of raw)assert(encoded.includes(data.toString('base64')),'Stale offline model')
+  }
+  model(raw[0],true)
+  model(raw[1],false)
+  cameras()
+  testSystems()
+  serviceRoutes()
+  guide(files,verify)
+  return [...files].map(f=>dir+f)
+}
+
+// The briefing owns ship selection. The original scout and its bookmarks
+// continue to use the stock viewer, including its own keyboard shortcuts.
+export function checkShipPicker({window,document,viewerUrl,version,text}){
+  const $=selector=>document.querySelector(selector)
+  const picker=$('#ship-picker')
+  const links=[...picker.querySelectorAll('a')]
+  const escort='viewer/vigilant/?v='+version('viewer/vigilant/index.html')+'#'
+  const guide='viewer/vigilant/guide/?v='+version('viewer/vigilant/guide/index.html')
+  assert.equal($('.hero h1').textContent.trim(),'Intrepid')
+  for(const selector of ['.mast .entry','.hero .button'])
+    assert.equal($(selector).getAttribute('href'),viewerUrl+'orbit')
+  assert.equal(picker.querySelector('summary').textContent.trim(),'Choose ship')
+  assert.deepEqual([...picker.querySelectorAll('strong')].map(el=>el.textContent),['Intrepid','Vigilant'])
+  assert.deepEqual(links.map(a=>a.getAttribute('href')),
+    [viewerUrl+'orbit',escort+'orbit',escort+'escort',guide,guide+'#guardian'])
+  const scout=text('viewer/index.html'), escortPage=text('viewer/vigilant/index.html')
+  assert(!scout.includes('Vigilant.glb') && !scout.includes('fleet-choose'))
+  assert(escortPage.includes('fleet-choose') && escortPage.includes('Choose a ship'))
+  assert(escortPage.includes(version('viewer/index.html')))
+  assert(escortPage.includes('vigilant.sound.v1'))
+  const scoutPreferences=JSON.stringify({enabled:false,volume:.32})
+  window.localStorage.setItem('intrepid.sound.v1',scoutPreferences)
+  const audioDoc={defaultView:{AudioContext:class {},localStorage:window.localStorage}}
+  const state={}
+  const sound=vigilantSound(state,null,audioDoc,()=>{})
+  assert(state.sound)
+  sound.change('sound',false)
+  sound.dispose()
+  assert.equal(window.localStorage.getItem('intrepid.sound.v1'),scoutPreferences)
+  assert.equal(JSON.parse(window.localStorage.getItem('vigilant.sound.v1')).enabled,false)
+  assert.equal(compartment(-5,-1.24,33),'Bridge')
+  assert.equal(compartment(0,.82,45),'Service plant')
+  assert.equal(compartment(0,-4,68.42),'Transfer lock')
+  assert.match(text('films/Guardian-Onward.vtt'),/^WEBVTT[\s\S]+00:00:19\.950/)
+  for(const suffix of ['','-small']){
+    const movie=readFileSync(local('../../films/Guardian-Onward'+suffix+'.mp4'))
+    assert(movie.indexOf('moov')>0 && movie.indexOf('moov')<movie.indexOf('mdat'))
+  }
+  const script='viewer/vigilant/choose.js'
+  assert($('script[src="'+script+'?v='+version(script)+'"]'))
+  runInNewContext(text(script),{window,document})
+  assert(!picker.open)
+  document.dispatchEvent(new window.KeyboardEvent('keydown',{code:'KeyV',key:'V',shiftKey:true,bubbles:true}))
+  assert(picker.open)
+  assert.equal(document.activeElement,links[0])
+  window.dispatchEvent(new window.Event('pageshow'))
+  assert(picker.open)
+  document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))
+  assert.equal(document.activeElement,links[1])
+  document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
+  assert(!picker.open)
+  assert.equal(document.activeElement,picker.querySelector('summary'))
+  picker.open=true
+  $('.hero h1').click()
+  assert(!picker.open)
+  console.log('Verified the Intrepid default, Vigilant ship picker and separate sound settings.')
+}

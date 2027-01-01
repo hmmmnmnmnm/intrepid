@@ -48,6 +48,10 @@ After debriefing, **Keep flying** carries your ship, cargo and crew into *Low Wa
 - The [interactive plans](https://gersham.github.io/intrepid/plans.html#main) carry room selection, hatches and deployed fittings into the corresponding 3D view. Use the index above each drawing to choose a part by name. On the drawing, move with the arrow keys and press **Enter** or **Space** to select a part or operate a door. The [vector sheets](docs/diagrams) are also available individually.
 - The [packed glTF model](docs/viewer/payload/Intrepid.glb) contains the hull, interior, materials and articulated parts. A reader must support meshopt compression and GPU instancing. The live viewer adds collision, environmental lighting, camera feeds and controls.
 
+## Companion ship
+
+Use **Choose ship** on the briefing page to board [Vigilant R13](viewer/vigilant/README.md), a six-person picket destroyer, or see both ships in formation. **Open 3D viewer** still boards Intrepid.
+
 ## Relief watch
 
 - **Forward deck.** Check the [autodoctor](https://gersham.github.io/intrepid/viewer/#med) and set up the [guest office](https://gersham.github.io/intrepid/viewer/#guest?bunks=1). Both visitors use the shared head and shower beside the junction. Each of the three permanent cabins has its own wet room.

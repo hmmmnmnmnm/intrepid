@@ -1,0 +1,115 @@
+.iv #iv-mission .iv-option,.iv #iv-locations .iv-option{display:flex;gap:11px;width:100%;justify-content:flex-start;text-align:left;min-height:39px;padding-inline:14px}
+.iv #iv-mission .iv-option span,.iv #iv-locations .iv-option span{flex:1}
+.iv #iv-mission .iv-option svg,.iv #iv-locations .iv-option svg{opacity:1;color:var(--muted)}
+.iv #iv-locations .iv-option:not([aria-current=true]) svg:last-child{opacity:0}
+.iv #iv-locations .iv-option[aria-current=true] svg,.iv #iv-mission .iv-option:hover svg{color:var(--gold)}
+.iv .iv-location b{font-size:10.5px}
+.iv .iv-mission+.iv-doors{white-space:nowrap}
+.iv #iv-mission .iv-intro,.iv #iv-mission .iv-links{margin-inline:12px}
+.iv .r-help{color:var(--silver);line-height:1.6;font-size:13px}
+.iv .r-toast{position:absolute;height:auto;left:50%;top:calc(var(--top) + 2 * var(--edge-y));transform:translateX(-50%);font-size:14px;padding:12px 18px;min-width:210px;text-align:center;color:var(--gold);pointer-events:none;z-index:6}
+.iv .iv-failure a{padding:8px}
+.iv .iv-choose-sky{max-width:145px}
+.iv .iv-preview svg .escort-chart{display:inline}
+/* The shared picker flips the bow to the left. Match the port-above route cards. */
+.iv .iv-preview>svg{transform:scaleY(-1)}
+#iv-picker .iv-preview [data-deck]{display:none}
+#iv-picker:not(:has(.iv-candidate:is([data-level=service],[data-level=upper]))) .iv-preview [data-deck=deck],
+#iv-picker:has(.iv-candidate[data-level=service]) .iv-preview [data-deck=service],
+#iv-picker:has(.iv-candidate[data-level=upper]) .iv-preview [data-deck=upper]{display:inline}
+.iv .iv-scope .escort-you{color:var(--gold)}
+@media(max-width:960px){
+  .iv .r-toast{top:auto;bottom:32%;max-width:78vw}
+}
+@media(max-width:800px) and (min-height:420px){
+  .iv .iv-ladder{top:calc(2 * (var(--top) + var(--gap)))}
+}
+
+.iv #iv-mission .iv-option svg,.iv #iv-locations .iv-option svg{visibility:visible}
+.iv #iv-locations .iv-option:not([aria-current=true]) svg:last-child{visibility:hidden}
+
+.iv .r-decks{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + var(--gap));height:auto;width:max-content;max-width:100%}
+.iv .r-decks button{min-height:36px;white-space:nowrap}
+.iv-surface:has(.iv-panel:not([hidden])) .r-decks,.iv-surface:has(.r-toast:not([hidden])) .r-decks{visibility:hidden}
+@media(max-width:720px){
+  .iv .r-decks{top:calc(2 * (var(--top) + var(--gap)));padding:3px}
+  .iv .r-decks button{padding-inline:7px;font-size:12px}
+}
+@media(max-width:365px){.iv .r-decks button{padding-inline:4px;font-size:11px}}
+@media(max-height:520px){.iv .r-decks{display:none}}
+
+/* Service directory. The schematic and the walking scope share a route. */
+.iv .r-access .iv-icon{color:var(--gold)}
+.iv #r-directory{right:0;top:calc(var(--top) + var(--gap));width:min(756px,100%);height:min(648px,100% - var(--top) - var(--gap));overflow:hidden}
+.r-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);min-height:0;flex:1}
+.r-browser,.r-card{display:flex;flex-direction:column;min-height:0}
+.r-browser{border-right:1px solid var(--line)}
+.r-browser .iv-filters{padding:10px}
+.r-browser .iv-group{width:34%}
+.r-browser .iv-search input{font-size:13px}
+.iv #r-entries{padding:0 7px 7px;flex:1;scroll-padding-top:34px}
+.r-card h4,#r-entries h3,.r-location{font:650 11px/1.5 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--gold);margin:16px 0 0}
+.iv #r-entries h3{padding:8px;position:sticky;top:0;background:#132031;margin:0;z-index:1}
+.iv #r-entries button{width:100%;min-height:42px;justify-content:space-between;text-align:left;white-space:normal;padding:7px 8px;line-height:1.35}
+#r-entries button small{white-space:nowrap;font:11px var(--mono);color:var(--muted)}
+.iv #r-entries button[aria-current]{background:var(--tint);color:var(--gold)}
+.r-card .iv-scroll{flex:1;padding:3px 19px 20px}
+.r-card h3{margin:5px 0 0;font-weight:620;font-size:21px;line-height:1.25}
+.r-card h4{color:var(--muted)}
+.r-card figure{margin:16px 0 0;border:1px solid var(--line);border-radius:7px;background:#081421}
+.r-card figure svg{display:block;width:100%;max-height:154px}
+.r-card figcaption{text-align:center;font:600 11px/1.5 var(--mono);color:var(--gold);border-top:1px solid var(--line);padding:6px}
+.r-card .r-notes button{color:var(--silver);padding:6px 8px;white-space:normal;border:1px solid var(--line);margin:6px 6px 0 0;text-align:left}
+.r-actions{padding:10px 14px;border-top:1px solid var(--line);display:flex;gap:8px}
+.r-actions button{flex:1;height:42px;border:1px solid var(--line);color:var(--silver);font-weight:560}
+.r-actions .r-inspect{color:var(--gold);background:var(--tint);border-color:#f0bd535c}
+.iv .r-back{display:none}
+@media(max-width:1130px) and (min-width:791px){
+  .iv:has(.fleet-toggle) .iv-modes button{padding-inline:6px}
+  .iv:has(.fleet-toggle) .iv-utilities button{padding-inline:5px}
+}
+@media(max-width:960px){
+  .iv .iv-utilities .r-access{flex-direction:column;gap:2px;padding-inline:6px;min-width:41px;font-size:10.5px;line-height:1.1}
+  .iv .iv-utilities .r-access span{display:inline}
+}
+@media(max-width:880px) and (min-width:791px){
+  .iv:has(.fleet-toggle) .iv-modes svg{display:none}
+}
+@media(max-width:735px) and (min-width:681px) and (max-height:520px){
+  .iv:has(.fleet-toggle) .iv-modes svg{display:none}
+}
+@media(max-width:645px){
+  .r-columns{display:flex}
+  .r-browser,.r-card{flex:1;min-width:0;border:0}
+  .r-detail .r-browser,#r-directory:not(.r-detail) .r-card{display:none}
+  .iv .r-back{display:flex;min-height:38px;color:var(--silver);margin-top:4px}
+  .r-location{margin-top:7px}
+  .r-actions button{font-size:12px;gap:6px}
+  .r-browser .iv-search input{font-size:16px}
+  .iv #r-directory{height:calc(100% - var(--top) - var(--gap))}
+}
+@media(max-width:560px){
+  .iv .fleet-toggle .iv-name,
+  .iv:has(.fleet-toggle) .iv-utilities .iv-sound{display:none}
+}
+@media(max-width:385px){
+  .iv:has(.fleet-toggle) .iv-utilities .iv-full{display:none}
+}
+@media(max-width:346px){
+  .iv:has(.fleet-toggle) .iv-utilities button{padding-inline:2px;min-width:34px}
+}
+@media(max-height:520px){
+  .iv #r-directory{top:0;height:100%}
+}
+/* Leave room for the shared ship picker at intermediate widths. */
+@media(min-width:1381px) and (max-width:1510px){
+ .iv:has(.fleet-toggle) .iv-modes button{padding-inline:9px}
+ .iv:has(.fleet-toggle) .iv-utilities button{padding-inline:7px}
+}
+@media(max-width:1380px) and (min-width:791px){
+ .iv:has(.fleet-toggle) .iv-utilities .r-access span{display:none}
+}
+@media(max-width:1240px) and (min-width:981px){
+ .iv .fleet-choose span{display:none}
+ .iv:has(.fleet-toggle) .iv-utilities .iv-location svg:last-child{display:none}
+}

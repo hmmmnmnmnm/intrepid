@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+  <title>Intrepid survey insignia</title>
+  <g fill="none" stroke="#f8b334" stroke-width="2">
+    <circle cx="30" cy="30" r="24" stroke-dasharray="35 12 57 12 35" transform="rotate(90 30 30)"/>
+    <path d="M30 0v10M30 50v10M0 30h8m44 0h8"/>
+  </g>
+  <path fill="#f8b334" fill-rule="evenodd" d="M30 8 51 46 30 37 9 46ZM30 20l-8 15 8-4 8 4Z"/>
+  <path fill="#f8b334" d="m30 41 7 4-7 3-7-3Z"/>
+</svg>

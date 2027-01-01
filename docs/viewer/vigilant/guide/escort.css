@@ -1,0 +1,220 @@
+/* R13-specific additions to the Survey Command field guide. */
+.guide{--gap:clamp(28px,5.5vw,88px)}
+.cover-copy h1{margin:14px 0 21px}
+.cover-copy .intro{max-width:31ch}
+.guide .cover-art img{object-position:65% 55%}
+.cover-art:after{background:linear-gradient(90deg,#050a11,#050a11b0 16%,transparent 47%),linear-gradient(0deg,#050a1150,transparent 15%)}
+.kicker small{white-space:nowrap}
+.guide .block{padding-block:clamp(54px,5vw,92px)}
+#guardian{border-top:0;border-bottom:1px solid var(--line);padding-block:clamp(34px,4.5vw,72px)}
+#guardian video{aspect-ratio:1920/804}
+#guardian .link{margin-top:14px;border-top:1px solid var(--line);padding-top:16px;width:100%}
+.wide{max-width:57ch}
+.guide .story h3{margin-top:0}
+.guide .story p+h3{margin-top:26px}
+#sheets,.under,.part-nav,.plot-tool,.situation,footer{display:flex;align-items:center}
+#sheets{flex-wrap:wrap;gap:4px;margin-bottom:12px}
+#sheets button,.part-nav button,.plot-tool button{padding:0 14px;border:1px solid var(--bright);min-height:43px;color:var(--copy);font:700 16px var(--sans);background:#0c1823}
+#sheets button:hover,.part-nav button:hover,.plot-tool button:hover{border-color:var(--amber);color:var(--paper)}
+#sheets button[aria-pressed=true],.plot-tool button[aria-pressed=true]{border-color:var(--amber);color:var(--bg);background:var(--amber)}
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,26%);border:1px solid var(--bright);background:#0b1621}
+.board>*{min-width:0}
+.plot-tool,.under,.situation,footer{justify-content:space-between;gap:16px}
+.plot-tool{padding:10px 15px 10px 20px;border-bottom:1px solid var(--line);font:13px var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--amber)}
+.plot-tool button{font-size:14px;min-height:38px}
+.diagram{display:flex;flex-direction:column;justify-content:space-between;background:#071420}
+#chart svg{width:100%;height:auto}
+#chart g[data-id]:hover>*{stroke:#f8b334}
+#caption{padding:14px 20px;border-top:1px solid var(--line)}
+.card{padding:20px;border-left:1px solid var(--bright);display:flex;flex-direction:column}
+.part-nav select{min-width:0;flex:1;background:var(--bg);border:1px solid var(--bright);border-inline:none;border-radius:0;padding:0 8px;height:43px;font-size:15px}
+.part-nav button{padding:0 9px;font-size:24px}
+.card h3{margin:20px 0 10px;font-size:33px}
+.card p{font-size:15px;line-height:1.55}
+.card .values{margin:18px 0}
+.card .values div{padding-block:7px}
+.card .dimension{font:14px var(--mono);margin-bottom:19px;color:var(--paper)}
+.card .label{font-size:11px}
+.card .button{width:100%;min-height:44px;margin-top:auto}
+.card dd{overflow-wrap:anywhere}
+#approach{display:block;text-align:center;margin-top:11px;padding:6px 0;font-size:15px}
+.under{margin-top:12px}
+.under .fine{max-width:74ch}
+.under .actions{flex:none;gap:20px}
+.guide .link{color:var(--amber)}
+.guide .link:hover{color:var(--paper)}
+.table-wrap{max-width:100%;overflow-x:auto}
+table{width:100%;border-collapse:collapse;color:var(--copy);text-align:left;line-height:1.48;font-size:clamp(15px,1.1vw,18px)}
+th,td{border-top:1px solid #314554;padding:14px 19px 14px 0;vertical-align:top}
+th{font:700 17px/1.4 var(--sans);color:var(--paper)}
+thead th{color:var(--amber);border-top:none;padding-top:0}
+#compat td:last-child{max-width:38ch}
+#compat td:nth-child(2),#compat td:nth-child(3){width:23%}
+#procedure .frame>.actions{margin-top:32px}
+.console,#joint{margin-top:clamp(36px,4vw,65px)}
+.guide .controls .adjust,.guide .controls .select-world{display:block}
+.adjust b,.select-world select{float:right}
+.select-world{min-height:46px}
+.controls label.adjust{margin:18px 0 0}
+.controls .select-world:first-child{margin-top:0;line-height:44px}
+.controls label.adjust input,.controls label.select-world input{clear:both}
+.guide .totals strong{font-size:clamp(40px,4.25vw,72px)}
+.guide .totals p>b{font-weight:500;color:var(--paper)}
+.guide .manifest p{font-size:clamp(32px,2.65vw,45px)}
+.guide .values dd{text-align:right;white-space:nowrap}
+.controls .link{margin-top:8px}
+.pass{color:var(--aqua)}
+.fail{color:#ffaf83}
+.math{margin-top:26px;max-width:900px}
+.math summary{font:700 18px var(--sans);color:var(--amber);padding-block:12px}
+.math p{font-size:16px}
+#joint .situation{margin-bottom:25px}
+#joint .selector{min-width:270px}
+#joint .check:has(input:disabled){opacity:.45}
+#ledger table th,#ledger table td{vertical-align:middle;padding-block:10px}
+#ledger td{font-family:var(--mono);font-size:14px}
+#ledger td:nth-last-child(-n+2){width:29%}
+#ledger .gauge{position:relative;display:flex;height:32px;align-items:center;justify-content:end;background:linear-gradient(90deg,#235f62 var(--fill),#07111c var(--fill));padding-right:10px;color:#fff}
+#ledger td:last-child .gauge{background:linear-gradient(90deg,#80551c var(--fill),#07111c var(--fill))}
+#ledger .gauge:before{content:"";width:1px;background:var(--paper);inset:0 auto 0 20%;position:absolute}
+.return{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px;margin-block:25px}
+.return strong{font:600 clamp(29px,2.9vw,46px) var(--face)}
+#heat .values{margin-block:18px}
+#heat .adjust:first-child{margin-top:0}
+footer{padding-block:32px;color:var(--amber);font:700 17px var(--sans)}
+@media(max-width:1040px){
+ .board{grid-template-columns:minmax(0,1fr)}
+ .card{border-left:none;border-top:1px solid var(--bright);display:grid;grid-template-columns:minmax(230px,1fr) minmax(0,1.35fr);gap:16px 32px;align-content:start}
+ #record{grid-row:1/3;grid-column:2}.card h3{margin-top:0}.card .button{margin-bottom:auto}.part-nav{align-self:end}
+ .card .dimension{margin-bottom:0}
+ .under{align-items:start;flex-wrap:wrap}
+ #sheets button{font-size:15px;padding:0 9px}
+ .guide .controls{align-items:end}
+ #compat th,#compat td{padding-right:10px}
+}
+@media(max-width:850px){
+ .guide{--gap:34px}
+ .cover-art:after{background:linear-gradient(0deg,#050a11,transparent 25%)}
+ .cover-copy .intro{max-width:48ch}
+ #compat thead{display:none}
+ #compat tbody,#compat table{display:block}
+ #compat tbody tr{display:grid;border-top:1px solid var(--bright);grid-template-columns:1fr 1fr;gap:9px 20px;padding:15px 0}
+ #compat tbody th,#compat tbody td:nth-child(n){display:block;width:auto;max-width:none;padding:0;border:none}
+ #compat tbody th,#compat tbody td:last-child{grid-column:1/-1}
+ #compat td:nth-child(2):before,#compat td:nth-child(3):before{display:block;font:12px var(--mono);color:var(--amber);margin-bottom:5px;text-transform:uppercase;letter-spacing:.08em}
+ #compat td:nth-child(2):before{content:"Intrepid"}
+ #compat td:nth-child(3):before{content:"Vigilant"}
+ #joint .situation{align-items:start;flex-direction:column}
+ .return{grid-template-columns:1fr 1fr}
+ #ledger table th,#ledger table td{font-size:13px;padding-right:8px}
+ .card{display:flex}
+ .part-nav,.card .button{align-self:stretch}
+ .under{gap:5px}
+ #sheets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .guide .controls .select-world{max-width:none}
+}
+@media(max-width:620px){
+ .guide{--edge:18px}
+ .guide .block{padding-block:44px}
+ .guide .brand{gap:8px}
+ .guide .controls,.guide .outputs,.guide .instrument{padding:16px}
+ #sheets button{font-size:14px;padding-inline:4px}
+ .plot-tool{font-size:11px;padding:8px 10px;gap:4px}
+ .plot-tool button{font-size:12px;padding-inline:8px;min-height:36px}
+ .card,#caption{padding:14px}
+ #ledger th,#ledger td{white-space:normal;overflow-wrap:anywhere}
+ #ledger td:nth-last-child(-n+2){width:auto;min-width:62px}
+ #ledger .gauge{min-width:0;width:100%;padding-right:4px;font-size:11px}
+ #joint .selector{min-width:0;width:100%}
+ .situation{gap:12px}
+ #ledger table th,#ledger table td{padding:9px 4px;font-size:12px}
+ #ledger .table-wrap{margin-inline:0;max-width:100%}
+ .return .label{font-size:10px}
+ footer{font-size:15px}
+}
+@media(max-width:370px){
+ .guide{--edge:12px}
+ .guide .brand{font-size:15px}
+ #sheets button{font-size:13px}
+ .guide .controls,.guide .outputs,.guide .instrument{padding:12px}
+ .guide .values dt,.guide .values dd{font-size:13px}
+}
+@media print{
+ .board,.diagram,.plot-tool,.card,#ledger{break-inside:avoid}
+ .guide .card p,.guide .card dd,.guide .card dt{color:#111}
+ .board,.card,.instrument{background:white}
+ #sheets,.plot-tool button,.part-nav,.check,.button,.under .actions{display:none}
+ .card{display:block}.board{display:grid;grid-template-columns:2fr 1fr}
+ .guide #chart svg{print-color-adjust:exact}
+}
+
+.deck-rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.3vw,54px);margin-top:clamp(28px,4vw,60px)}
+.deck-rounds h3{margin-top:24px}
+#yard .plate-link{display:block;position:relative;overflow:hidden}
+#yard .plate-link img{display:block;width:100%;height:auto}
+#yard .plate-link>span{right:12px;bottom:12px}
+#yard figcaption{margin:14px 0}
+#orders .link{display:inline-block;line-height:1.6}
+@media(max-width:920px){.deck-rounds{grid-template-columns:1fr}.deck-rounds article{max-width:66ch}}
+
+
+/* Mission orders and eight station inspections use the ship file typography. */
+#orders summary::after{content:"+";margin-left:auto;color:var(--quiet);font:22px var(--mono)}
+#orders details[open] summary::after{content:"−";color:var(--amber)}
+.watch-photo{align-self:start;background:var(--inset);border:1px solid var(--line)}
+.watch-photo figcaption{padding:16px 22px;margin:0}
+#systems .station-info article{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#systems .instruments{margin-top:20px}
+#systems .instruments dt{color:var(--amber)}
+#systems .station-tabs button{padding:0 3px}
+#orders .brief figure img,#systems .sample img{height:auto;aspect-ratio:16/9}
+@media(max-width:800px){
+  #systems .station-info article{grid-template-columns:1fr;gap:18px}
+}
+@media(max-width:540px){
+  #systems .heading,footer{flex-wrap:wrap}
+  #systems .station-tabs button{font-size:14px}
+  .watch-photo figcaption{padding:12px 14px}
+}
+
+
+/* Guardian playback and the separate relief drill */
+#picket-watch{padding-bottom:clamp(42px,5vw,78px);border-bottom:1px solid var(--line)}
+#picket-watch .cue-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:15px 0 10px}
+.cue-strip button{display:block;text-align:left;border-top:2px solid var(--bright);background:var(--inset);padding:13px;font:700 16px/1.4 var(--sans)}
+.cue-strip span{display:block;color:var(--amber);font:13px/1.5 var(--mono);margin-bottom:4px}
+.cue-strip button:disabled{opacity:1}
+.cue-strip button:is(:enabled:hover,[aria-current]){border-color:var(--amber);background:#28323b}
+#picket-watch .watch-station{margin-top:clamp(34px,3.6vw,58px)}
+#watch-centre{margin:18px 0 8px}
+#watch-sweep svg{width:100%;height:auto;margin-bottom:18px;background:#071420;padding:8px}
+#watch-sweep th,#watch-sweep td{font-size:clamp(14px,1.03vw,17px);text-align:right;padding:7px 4px;vertical-align:middle;font-variant-numeric:tabular-nums}
+#watch-sweep th:first-child{text-align:left;white-space:nowrap}
+#watch-sweep tr[aria-current]{background:#223544;color:var(--paper)}
+#watch-sweep thead th{color:var(--copy)}
+#watch-sweep thead th:not(:first-child)::before{display:inline-block;margin-right:5px;font:700 18px/1 var(--mono);content:"•";color:var(--aqua)}
+#watch-sweep thead th:nth-child(3)::before{content:"○";color:var(--paper)}
+#watch-sweep thead th:last-child::before{content:"×";color:var(--amber)}
+#watch-order .adjust:first-child{margin-top:0}
+#watch-order .adjust{margin-bottom:16px}
+#watch-verdict{display:block;margin-block:24px 8px;font:600 clamp(30px,2.8vw,45px)/1.1 var(--face)}
+#watch-order .actions{gap:8px 22px;margin-top:12px}
+#watch-order .fine{margin-top:15px}
+#watch-order .watch-meter{display:flex;height:14px;background:#071420;margin-block:20px 10px}
+#watch-order .watch-meter i:first-child{background:var(--blue);width:var(--warm)}
+#watch-order .watch-meter i+i{background:var(--amber);width:var(--dose)}
+@media(max-width:1100px){
+  #picket-watch .cue-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  #picket-watch .cue-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cue-strip button{font-size:15px;padding:10px 8px}
+  #watch-sweep th,#watch-sweep td{font-size:13px;padding-inline:2px}
+  #watch-sweep thead th:not(:first-child)::before{display:block;margin:0 0 4px}
+  #watch-sweep .selector label span{font-size:14px;padding:5px}
+  #watch-order .values dd{font-size:13px}
+}
+@media print{
+  #watch-sweep svg,.watch-meter{print-color-adjust:exact}
+  #watch-sweep .selector,#watch-order .actions{display:none}
+}

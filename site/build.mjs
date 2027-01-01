@@ -53,6 +53,7 @@ if(!flags.has('--briefing-only')){
   put(docs+'viewer/LICENSES.txt',read('viewer/LICENSES.txt'))
   put(docs+mesh,read(mesh))
   run('game/build.mjs')
+  run('viewer/vigilant/build.mjs')
   for(const font of ['barlow-Barlow-Bold.ttf','barlowcondensed-BarlowCondensed-SemiBold.ttf'])
     put(docs+'fonts/'+font,read('model/assets/'+font))
   put(docs+'fonts/OFL.txt',read('model/assets/barlow-OFL.txt'))
@@ -238,7 +239,7 @@ const page=read('site/briefing.html','utf8').replace(/\{\{(\w+)(?::(\w+))?\}\}/g
 // the briefing that describes it. Keep the station and its options intact.
 const revisions = new Map()
 function publishPage(file, html) {
-  const resources = /(?<=[" ])(?:\.\.\/)?(viewer\/|game\/|plans\.html|photos\/[\w-]+\.webp|diagrams\/[\w-]+\.(?:svg|csv))(?=[" #])/g
+  const resources = /(?<=[" ])(?:\.\.\/)?(viewer\/(?:vigilant\/(?:guide\/|choose\.(?:css|js))?)?|game\/|plans\.html|photos\/[\w-]+\.webp|diagrams\/[\w-]+\.(?:svg|csv))(?=[" #])/g
   put(file, html.replace(resources, (link, path) => {
     const target = path.endsWith('/') ? path+'index.html' : path
     if (!revisions.has(target)) revisions.set(target, stamp(docs+target))
