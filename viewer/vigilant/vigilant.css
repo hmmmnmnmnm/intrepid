@@ -7,12 +7,27 @@
 .iv .iv-mission+.iv-doors{white-space:nowrap}
 .iv #iv-mission .iv-intro,.iv #iv-mission .iv-links{margin-inline:12px}
 .iv .r-help{color:var(--silver);line-height:1.6;font-size:13px}
-.iv .r-toast{position:absolute;left:50%;top:calc(var(--top) + 2 * var(--edge-y));transform:translateX(-50%);font-size:14px;padding:12px 18px;min-width:210px;text-align:center;color:var(--gold);pointer-events:none;z-index:6}
+.iv .r-toast{position:absolute;height:auto;left:50%;top:calc(var(--top) + 2 * var(--edge-y));transform:translateX(-50%);font-size:14px;padding:12px 18px;min-width:210px;text-align:center;color:var(--gold);pointer-events:none;z-index:6}
 .iv .iv-failure a{padding:8px}
 .iv .iv-choose-sky{max-width:145px}
 .iv .iv-preview svg .escort-chart{display:inline}
 .iv .iv-scope .escort-you{color:var(--gold)}
-@media(max-width:740px){.iv .r-toast{top:auto;bottom:30%;width:74vw}}
+@media(max-width:960px){
+  .iv .r-toast{top:auto;bottom:32%;max-width:78vw}
+}
+@media(max-width:800px) and (min-height:420px){
+  .iv .iv-ladder{top:calc(2 * (var(--top) + var(--gap)))}
+}
 
 .iv #iv-mission .iv-option svg,.iv #iv-locations .iv-option svg{visibility:visible}
 .iv #iv-locations .iv-option:not([aria-current=true]) svg:last-child{visibility:hidden}
+
+.iv .r-decks{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--top) + var(--gap));height:auto;width:max-content;max-width:100%}
+.iv .r-decks button{min-height:36px;white-space:nowrap}
+.iv-surface:has(.iv-panel:not([hidden])) .r-decks,.iv-surface:has(.r-toast:not([hidden])) .r-decks{visibility:hidden}
+@media(max-width:720px){
+  .iv .r-decks{top:calc(2 * (var(--top) + var(--gap)));padding:3px}
+  .iv .r-decks button{padding-inline:7px;font-size:12px}
+}
+@media(max-width:365px){.iv .r-decks button{padding-inline:4px;font-size:11px}}
+@media(max-height:520px){.iv .r-decks{display:none}}

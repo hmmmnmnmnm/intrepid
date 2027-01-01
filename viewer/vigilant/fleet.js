@@ -5,7 +5,7 @@ import escortJpg from './vigilant.jpg'
 import './fleet.css'
 const ships=[
  ['Intrepid','SC-07','Deep survey scout','88.2 m',scout],
- ['Vigilant','R11','Picket destroyer','96 m','data:image/jpeg;base64,'+btoa(String.fromCharCode(...escortJpg))]
+ ['Vigilant','R12','Picket destroyer','96 m','data:image/jpeg;base64,'+btoa(String.fromCharCode(...escortJpg))]
 ]
 const shared = new Set('orbit stern bow deckplan command refuel canisters gear apronkeel tankage water payload magazine walkout ride suits bridge'.split(' '))
 export function fleet(root,index=0) {

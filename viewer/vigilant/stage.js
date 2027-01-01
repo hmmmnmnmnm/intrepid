@@ -16,14 +16,14 @@ async function load(index){
  const name=['Vigilant','Formation'][index]
  let bytes
  if(location.protocol==='file:'){
-   if(!globalThis.R11_FILES)await new Promise((resolve,reject)=>{
+   if(!globalThis.R12_FILES)await new Promise((resolve,reject)=>{
      const tag=document.createElement('script')
      tag.src='local.js';tag.onload=resolve;tag.onerror=()=>reject(Error('Local model is missing. Run the local build or serve docs over HTTP.'));document.head.append(tag)
    })
-   const b64=globalThis.R11_FILES[index]
+   const b64=globalThis.R12_FILES[index]
    bytes=(Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),c=>c.charCodeAt(0))).buffer
  }else{
-   const response=await fetch(name+'.glb?v='+__R11_REV__)
+   const response=await fetch(name+'.glb?v='+__R12_REV__)
    if(!response.ok)throw Error('Missing '+name+' mesh ('+response.status+')')
    bytes=await response.arrayBuffer()
  }
@@ -85,7 +85,7 @@ export async function stage(canvas,state,camera,progress){
  async function addYard(){
    const apron=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(outpost.buffer,'')).scene
    if(retired)return
-   // Place the existing outpost on R11's ground datum. Hull-specific pieces stay with SC-07.
+   // Place the existing outpost on R12's ground datum. Hull-specific pieces stay with SC-07.
    apron.position.y=spec.apron+5
    for(const part of apron.children){
      if(part.name.includes('_08_Hull'))part.visible=false
@@ -107,7 +107,7 @@ export async function stage(canvas,state,camera,progress){
  for(const obj of [...hull.children]){
    const tags=spec.groups[obj.name]||obj.userData
    if(!tags.layer)throw Error('Untagged group '+obj.name)
-   const part={obj,origin:obj.matrix.clone(),tags}
+   const part={obj,origin:obj.matrix.clone(),tags,plug:tags.plug?.split(',').map(Number)}
    parts.push(part)
    obj.traverse(child=>{
      if(!child.isMesh)return
@@ -140,7 +140,7 @@ export async function stage(canvas,state,camera,progress){
    for(const hit of probe.intersectObjects(clickable,false)){
      let obj=hit.object
      while(obj.visible&&obj.parent)obj=obj.parent
-     if(!obj.visible||(state.mode==='cutaway'&&hit.point.y>state.section))continue
+     if(!obj.visible||(state.mode==='cutaway'&&(state.id==='exploded'?hit.object.material.clippingPlanes[0]:cutPlane).distanceToPoint(hit.point)<0))continue
      return hit.object.userData.info
    }
  }
@@ -149,11 +149,27 @@ export async function stage(canvas,state,camera,progress){
    renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
    renderer.getDrawingBufferSize(size);sky.resize(size.y)
  }
+ // In the exploded study each deck has its own cutting plane, measured
+ // above its own sole. Material copies are only needed during that study.
+ const sections=new Map(),isolated=new Map()
+ function isolate(mesh,offset){
+   if(!sections.has(offset))sections.set(offset,new T.Plane(v(0,-1,0),0))
+   const original=mesh.material
+   let variants=isolated.get(original)
+   if(!variants)isolated.set(original,variants=new Map())
+   if(!variants.has(offset)){
+     const copy=original.clone()
+     copy.clippingPlanes=[sections.get(offset)]
+     variants.set(offset,copy)
+   }
+   mesh.deckMaterial=original;mesh.material=variants.get(offset)
+ }
  function adjust(){
    const cut=state.mode==='cutaway',walk=state.mode==='walk'&&!state.chase
    const inside=walk&&state.zone!=='apron'&&(state.zone!=='car'||state.pose.lift<.68)
    const place=state.environment==='dock'?'earth':state.environment
    const profile=!cut&&!inside&&lighting[place]
+   const exploded=state.id==='exploded'
    const sig=[state.id,state.seat?.id,inside,state.zone,cut,place,state.high,state.tank,state.environment,state.chase].join('.')
    if(sig!==prev){
      prev=sig;renderer.shadowMap.needsUpdate=true
@@ -167,7 +183,8 @@ export async function stage(canvas,state,camera,progress){
      lamp.intensity=state.seat?.53:inside?2.3:state.landed?5.2:0
      scene.environmentIntensity=inside?.29:profile?.probe||(cut?.61:state.landed?.73:.42)
      renderer.toneMappingExposure=inside?1.03:profile?.exposure||(cut?.99:state.landed?1.01:.86)
-     renderer.clippingPlanes=cut?[cutPlane]:[]
+     renderer.localClippingEnabled=exploded
+     renderer.clippingPlanes=cut&&!exploded?[cutPlane]:[]
      floor.visible=state.landed&&!cut
      if(floor.visible&&!yard){
        yard={visible:false}
@@ -195,20 +212,51 @@ export async function stage(canvas,state,camera,progress){
    const sink=state.landing?-(1-smooth(state.pose.gear))*10:0
    floor.position.y=spec.apron+sink
    if(yard?.isObject3D)yard.position.y=spec.apron+5+sink
-   cutPlane.constant=state.section
-   for(const {obj,tags,origin} of parts){
+   const {axis,only}=state.view
+   if(axis==='x')cutPlane.normal.set(1,0,0)
+   else if(axis==='s')cutPlane.normal.set(0,0,1)
+   else cutPlane.normal.set(0,-1,0)
+   cutPlane.constant=axis?-state.section:state.section
+   for(const {obj,tags,origin,plug} of parts){
      const g=tags.gate
      obj.visible=(!tags.shell||!cut&&!walk||state.zone==='apron')&&
        (tags.layer!=='inside'||walk||cut||state.landed||state.environment==='dock')&&
        (g!=='station'||state.environment==='dock')&&(g!=='apron'||state.landed)
-     if(cut&&tags.layer==='skin'&&state.section<3.91&&tags.shell)obj.visible=false
+     if(cut&&only&&!only.includes(tags.system||tags.layer))obj.visible=false
+     // An isolated floor retains the moving platform and hatch. The separate
+     // ventral service fairings, legs and fuel ports belong with the hull.
+     if(cut&&only?.includes('deck')&&tags.layer==='service'&&g!=='lift'&&g!=='dock')obj.visible=false
      if(g==='apron'){obj.position.y=sink;obj.updateMatrix()}
+     const spread=exploded&&obj.visible
+     if(spread!==!!obj.userData.spread){
+       const upper=tags.system==='upper',mid=tags.system==='serviceDeck'
+       const lift=upper?16.5:mid?9:0
+       obj.userData.spread=spread;obj.userData.t=undefined
+       obj.userData.lift=spread?lift:0
+       // A shared material may be used on more than one deck.
+       obj.traverse(mesh=>{
+         if(!mesh.isMesh)return
+         if(spread)isolate(mesh,lift+(upper?spec.levels.upper.deck:mid?spec.levels.service.deck:spec.deck))
+         else {mesh.material=mesh.deckMaterial;delete mesh.deckMaterial}
+       })
+       applyPose(obj,origin,[[0,1,0,obj.userData.lift,0]],1)
+     }
+     if(plug){
+       const [slot,level,sign]=plug,c=state.climbing
+       const t=c&&slot===c.slot&&level===c.level?Math.min(1,c.t*4,(1-c.t)*6):0
+       if(t!==obj.userData.plugT||obj.userData.plugSpread!==spread){
+         obj.userData.plugT=t;obj.userData.plugSpread=spread
+         applyPose(obj,origin,[[0,1,0,obj.userData.lift||0,0],[0,1,sign*.631*smooth(t),0,0]],1)
+       }
+     }
      if(tags.move&&g&&obj.userData.t!==state.pose[g]){
        obj.userData.t=state.pose[g]??0
        applyPose(obj,origin,tags.move,obj.userData.t)
+       if(spread)obj.matrix.elements[13]+=obj.userData.lift
        renderer.shadowMap.needsUpdate=true
      }
    }
+   if(exploded)for(const [offset,plane] of sections)plane.constant=offset+state.section
    lamp.position.copy(camera.position)
    const flying=!state.landed&&!cut&&state.environment!=='dock'&&(state.seat||state.manoeuvred)
    sun.copy(lighting[place]?.sun||sunlight)
@@ -235,6 +283,7 @@ export async function stage(canvas,state,camera,progress){
  }
  function render(dt){clock+=dt;adjust();renderer.render(scene,camera)}
  function dispose(){
+   for(const variants of isolated.values())for(const mat of variants.values())mat.dispose()
    retired=true;sky.dispose();belt?.dispose()
    for(const rt of feeds.values())rt.dispose()
    scene.traverse(x=>{x.geometry?.dispose();x.material?.map?.dispose();x.material?.dispose?.()})

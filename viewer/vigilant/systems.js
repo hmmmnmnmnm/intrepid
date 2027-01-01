@@ -14,8 +14,9 @@ export function systems(state){
  })
  const pairs={lift:['liftIn','liftAft'],dock:['liftAft','dockIn'],liftIn:['lift'],liftAft:['lift','dock'],dockIn:['dock']}
  const active=id=>g[id]&&(g[id].open||g[id].progress>0||g[id].pending)
+ const onDeck=a=>(a.zone||'deck')===(spec.levels[state.zone]?state.zone:'deck')
  function occupied(a){
-   return a.rect&&state.mode==='walk'&&!state.ghost&&!state.chase&&inside(a.rect,state.position[0],state.position[2],.26)
+   return onDeck(a)&&a.rect&&state.mode==='walk'&&!state.ghost&&!state.chase&&inside(a.rect,state.position[0],state.position[2],.26)
  }
  function restriction(a){
    if(state.landing&&(a.id==='lift'||a.kind==='ground'))return 'Wait for pad contact'
@@ -99,12 +100,15 @@ export function systems(state){
      for(const [u,v] of [[3.05,31.68],[12,59.7],[10.7,73.4]])if(Math.abs(Math.abs(x)-u)<1.2&&Math.abs(z-v)<1.6)return false
      return true
    }
+   const level=spec.levels[state.zone]
+   if(level)return level.walk.some(hit)&&!level.blocks.some(r=>inside(r,x,z,.095))&&
+     !gates.some(a=>onDeck(a)&&a.rect&&a.progress<.97&&inside(a.rect,x,z,.11))
    if(state.zone==='car'&&lift===1)return Math.abs(x)<=.56&&z<=65.76
    if(state.zone==='car'&&lift>0&&lift<1)return inside(liftRect,x,z,-.15)
    if(!(spec.walk||[]).some(hit)&&!hit(liftRect))return false
    if(hit(liftRect)&&lift>.23&&state.zone!=='car')return false
    if((spec.blocks||[]).some(r=>inside(r,x,z,.095)))return false
-   if(gates.some(a=>a.rect&&a.progress<.97&&inside(a.rect,x,z,.11)))return false
+   if(gates.some(a=>onDeck(a)&&a.rect&&a.progress<.97&&inside(a.rect,x,z,.11)))return false
    if(g.dock?.progress>0&&Math.hypot(x,z-68.61)<.82)return false
    return true
  }
@@ -112,12 +116,12 @@ export function systems(state){
    const [x,,z]=state.position
    if(state.mode!=='walk')return state.focus
    if(state.ghost||state.seat||state.inTube)return ''
-   if(state.environment==='dock'&&Math.hypot(x,z-68.61)<1.38)return 'dock'
+   if(state.zone==='deck'&&state.environment==='dock'&&Math.hypot(x,z-68.61)<1.38)return 'dock'
    if(state.zone==='car'&&g.lift.progress===0&&z<63.37)return 'liftIn'
    if(state.zone==='car'||(state.zone==='apron'&&inside(liftRect,x,z,1.4)))return 'lift'
    if(state.zone==='apron')return ''
    let nearest='',dist=2.1
-   for(const a of gates)if(a.rect){
+   for(const a of gates)if(a.rect&&onDeck(a)){
      const [u,v,w,t]=a.rect,d=Math.hypot(x-(u+w)/2,z-(v+t)/2)
      if(d<dist){nearest=a.id;dist=d}
    }

@@ -10,11 +10,11 @@ const require=createRequire(new URL('../package.json',import.meta.url))
 const out='docs/viewer/vigilant/'
 const blobs=['Vigilant','Formation'].map(id=>read(out+id+'.glb'))
 const rev=createHash('sha256').update(blobs[0]).update(blobs[1]).digest('hex').slice(0,16)
-const result=await require('esbuild').build({bundle:true,entryPoints:['viewer/vigilant/app.js'],write:false,format:'iife',platform:'browser',minify:true,charset:'utf8',target:'es2022',legalComments:'none',outfile:'vigilant.js',nodePaths:[dirname(dirname(require.resolve('esbuild/package.json')))],loader:{'.jpg':'binary','.mp3':'binary','.webp':'dataurl','.glb':'binary'},define:{__R11_REV__:JSON.stringify(rev)}})
+const result=await require('esbuild').build({bundle:true,entryPoints:['viewer/vigilant/app.js'],write:false,format:'iife',platform:'browser',minify:true,charset:'utf8',target:'es2022',legalComments:'none',outfile:'vigilant.js',nodePaths:[dirname(dirname(require.resolve('esbuild/package.json')))],loader:{'.jpg':'binary','.mp3':'binary','.webp':'dataurl','.glb':'binary'},define:{__R12_REV__:JSON.stringify(rev)}})
 const script=result.outputFiles.find(f=>f.path.endsWith('js')).text
 const css=result.outputFiles.find(f=>f.path.endsWith('css')).text
 if(/<\/script/i.test(script)||/<\/style/i.test(css))throw Error('Unsafe inline content')
-const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07111c"><title>Vigilant R11 · 3D ship viewer</title><link rel="icon" href="../../mark.svg"><style>'+css+'</style></head><body><canvas id="scene" tabindex="0" aria-label="Vigilant 3D viewer. Press V for views, O for doors or ? for controls"></canvas><div id="ui"></div><noscript>Enable JavaScript and WebGL 2 or <a href="guide/index.html">open the ship manual</a>.</noscript><script>/*!\n'+read('viewer/LICENSES.txt','utf8')+'\n*/\n'+script+'</script></body></html>'
+const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07111c"><title>Vigilant R12 · 3D ship viewer</title><link rel="icon" href="../../mark.svg"><style>'+css+'</style></head><body><canvas id="scene" tabindex="0" aria-label="Vigilant 3D viewer. Press V for views, O for doors or ? for controls"></canvas><div id="ui"></div><noscript>Enable JavaScript and WebGL 2 or <a href="guide/index.html">open the ship manual</a>.</noscript><script>/*!\n'+read('viewer/LICENSES.txt','utf8')+'\n*/\n'+script+'</script></body></html>'
 function put(dest,data){if(!existsSync(dest)||!read(dest).equals(Buffer.from(data)))writeFileSync(dest,data)}
 put(out+'index.html',html)
 put(out+'guide/gallery.html',gallery())
@@ -24,11 +24,11 @@ if(portable){
   if(root.startsWith(resolve('docs'))||!portable.slice(11).trim())throw Error('Choose a new directory outside docs')
   cpSync('docs',root,{recursive:true})
   process.chdir(root)
-  put('viewer/vigilant/local.js','globalThis.R11_FILES='+JSON.stringify(blobs.map(b=>b.toString('base64'))))
+  put('viewer/vigilant/local.js','globalThis.R12_FILES='+JSON.stringify(blobs.map(b=>b.toString('base64'))))
   put('viewer/payload/scout.js','globalThis.SC07_DATA="'+read('viewer/payload/Intrepid.glb').toString('base64')+'"')
 }
 if(process.argv.includes('--local')&&!portable){
-  put(out+'local.js','globalThis.R11_FILES='+JSON.stringify(blobs.map(b=>b.toString('base64'))))
+  put(out+'local.js','globalThis.R12_FILES='+JSON.stringify(blobs.map(b=>b.toString('base64'))))
   put('docs/viewer/payload/scout.js','globalThis.SC07_DATA="'+read('docs/viewer/payload/Intrepid.glb').toString('base64')+'"')
 }
-console.log('Vigilant R11 viewer',rev,html.length,'characters')
+console.log('Vigilant R12 viewer',rev,html.length,'characters')

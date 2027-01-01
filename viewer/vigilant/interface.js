@@ -15,7 +15,7 @@ export function controls(root,canvas,state,on,act){
  const $=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)]
  const show=(s,yes)=>$(s).hidden=!yes, write=(s,value)=>{const el=$(s);if(el.textContent!==value)el.textContent=value}
  const pressed=(b,p)=>b.setAttribute('aria-pressed',!!p)
- for(const el of all('.iv-name'))el.innerHTML='<svg class="iv-wordmark" viewBox="0 0 167 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h6l6 12L18 0h6l-9 16H9ZM30 0h5v16h-5ZM46 0h17v4H47v8h11v-2h-6V7h11v9H45l-3-3V3ZM71 0h5v16h-5ZM84 0h5v12h13v4H84ZM106 16l9-16h7l9 16h-6l-1.5-3h-10l-1.5 3Zm9-6h7l-3.5-7ZM135 16V0h5l10 10V0h5v16h-5L140 6v10ZM159 0h21v4h-8v12h-5V4h-8Z" transform="scale(.927 1)"/></svg><span class="iv-registration"><b>R11</b>Picket destroyer</span>'
+ for(const el of all('.iv-name'))el.innerHTML='<svg class="iv-wordmark" viewBox="0 0 167 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h6l6 12L18 0h6l-9 16H9ZM30 0h5v16h-5ZM46 0h17v4H47v8h11v-2h-6V7h11v9H45l-3-3V3ZM71 0h5v16h-5ZM84 0h5v12h13v4H84ZM106 16l9-16h7l9 16h-6l-1.5-3h-10l-1.5 3Zm9-6h7l-3.5-7ZM135 16V0h5l10 10V0h5v16h-5L140 6v10ZM159 0h21v4h-8v12h-5V4h-8Z" transform="scale(.927 1)"/></svg><span class="iv-registration"><b>R12</b>Picket destroyer</span>'
  $('.iv-brand').setAttribute('aria-label','Vigilant, return to orbit')
  write('.iv-failure h2','Unable to display Vigilant')
  $('.iv-failure>div').innerHTML='<button class="iv-retry">Reload viewer</button><a href="guide/index.html">Plans</a><a download href="Vigilant.glb">Model</a>'
@@ -23,18 +23,36 @@ export function controls(root,canvas,state,on,act){
  const removeFleet=fleet(root,1)
  const locator=$('.iv-scope svg')
  const rect=([a,b,c,d])=>'<rect x="'+a+'" y="'+b+'" width="'+(c-a)+'" height="'+(d-b)+'"/>'
- locator.innerHTML='<g class="escort-chart"><path fill="#273b4c" stroke="#93a6ba" stroke-width=".4" d="M-4 0H4L10 22 19 30 22 46 18 71 14 90 10 96H-10L-14 90 -18 71 -22 46 -19 30 -10 22Z"/><g fill="#a2bdcf">'+spec.walk.map(rect).join('')+'</g><g fill="#506072">'+spec.blocks.map(rect).join('')+'</g><g fill="#ce8b29">'+state.gates.filter(g=>g.rect).map(g=>rect(g.rect)).join('')+'</g></g><path class="escort-you" d="M0-1.2 .85.9 0 .56 -.85.9Z" fill="#ffc04c" stroke="#080e15" stroke-width=".16"/>'
+ const plan=zone=>{
+   const layout=spec.levels[zone]||spec
+   return '<g data-deck="'+zone+'"><g fill="#a2bdcf">'+layout.walk.map(rect).join('')+'</g><g fill="#506072">'+layout.blocks.map(rect).join('')+'</g><g fill="#ce8b29">'+state.gates.filter(g=>g.rect&&(g.zone||'deck')===zone).map(g=>rect(g.rect)).join('')+'</g>'+spec.ladders.map(([x,z])=>'<circle cx="'+x+'" cy="'+z+'" r=".51" fill="#8ff4ed"/>').join('')+'</g>'
+ }
+ locator.innerHTML='<g class="escort-chart"><path fill="#273b4c" stroke="#93a6ba" stroke-width=".4" d="M-4 0H4L10 22 19 30 22 46 18 71 14 90 10 96H-10L-14 90 -18 71 -22 46 -19 30 -10 22Z"/>'+['deck','service','upper'].map(plan).join('')+'</g><path class="escort-you" d="M0-1.2 .85.9 0 .56 -.85.9Z" fill="#ffc04c" stroke="#080e15" stroke-width=".16"/>'
+ const showPlan=zone=>locator.querySelectorAll('[data-deck]').forEach(g=>g.style.display=g.dataset.deck===(spec.levels[zone]?zone:'deck')?'':'none')
+ showPlan('deck')
  const views=createPicker({picker:$('#iv-picker'),presets,chart:$('.escort-chart'),on,select:v=>act('view',v.id)})
  $('.iv-preview svg').setAttribute('viewBox','-5 -25 106 50')
  const gates=createGates({panel:$('#iv-doors'),near:$('.iv-near'),canvas,on,read:()=>state,action:act})
+ const decks=document.createElement('nav')
+ decks.className='iv-bar r-decks'
+ decks.setAttribute('aria-label','Deck cutaways')
+ decks.hidden=true
+ for(const id of ['exploded','deckplan','serviceDeck','upperdeck']){
+   const b=document.createElement('button')
+   b.dataset.view=id
+   b.setAttribute('aria-label',views.byId.get(id).title)
+   b.textContent=id==='exploded'?'All decks':views.byId.get(id).title.replace(' · ',' ').replace(' deck','')
+   decks.append(b)
+ }
+ $('.iv-surface').append(decks)
  const routeList=ids=>ids.split(' ').map(id=>'<button class="iv-option" data-view="'+id+'">'+icon(views.byId.get(id).mode)+'<span>'+views.byId.get(id).title+'</span>'+icon('next')+'</button>').join('')
  const link=(route,title)=>'<a href="guide/index.html#'+route+'">'+title+icon('link')+'</a>'
  const mission=$('#iv-mission .iv-scroll')
- mission.innerHTML='<div class="iv-intro"><h3>Vigilant · R11</h3><p>Six crew · 192 cells · two pickets</p></div><h3>Escort</h3>'+routeList('escort alongside pickets hammerfall battery payload')+'<h3>Flight and collection</h3>'+routeList('jovian scoops processor tankage plant')+'<h3>Orbital transfer</h3>'+routeList('collar approach dock dockshaft transfer')+'<h3>Surface operations</h3>'+routeList('landed gear lift ride walkout refuel carbon canisters forwardport afterstarboard aftercanisters')+'<nav class="iv-links">'+link('procedure','Service procedures')+link('load','Load and reserves')+link('power','Power and cooling')+'</nav>'
+ mission.innerHTML='<div class="iv-intro"><h3>Vigilant · R12</h3><p>Six crew · 192 cells · two pickets</p></div><nav class="iv-links"><a href="guide/duty.html">Independent and task-force duty</a><a href="guide/watchbook.html">Watchbook and drills</a></nav><h3>Three decks</h3>'+routeList('exploded deckplan serviceDeck upperdeck longitudinal transverse drivewatch')+'<h3>Off watch and repair</h3>'+routeList('mess exercise quiet fabrication droneline dcport')+'<h3>Escort</h3>'+routeList('escort alongside pickets hammerfall battery payload')+'<h3>Flight and collection</h3>'+routeList('jovian scoops processor tankage plant')+'<h3>Orbital transfer</h3>'+routeList('collar approach dock dockshaft transfer')+'<h3>Surface operations</h3>'+routeList('landed gear lift ride walkout refuel carbon canisters forwardport afterstarboard aftercanisters')+'<nav class="iv-links">'+link('procedure','Service procedures')+link('load','Load and reserves')+link('power','Power and cooling')+'</nav>'
  const guide=$('#iv-guide .iv-scroll')
  const tips=guide.querySelector('.iv-tips')
  for(const c of [...guide.children])if(!c.classList.contains('iv-intro')&&!c.classList.contains('iv-quality')&&c!==tips&&!c.classList.contains('iv-credit'))c.remove()
- tips.outerHTML='<nav class="iv-links">'+link('top','Vigilant field guide')+'<a href="guide/gallery.html">Ship gallery '+icon('link')+'</a>'+'<a id="r-plan">Plans'+icon('link')+'</a>'+link('charter','The Intrepid Way')+link('guardian','Escort film · 00:20')+'<a download href="Vigilant.glb">3D model '+icon('download')+'</a></nav><div class="r-help"><p><kbd>Shift V</kbd> Switch ships &nbsp; <kbd>V</kbd> Views &nbsp; <kbd>/</kbd> Search</p><p><kbd>O</kbd> Doors &nbsp; <kbd>M</kbd> Mission &nbsp; <kbd>I</kbd> Nearby control</p><p><kbd>B</kbd> Cycle magazine covers &nbsp; <kbd>L</kbd> Lift</p><p><kbd>Q</kbd> Descend tube &nbsp; <kbd>E</kbd> Ascend</p><p>Drag to look around. Scroll to zoom. Click a service cover to operate it or select a bed in cutaway.</p><p><kbd>W A S D</kbd> Walk &nbsp; <kbd>Shift</kbd> Hurry &nbsp; <kbd>G</kbd> Fly</p><p><kbd>P</kbd> Pilot &nbsp; <kbd>X</kbd> Sit or stand &nbsp; <kbd>Y</kbd> Chase</p><p>In a chair use W/S for pitch, A/D to turn and Q/E to bank. In free flight use E/Q to rise or descend.</p><p><kbd>R</kbd> Reset &nbsp; <kbd>F</kbd> Full screen &nbsp; <kbd>H</kbd> Hide controls</p></div>'
+ tips.outerHTML='<nav class="iv-links">'+link('top','Vigilant field guide')+'<a href="guide/gallery.html">Ship gallery '+icon('link')+'</a>'+'<a id="r-plan">Plans'+icon('link')+'</a>'+link('charter','The Intrepid Way')+link('guardian','Escort film · 00:20')+'<a download href="guide/Vigilant-refit.pdf">A3 guide · 56 pages '+icon('download')+'</a><a download href="Vigilant.glb">3D model '+icon('download')+'</a></nav><div class="r-help"><p><kbd>Shift V</kbd> Switch ships &nbsp; <kbd>V</kbd> Views &nbsp; <kbd>/</kbd> Search</p><p><kbd>O</kbd> Doors &nbsp; <kbd>M</kbd> Mission &nbsp; <kbd>I</kbd> Nearby control</p><p><kbd>B</kbd> Cycle magazine covers &nbsp; <kbd>L</kbd> Lift</p><p><kbd>Q</kbd> Descend ladder &nbsp; <kbd>E</kbd> Ascend</p><p>Drag to look around. Scroll to zoom. Walk to the forward junction or drive lock to change decks. Click a service cover to operate it or select a bed in cutaway.</p><p><kbd>W A S D</kbd> Walk &nbsp; <kbd>Shift</kbd> Hurry &nbsp; <kbd>G</kbd> Fly</p><p><kbd>P</kbd> Pilot &nbsp; <kbd>X</kbd> Sit or stand &nbsp; <kbd>Y</kbd> Chase</p><p>In a chair use W/S for pitch, A/D to turn and Q/E to bank. In free flight use E/Q to rise or descend.</p><p><kbd>R</kbd> Reset &nbsp; <kbd>F</kbd> Full screen &nbsp; <kbd>H</kbd> Hide controls</p></div>'
  const locations=$('#iv-locations .iv-scroll')
  locations.innerHTML=places.map(e=>'<button class="iv-option" data-env="'+e.id+'">'+symbol(e.id)+'<span>'+e.title+'</span>'+icon('check')+'</button>').join('')
  const more=$('.iv-location-stills')
@@ -75,7 +93,12 @@ export function controls(root,canvas,state,on,act){
  for(const b of all('.iv-close'))on(b,'click',()=>close(true))
  for(const b of all('[data-view]'))on(b,'click',()=>act('view',b.dataset.view))
  for(const b of all('[data-env]'))on(b,'click',()=>act('env',b.dataset.env))
- for(const b of all('[data-mode]'))on(b,'click',()=>act('view',({orbit:'orbit',cutaway:'deckplan',walk:'command'})[b.dataset.mode]))
+ const landing={upperdeck:'companion',upperForward:'companion',robotPlan:'droneline',machinePlan:'fabrication',offwatch:'mess',serviceDeck:'serviceFore',exploded:'drivewatch'}
+ const deck=()=>state.mode==='cutaway'?views.byId.get(landing[state.id])?.zone:state.zone
+ for(const b of all('[data-mode]'))on(b,'click',()=>{
+   const cutaway=({upper:'upperdeck',service:'serviceDeck'})[deck()]||'deckplan'
+   act('view',({orbit:'orbit',cutaway,walk:landing[state.id]||'command'})[b.dataset.mode])
+ })
  for(const b of all('[data-quality]'))on(b,'click',()=>act('quality',b.dataset.quality))
  for(const b of all('.iv-sound'))on(b,'click',()=>act('sound',!state.sound))
  for(const b of all('[data-steer]')){
@@ -117,6 +140,9 @@ export function controls(root,canvas,state,on,act){
  }
  function current(){
    close();release();swipe()
+   toast.hidden=true
+   decks.hidden=state.mode!=='cutaway'
+   for(const b of decks.children)pressed(b,b.dataset.view===state.id)
    active?.button.removeAttribute('aria-current')
    active=views.byId.get(state.id);active.button.setAttribute('aria-current','true')
    write('.iv-category>b',active.group);write('.iv-category>span',String(active.index+1).padStart(2,'0')+' / '+views.views.length)
@@ -131,13 +157,11 @@ export function controls(root,canvas,state,on,act){
    $('.iv-location').setAttribute('aria-label','Location, '+env.title)
    $('.iv-location').innerHTML=symbol(env.id)+'<span>Location<b>'+env.title+'</b></span>'+icon('up')
    for(const b of all('[data-env]'))b.dataset.env===env.id?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')
-   show('.iv-tank',['tankage','water'].includes(state.id))
-   show('[data-covers]',state.mode!=='walk'&&$('.iv-tank').hidden&&!state.view.env&&!state.view.formation&&!state.gateIndex.forward.blocked)
+   show('.iv-tank',['tankage','water','liner','narrowBeds','cradle'].includes(state.id))
+   show('[data-covers]',state.mode!=='walk'&&!state.view.only&&$('.iv-tank').hidden&&!state.view.env&&!state.view.formation&&!state.gateIndex.forward.blocked)
    show('[data-lift]',state.landed&&state.mode==='orbit')
    show('[data-tool=lock]',!!canvas.requestPointerLock);show('[data-tool=chase]',!!state.seat);show('[data-tool=ghost]',!state.seat)
    show('.iv-locator',map&&state.mode==='walk'&&!state.chase)
-   const isBridge=['command','watch'].includes(state.id)
-   show('.iv-seating',isBridge&&!state.ghost&&(state.seat||state.position[2]<35.2))
    show('.iv-flight',state.seat&&!state.landed&&state.environment!=='dock');show('.iv-choose-sky',state.seat&&(state.landed||state.environment==='dock'))
    chairs.hidden=!state.seat;chairs.value=state.seat?.id||'captain'
    write('.iv-sit b',state.seat?'Stand':'Sit')
@@ -150,22 +174,23 @@ export function controls(root,canvas,state,on,act){
    gates.update(state)
    show('.iv-ladder',state.atLadder)
    if(state.atLadder){
-     show('[data-climb=up]',state.inTube&&state.down)
-     show('[data-climb=down]',!state.down)
-     write('.iv-ladder-name',state.descent===1?'Station bulkhead':'Docking tube')
+     show('[data-climb=up]',state.rungs?state.zone!=='upper':state.inTube&&state.down)
+     show('[data-climb=down]',state.rungs?state.zone!=='deck':!state.down)
+     write('.iv-ladder-name',state.rungs?({deck:'D1 · Main',service:'D2 · Service',upper:'D3 · Upper'})[state.zone]:state.descent===1?'Station bulkhead':'Docking tube')
    }
    if(state.message){notify(state.message);state.message=''}
    for(const [id,flag] of Object.entries({spin:state.spin,lift:state.gateIndex.lift.open,doors:state.gateIndex.forward.open,map,ghost:state.ghost,chase:state.chase}))pressed($('[data-tool="'+id+'"]'),flag)
    if(state.mode==='cutaway'){
-     cut.value=state.section;write('output[for=iv-cut]',state.section.toFixed(2)+' m')
+     const axis=state.view.axis
+     cut.min=state.id==='exploded'?0:axis==='s'?0:axis==='x'?-22:-5
+     cut.max=state.id==='exploded'?2.5:axis==='s'?96:axis==='x'?22:9.3
+     cut.step=.01
+     cut.setAttribute('aria-label',state.id==='exploded'?'Height above each deck':axis==='s'?'Station from bow':axis==='x'?'Offset from centreline':'Height through hull')
+     cut.value=state.section;write('output[for=iv-cut]',(axis==='s'?'S ':axis==='x'?'X ':'')+state.section.toFixed(2)+' m')
      level.value=state.section===state.view.section?state.id:'';tank.value=state.tank
    }
-   $('#r-plan').href='guide/index.html#plans'+(state.tank?'?tank='+state.tank:state.landed||state.environment==='dock'?'?sheet=access':'')
-   if(state.mode==='walk'){
-     const [x,,z]=state.position
-     const watching=z>=31.1&&z<35.1&&Math.abs(x)>=3.96&&Math.abs(x)<=7.61
-     show('.iv-seating',!state.ghost&&(state.seat||watching))
-   }
+   $('#r-plan').href='guide/index.html#plans'+(deck()==='upper'?'?sheet=upper':deck()==='service'?'?sheet=service':state.tank?'?tank='+state.tank:state.landed||state.environment==='dock'?'?sheet=access':'')
+   show('.iv-seating',state.seat||state.atWatch)
    if(state.seat){
      const {pitch,heading,bank}=state.instruments
      all('.iv-axis output').forEach((o,i)=>o.textContent=[pitch,heading,bank][i]+'°')
@@ -173,9 +198,10 @@ export function controls(root,canvas,state,on,act){
    }
    if(!$('.iv-locator').hidden){
      const [x,,z]=state.position
+     showPlan(state.zone)
      locator.setAttribute('viewBox',[x-12,z-12,24,24].join(' '))
      $('.escort-you').setAttribute('transform','translate('+x+' '+z+') rotate('+state.heading+')')
-     write('.iv-locator figcaption',state.zone==='apron'?'Apron':state.zone==='car'?'Lift':'Station '+z.toFixed(1))
+     write('.iv-locator figcaption',state.zone==='apron'?'Apron':state.zone==='car'?'Lift':(state.zone==='upper'?'D3':state.zone==='service'?'D2':'D1')+' · S '+z.toFixed(1))
    }
  }
  on(document,'pointerlockchange',()=>$('.iv-surface').classList.toggle('iv-captured',document.pointerLockElement===canvas))

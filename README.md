@@ -36,11 +36,13 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 - **Engineering.** Keep the [carbon and water connections](https://hmmmnmnmnm.github.io/intrepid/viewer/#refuel) separate from the [diamond cartridges](https://hmmmnmnmnm.github.io/intrepid/viewer/#canisters?open=reactS). Press **I** at a socket or use **O** to select its cover.
 - **Helm.** Turn on ship sound with **N**. Take a seat with **X**. Underway, pitch with **W/S**, turn with **A/D** and bank with **Q/E**. **Y** switches between the seat and the chase view.
 
-## Vigilant R11
+## Vigilant R12
 
 [Watch Guardian · Onward](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/guide/#guardian) · 20 seconds. Vigilant R11 flies 270 metres ahead of Intrepid, intercepts eight incoming missiles and returns fire with its upper turrets and fixed bow rails.
 
 Open the [fleet viewer](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/#orbit) or [see both ships in formation](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/#escort). Use **Ships** or **Shift + V** to move between SC-07 and the six-person picket destroyer. The [escort guide](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/guide/) includes the deck plans, gallery and operating procedures. [Build the fleet locally](viewer/vigilant/README.md).
+
+The [three-deck cutaway](docs/viewer/vigilant/index.html#exploded) separates the crew deck, low service deck and upper workshops. The [56-page A3 guide](docs/viewer/vigilant/guide/Vigilant-refit.pdf) includes all 173 views. At either forward ladder or the drive lock, E ascends and Q descends. The [14 drawings](docs/viewer/vigilant/guide/index.html#plans) link to 3D sections. Read the [duty orders](docs/viewer/vigilant/guide/duty.html) for independent and joint roles, or follow the crew in the [watchbook](docs/viewer/vigilant/guide/watchbook.html).
 
 ## Flight specification
 

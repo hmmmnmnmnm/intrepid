@@ -1,4 +1,4 @@
-// Check the deployed R11 at a subpath, with no network or graphics driver.
+// Check the deployed R12 at a subpath, with no network or graphics driver.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync, statSync, existsSync} from 'node:fs'
@@ -40,7 +40,7 @@ function model(bytes,escort) {
   if(!escort)return
   const groups={}, counts={}, gates=new Set(), tanks=[]
   for(const {name,mesh,extras} of data.nodes) {
-    assert(!Object.hasOwn(groups,name),'Duplicate R11 group '+name)
+    assert(!Object.hasOwn(groups,name),'Duplicate R12 group '+name)
     groups[name]=extras
     const {gate,move,layer,tank}=extras
     if(gate==='apron')assert.deepEqual(move,[])
@@ -124,11 +124,12 @@ function testSystems(){
 
 function testRoute(fragment){
   const [id,params]=fragment.split('?')
-  assert(byId.has(id)||Object.hasOwn(aliases,id),'Unknown R11 view '+fragment)
+  assert(byId.has(id)||Object.hasOwn(aliases,id),'Unknown R12 view '+fragment)
   const view=route(id)
   assert.equal(view.id,aliases[id]||id)
   for(const [key,value] of new URLSearchParams(params)){
-    if(key==='tank')assert(tankIds.has(value),fragment)
+    if(key==='seat')assert(spec.seats.some(s=>s.id===value),fragment)
+    else if(key==='tank')assert(tankIds.has(value),fragment)
     else {
       assert(['open','shut'].includes(key),fragment)
       for(const name of value.split(','))assert(spec.gates[name],fragment)
@@ -138,9 +139,25 @@ function testRoute(fragment){
 function cameras(){
   const locations=new Set([...environments.map(e=>e.id),'dock'])
   assert.equal(byId.size,presets.length)
+  assert(presets.length>=145)
+  const state={mode:'walk',pose:{},position:[0,0,0],zone:'deck'}
+  const sys=systems(state)
+  sys.configure('earth',true)
+  assert.equal(Object.keys(spec.levels).length,2)
+  for(const zone of ['deck','service','upper']){
+    state.zone=zone
+    for(const [x,z] of spec.ladders)assert(sys.canWalk(x,z),zone+' ladder '+x)
+  }
   for(const id of [...Object.keys(aliases),'orbit','escort','scoops','dock','lift','landed','command','section','deckplan'])testRoute(id)
   for(const v of presets){
     assert(v.title && v.group && v.text,v.id)
+    assert(!v.open||Array.isArray(v.open),v.id)
+    if(v.mode==='walk'&&!v.seat&&!['apron','car'].includes(v.zone)){
+      state.zone=v.zone||'deck'
+      const level=spec.levels[state.zone]||spec
+      near(v.eye[1],level.deck+(level.eye||1.62))
+      assert(sys.canWalk(v.eye[0],v.eye[2]),'Blocked camera '+v.id)
+    }
     for(const p of [v.eye,v.target])assert(p.length===3 && p.every(Number.isFinite),v.id)
     assert(!v.env||locations.has(v.env),v.id)
     for(const gate of v.open||[])assert(spec.gates[gate],v.id+' / '+gate)
@@ -168,9 +185,9 @@ function guide(files,verify){
   assert.equal(new Set(ids).size,ids.length)
   assert.equal(all('img:not([alt])').length,0)
   for(const el of all('[src],link[href]'))asset(el.getAttribute('src')||el.getAttribute('href'))
+  const film=$('#guardian video')
   assert.equal($('#guardian .kicker span').textContent,'Vigilant R11')
   assert.match($('#guardian-log').textContent,/270 metres ahead of Intrepid/)
-  const film=$('#guardian video')
   assert(film.hasAttribute('controls') && film.hasAttribute('playsinline') && !film.hasAttribute('autoplay'))
   assert.equal(film.getAttribute('preload'),'none')
   assert.equal(film.getAttribute('poster'),record+'.jpg')
@@ -218,13 +235,15 @@ function guide(files,verify){
     plans.set(btn.dataset.sheet,parts)
   }
   assert.deepEqual(Object.fromEntries([...plans].map(([k,set])=>[k,set.size])),{
-    crew:20,access:16,tankage:12,systems:18,heat:8,magazine:192})
+    crew:59,watch:34,service:13,upper:19,rescue:27,longitudinal:46,transverse:42,after:41,
+    battery:40,magazine:192,tankage:12,systems:26,heat:8,access:16})
   assert.deepEqual(plans.get('tankage'),tankIds)
   for(const link of all('a[href]')){
     const href=link.getAttribute('href')
     const url=new URL(href,start)
     const fragment=url.hash.slice(1)
-    if(href==='gallery.html'||media.has(href))asset(href)
+    if(media.has(href)||href==='Vigilant-refit.pdf')asset(href)
+    else if(/^(gallery|watchbook|duty)\.html(?:#|$)/.test(href))asset(href.split('#')[0])
     else if(url.href.startsWith(base+'index.html#'))testRoute(fragment)
     else {
       assert(url.href.startsWith(start+'#'),href)
@@ -240,11 +259,26 @@ function guide(files,verify){
       }
     }
   }
+  for(const name of ['duty','watchbook']){
+    const chapter=new Window({url:base+'guide/'+name+'.html',settings})
+    const doc=chapter.document
+    doc.write(text('guide/'+name+'.html'))
+    for(const el of doc.querySelectorAll('img,link[href]'))asset(el.getAttribute('src')||el.getAttribute('href'))
+    for(const a of doc.querySelectorAll('a[href]')){
+      const href=a.getAttribute('href'),[part,id]=href.split('#')
+      if(part==='../index.html'&&id)testRoute(id)
+      else if(!part)assert(doc.getElementById(id),href)
+      else if(part==='index.html'&&id)assert(ids.includes(id.split('?')[0]),href)
+      else if(part.startsWith('../../../'))verify(href,'viewer/vigilant/guide/')
+      else {asset(part);if(id)assert(text('guide/'+part).includes('id="'+id+'"'),href)}
+    }
+    chapter.close()
+  }
   window.close()
 }
 
 export function checkVigilant(verify){
-  assert.equal(spec.revision,'R11')
+  assert.equal(spec.revision,'R12')
   assert.equal(spec.name,'Vigilant')
   assert.equal(spec.length,96)
   assert.equal(spec.beam,44)
@@ -252,10 +286,12 @@ export function checkVigilant(verify){
   assert.equal(spec.collar.seat,2.372)
   assert.equal(spec.feet.length,3)
   const files=new Set(['index.html','Vigilant.glb','Formation.glb',
-    ...['index.html','flight.css','field.css','escort.css','escort.webp','mark.svg','plans.js',
+    ...['index.html','flight.css','field.css','escort.css','duty.css','duty.html','watchbook.css','watchbook.html','escort.webp','mark.svg','plans.js',
        'projection.js','ratings.js','watch.js','fonts/OFL.txt','fonts/barlow-Barlow-Bold.ttf',
        'fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf'].map(f=>'guide/'+f)])
   files.add('guide/gallery.html')
+  files.add('guide/Vigilant-refit.pdf')
+  assert(readFileSync(local('guide/Vigilant-refit.pdf')).subarray(0,5).equals(Buffer.from('%PDF-')))
   const album=text('guide/gallery.html')
   for(const v of presets){
     const shot='stills/'+v.id+'.jpg'
@@ -269,7 +305,7 @@ export function checkVigilant(verify){
   const page=text('index.html')
   const raw=['Vigilant.glb','Formation.glb'].map(file=>readFileSync(local(file)))
   const revision=createHash('sha256').update(raw[0]).update(raw[1]).digest('hex').slice(0,16)
-  for(const str of ['Vigilant R11','id="scene"','guide/index.html','Vigilant.glb','Formation',revision])
+  for(const str of ['Vigilant R12','id="scene"','guide/index.html','Vigilant.glb','Formation',revision])
     assert(page.includes(str),'Rebuild the viewer, missing '+str)
   if(files.has('local.js')){
     const encoded=text('local.js')

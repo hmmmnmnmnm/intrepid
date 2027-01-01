@@ -22,7 +22,11 @@ const live=()=>s.mode==='walk'&&!s.chase
 const validTank=new Set(Object.values(spec.groups).map(t=>t.tank).filter(Boolean))
 const validEnv=id=>places.some(e=>e.id===id)
 let rig,frame,stick=[0,0],pointer,previous=0,refresh=0,ready=false
+let handledHash=location.hash
 function updateHash(){
+ // A browser navigation can arrive just before a frame. Leave the incoming
+ // fragment alone until hashchange has handled it.
+ if(location.hash!==handledHash)return
  const q=new URLSearchParams()
  if(s.environment!=='earth')q.set('env',s.environment)
  if(s.tank)q.set('tank',s.tank)
@@ -33,11 +37,15 @@ function updateHash(){
  else if(s.view.open)q.set('open','')
  const hash='#'+s.id+(q.size?'?'+q.toString().replaceAll('%2C',','):'')
  if(hash!==location.hash)history.replaceState(null,'',hash)
+ handledHash=location.hash
 }
 function sync(){
  s.position=camera.position.toArray();s.heading=-camera.rotation.y*180/Math.PI
- s.atLadder=live()&&!s.seat&&!s.ghost&&s.environment==='dock'&&g.dock.open&&g.dock.progress===1&&(s.inTube||Math.hypot(s.position[0],s.position[2]-68.61)<1.64)
  const [x,,z]=s.position
+ s.rungs=live()&&!s.seat&&!s.ghost&&!s.inTube&&['deck','service','upper'].includes(s.zone)&&
+   spec.ladders.find(([u,t])=>Math.abs(u-x)<.81&&Math.abs(t-z)<(t>70&&s.zone!=='deck'?1.65:1.17)&&(t<70||z>70.57||s.zone!=='deck'))
+ s.atLadder=!!s.rungs||live()&&s.zone==='deck'&&!s.seat&&!s.ghost&&s.environment==='dock'&&g.dock.open&&g.dock.progress===1&&(s.inTube||Math.hypot(s.position[0],s.position[2]-68.61)<1.64)
+ s.atWatch=live()&&s.zone==='deck'&&!s.ghost&&z>=31.1&&z<35.1&&Math.abs(x)>=3.96&&Math.abs(x)<=7.61
  s.acousticRoom=s.inTube?'Transfer lock':z<35.2?'Bridge':z<40?(x<0?'Crew cabin':'Med bay'):z<62.3?Math.abs(x)>6?'Service plant':'Main passage':z<66.2?x>1?'Workshop':'EVA store':'Drive lock'
  s.gateFocus=sys.focus();s.missionFocus=!!s.gateFocus
 }
@@ -54,7 +62,7 @@ function frameView(){
    const factor=Math.max(1,(s.view.formation?1.56:1.29)/camera.aspect)
    if(camera.position.distanceTo(orbit.target)>22)camera.position.sub(orbit.target).multiplyScalar(factor).add(orbit.target)
  }
- if(s.seat&&!s.chase)orbit.target.y=-1.245
+ if(s.seat&&!s.chase)orbit.target.y=-1.66
  camera.lookAt(orbit.target)
  camera.fov=s.seat?76:s.view.fov
  camera.near=live()?.025:.07;camera.updateProjectionMatrix()
@@ -71,9 +79,9 @@ function choose(id,options={}){
  }
  keys.clear();pointer=null;flight.release();document.exitPointerLock?.()
  Object.assign(s,{view:v,id:v.id,mode:v.mode,seat:null,chase:false,ghost:false,zone:v.zone||'deck',
-   descent:0,down:false,inTube:false,tank:validTank.has(options.tank)?options.tank:'',section:v.section??1.05,
+   climbing:null,descent:0,down:false,inTube:false,tank:validTank.has(options.tank)?options.tank:'',section:v.section??1.05,
    focus:v.focus||({dock:'dock',dockshaft:'dock',jovian:'scoops',scoops:'scoops',gear:'gear',collar:'station'}[v.id])||v.open?.[0]||''})
- if(v.mode==='walk'&&['command','watch'].includes(v.id))s.seat=spec.seats.find(a=>a.id===options.seat)||null
+ if(v.seat||['command','watch'].includes(v.id))s.seat=spec.seats.find(a=>a.id===(v.seat||options.seat))||null
  s.chase=!!(s.seat&&options.chase)
  frameView();sync()
  const open=(options.open??v.open??[]).filter(id=>!options.shut?.includes(id))
@@ -87,6 +95,7 @@ function choose(id,options={}){
  refreshUI()
 }
 function restore(){
+ handledHash=location.hash
  const [id,q]=location.hash.slice(1).split('?')
  const p=new URLSearchParams(q)
  choose(id,{reset:true,env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
@@ -115,10 +124,20 @@ function act(type,value){
    case 'reset':flight.reset();return choose(s.id,{reset:true,seat:s.seat?.id})
    case 'seat':return choose(['systems','sensor','operations'].includes(value)?'watch':'command',{seat:value})
    case 'pilot':return choose('command',{seat:'captain'})
-   case 'sit':return s.seat?choose(s.id):act('seat',s.position[0]>0?'operations':'captain')
+   case 'sit':
+     if(!s.seat&&!s.atWatch)return ui.notify('Take a seat in either watch room, or press P to pilot.')
+     return s.seat?choose(s.position[0]>0?'watch':'command'):act('seat',s.position[0]>0?'operations':'captain')
    case 'chase':if(s.seat){s.chase=!s.chase;frameView();refreshUI()}return
    case 'steer':flight.hold(...value);return
    case 'climb':
+     if(s.rungs){
+       const [u,t]=s.rungs,dir=value==='up'?1:-1
+       const zone=['deck','service','upper'],to=zone[zone.indexOf(s.zone)+dir]
+       if(!to||s.climbing)return
+       const level=spec.levels[to]
+       s.climbing={t:0,to,slot:spec.ladders.indexOf(s.rungs),level:Math.min(zone.indexOf(s.zone),zone.indexOf(to)),start:camera.position.clone(),x:u,z:t,y:level?level.deck+level.eye:spec.deck+1.62}
+       return
+     }
      if(s.atLadder){
        if(!s.inTube){
          if(value!=='down')return
@@ -152,7 +171,7 @@ function act(type,value){
    case 'lock':return canvas.requestPointerLock?.()
    case 'map':return ui.map()
    case 'hide':return ui.hide()
-   case 'escape':ui.hide(false);if(s.seat||s.ghost)return choose(s.id);return
+   case 'escape':ui.hide(false);if(s.seat)return act('sit');if(s.ghost)return choose(s.id);return
    case 'full':return (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>ui.notify('Full screen unavailable'))
    case 'quality':s.high=value==='high';rig.resize();ui.current();return
    case 'volume':case 'sound':sound.change(type,value??!s.sound);ui.sound();return
@@ -164,6 +183,7 @@ function walk(dx,dz){
  for(const k of ['x','z']){
    const x=p.x+(k==='x'?dx:0),z=p.z+(k==='z'?dz:0)
    if(!sys.canWalk(x,z))continue
+   if(spec.levels[s.zone]){p.set(x,p.y,z);continue}
    const onCar=inside(liftRect,x,z)
    if(onCar&&Math.abs(x)>.56)continue
    if(s.zone==='apron'&&onCar&&(!down||p.z>62.9))continue
@@ -175,6 +195,23 @@ function walk(dx,dz){
 }
 const direction=new Vector3(),right=new Vector3()
 function move(dt){
+ if(s.climbing){
+   const c=s.climbing
+   c.t=Math.min(1,c.t+dt/1.25)
+   // Line up with the well before moving vertically.
+   const a=smooth(c.t/.28),b=smooth((c.t-.28)/.72)
+   camera.position.set(MathUtils.lerp(c.start.x,c.x,a),MathUtils.lerp(c.start.y,c.y,b),MathUtils.lerp(c.start.z,c.z,a))
+   if(c.t===1){
+     s.zone=c.to;s.climbing=null
+     // Turn away from the rungs to face the newly reached passage.
+     camera.rotation.set(-.1,c.z>70?0:Math.PI,0)
+     s.view=route(({deck:c.z>70?'drivewatch':'junction',upper:c.z>70?'escapeTop':'companion',service:c.z>70?'aftLadder':'serviceFore'})[c.to])
+     s.id=s.view.id
+     s.message=({deck:'D1 · Main deck',service:'D2 · Service deck · low overhead',upper:'D3 · Upper deck'})[c.to]
+     refreshUI()
+   }
+   return
+ }
  if(s.inTube){
    s.descent=MathUtils.clamp(s.descent+dt*(s.down?1:-1)/5.6,0,1)
    const a=smooth(s.descent/.22),b=smooth((s.descent-.22)/.78)
@@ -195,7 +232,8 @@ function move(dt){
  direction.multiplyScalar(forward).addScaledVector(right,side).clampLength(0,1).multiplyScalar(speed)
  const steps=Math.max(1,Math.ceil(direction.length()/.035))
  if(direction.lengthSq()>0)for(let i=0;i<steps;i++)walk(direction.x/steps,direction.z/steps)
- camera.position.y=1.62+(s.zone==='apron'?spec.apron:s.zone==='car'?spec.deck-height(g.lift.progress):spec.deck)
+ const level=spec.levels[s.zone]
+ camera.position.y=level?level.deck+level.eye:1.62+(s.zone==='apron'?spec.apron:s.zone==='car'?spec.deck-height(g.lift.progress):spec.deck)
 }
 function turn(dx,dy){
  camera.rotation.y-=dx*.0036

@@ -1,4 +1,4 @@
-/* R11-specific additions to the Survey Command field guide. */
+/* R12-specific additions to the Survey Command field guide. */
 .guide{--gap:clamp(28px,5.5vw,88px)}
 .cover-copy h1{margin:14px 0 21px}
 .cover-copy .intro{max-width:31ch}
@@ -146,3 +146,12 @@ footer{padding-block:32px;color:var(--amber);font:700 17px var(--sans)}
  .card{display:block}.board{display:grid;grid-template-columns:2fr 1fr}
  .guide #chart svg{print-color-adjust:exact}
 }
+
+.deck-rounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(24px,3.3vw,54px);margin-top:clamp(28px,4vw,60px)}
+.deck-rounds h3{margin-top:24px}
+#yard .plate-link{display:block;position:relative;overflow:hidden}
+#yard .plate-link img{display:block;width:100%;height:auto}
+#yard .plate-link>span{right:12px;bottom:12px}
+#yard figcaption{margin:14px 0}
+#orders .link{display:inline-block;line-height:1.6}
+@media(max-width:920px){.deck-rounds{grid-template-columns:1fr}.deck-rounds article{max-width:66ch}}

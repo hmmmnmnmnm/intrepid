@@ -9,7 +9,7 @@ mkdirSync(dir,{recursive:true})
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:process.platform==='darwin'?['--enable-gpu','--use-angle=metal']:[]})
 const page=await browser.newPage({viewport:{width:1440,height:810},reducedMotion:'reduce'})
 const errors=[]
-page.on('pageerror',e=>errors.push(e.message))
+page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,210))})
 page.on('requestfailed',req=>errors.push(req.url().slice(0,100)))
 try{
@@ -22,7 +22,7 @@ try{
     const output=dir+'/'+id+'.jpg'
     if(existsSync(output)&&!process.argv.slice(3).includes(id))continue
     await page.evaluate(id=>location.hash=id,id)
-    await page.waitForFunction(title=>document.querySelector('.iv-title').textContent===title,title,{timeout:18000})
+    await page.waitForFunction(title=>document.querySelector('.iv-title').textContent===title,title,{timeout:35000}).catch(async e=>{console.error('Failed to frame',id,await page.title(),await page.locator('.iv-title').textContent(),errors);throw e})
     await page.waitForTimeout(view.formation?1750:['refuel','landed','jovian'].includes(id)?1400:300)
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
     if(!await page.locator('.iv').isHidden())throw Error('Controls visible')

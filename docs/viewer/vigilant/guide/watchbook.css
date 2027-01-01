@@ -1,0 +1,115 @@
+/* Survey Command · companion watchbook */
+.watchbook {--gap:clamp(32px,5.6vw,94px)}
+.watchbook .cover-art {width:65%}
+.watchbook .cover-copy h1 {font-size:clamp(64px,7.2vw,125px)}
+.watchbook .cover-art img {object-position:51% center}
+.watchbook .cover-art::after {background:linear-gradient(90deg,#050a11 0%,#050a11c4 8%,transparent 42%),linear-gradient(0deg,#050a1177,transparent 25%)}
+.watchbook .intro {max-width:32ch}
+.watchbook .link, .watchbook footer a, .watchbook .seat {color:var(--amber)}
+.watchbook .link:hover, .watchbook footer a:hover, .watchbook .seat:hover {color:var(--paper)}
+.watchbook .edition {color:var(--quiet);font-size:15px;border-bottom:1px solid var(--line);padding:22px 0}
+.edition b {font:700 16px var(--sans);color:var(--paper);margin-right:.5em}
+.watchbook .story p {max-width:68ch}
+.watchbook .annotation {max-width:92ch!important}
+.watchbook .block {padding-block:clamp(52px,5vw,90px)}
+.watchbook .plate-link {overflow:hidden}
+.watchbook .plate-link img {aspect-ratio:16/9;object-fit:cover}
+.watchbook .plate-link:hover>span {border-color:var(--amber);color:var(--amber)}
+.watchbook figcaption a {text-decoration:underline;text-underline-offset:.2em}
+.watchbook .actions {gap:10px 22px}
+.pair {display:grid;grid-template-columns:minmax(96px,.38fr) repeat(2,minmax(0,1fr));gap:clamp(18px,4vw,64px);padding-block:25px 30px;border-top:1px solid var(--bright)}
+.rota {margin-top:clamp(26px,4vw,68px);border-bottom:1px solid var(--bright)}
+.watchbook .pair .hour {font:600 clamp(31px,3.1vw,49px)/1 var(--face);color:var(--paper);letter-spacing:.006em}
+.hour span,.seat,.station,.loglines time,.key {font:13px/1.45 var(--mono);text-transform:uppercase;letter-spacing:.06em}
+.hour span {display:block;margin-top:9px;color:var(--quiet)}
+.seat {display:inline-block;padding-block:6px 8px}
+.pair h3 {font-size:clamp(27px,2.35vw,38px);margin-bottom:10px}
+.watchbook .pair p,.watchbook .route-list p {font-size:clamp(16px,1.16vw,18px)}
+.route-list {margin-top:clamp(28px,4vw,65px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px var(--gap)}
+.route-list>div {padding-top:19px;border-top:1px solid var(--bright)}
+.station {display:block;margin-bottom:10px;color:var(--amber)}
+.allocation {border:1px solid var(--bright);padding:var(--pad);background:var(--inset);--drive:#7cd3ec;--defence:#f8b334;--svc:#d5adee;--reserve:#6fd3a4;--off:#4d6473}
+.allocation .selector {display:flex}
+.allocation .selector label {flex:1}
+.allocation-case {margin-top:26px}
+.allocation-case h3 {font-variant-numeric:tabular-nums}
+.allocation-case p strong {color:var(--drive)}
+.allocation:has(input:checked) .allocation-case {display:none}
+.allocation:has([value="four"]:checked) .four,
+.allocation:has([value="three"]:checked) .three,
+.allocation:has([value="two"]:checked) .two {display:block}
+.meter {display:flex;width:100%;height:26px;margin:15px 0}
+.meter i:first-child, .key span:first-child::before {background:var(--drive);flex-grow:var(--thrust)}
+.meter i:nth-child(2),.key span:nth-child(2)::before {background:var(--defence);flex-grow:500}
+.meter i:nth-child(3),.key span:nth-child(3)::before {background:var(--svc);flex-grow:40}
+.meter i:nth-child(4),.key span:nth-child(4)::before {background:var(--reserve);flex-grow:var(--spare)}
+.meter i:last-child,.key span:last-child::before {background:repeating-linear-gradient(125deg,#172431 0 4px,var(--off) 4px 6px);flex-grow:var(--lost)}
+.key {display:flex;flex-wrap:wrap;gap:9px 18px;padding-block:19px;margin-bottom:18px;border-bottom:1px solid var(--bright);color:var(--copy);font-size:11px}
+.key span::before {display:inline-block;content:"";width:10px;height:10px;margin-right:7px;vertical-align:-1px}
+.watchbook .incident .label {color:var(--amber);font-size:13px;margin-bottom:18px}
+.incident figure {margin-top:28px}
+.incident {grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+.loglines>div {display:grid;grid-template-columns:60px 1fr;gap:14px;padding-block:15px 17px;border-top:1px solid var(--line);break-inside:avoid}
+.loglines>div:first-child {border-color:var(--bright)}
+.loglines>div:last-child {padding-bottom:0}
+.loglines time {color:var(--amber);padding-top:.3em}
+.watchbook .loglines p {font-size:clamp(16px,1.16vw,18px)}
+.watchbook footer {display:flex;gap:18px;flex-wrap:wrap;justify-content:space-between;padding:32px 0;font:700 17px var(--sans)}
+@media(min-width:1020px) and (min-height:760px){
+  .incident>div:first-child {position:sticky;top:calc(var(--header) + 28px)}
+}
+@media(max-width:1020px){
+  .watchbook .cover-copy {min-width:0;width:48%}
+  .watchbook .cover-copy h1 {font-size:7.2vw}
+  .watchbook .intro {font-size:17px;max-width:30ch}
+  .watchbook .cover .actions {gap:8px 14px}
+  .watchbook .cover .button,.watchbook .cover .link {font-size:15px}
+  .watchbook .cover .button {padding-inline:15px}
+}
+@media(max-width:850px){
+  .watchbook .cover-art,.watchbook .cover-copy {width:100%}
+  .watchbook .cover-copy h1 {font-size:clamp(54px,12.5vw,82px)}
+  .watchbook .cover-art::after {background:linear-gradient(0deg,#050a11,transparent 26%)}
+  .watchbook .intro {max-width:45ch}
+  .watchbook .block,.watchbook .edition {max-width:680px}
+  .watchbook .block {padding-block:46px}
+  .watchbook {--gap:32px}
+  .pair {grid-template-columns:1fr 1fr;gap:16px 28px}
+  .pair .hour {grid-column:1/-1}
+  .hour span {display:inline-block;margin:0 0 0 14px;vertical-align:middle}
+  .route-list {grid-template-columns:1fr}
+  .loglines time {font-size:12px}
+  .watchbook .pair h3,.watchbook .route-list h3 {font-size:27px}
+  .loglines>div {grid-template-columns:51px 1fr;gap:9px}
+}
+@media(max-width:620px){
+  .watchbook {--edge:18px}
+  .watchbook .cover-copy h1 {font-size:14vw}
+  .pair {grid-template-columns:minmax(0,1fr);gap:12px}
+  .pair>div+div {margin-top:6px}
+  .watchbook .pair h3 {margin-bottom:7px}
+  .watchbook .plate-link>span {font-size:10px;min-height:36px;right:8px;bottom:8px}
+  .watchbook .annotation {padding-left:14px}
+  .watchbook .hour span,.watchbook .seat,.watchbook .station,.watchbook .incident .label {font-size:12px}
+  .watchbook .incident figure {margin-top:20px}
+  .watchbook .loglines>div {grid-template-columns:1fr;gap:6px}
+  .watchbook .loglines time {padding-top:0}
+  .watchbook footer {font-size:15px}
+}
+@media(max-width:370px){
+  .watchbook {--edge:12px}
+  .watchbook .chapters a {font-size:13px;gap:5px}
+}
+@media print{
+  .watchbook .cover-copy h1 {font-size:40px;word-spacing:normal}
+  .watchbook .block,.watchbook .edition {margin:0;padding:20px 0}
+  .watchbook footer,.watchbook .actions {display:none}
+  .watchbook .allocation .allocation-case {display:block!important}
+  .watchbook .allocation {background:white;break-inside:avoid}
+  .watchbook .pair {grid-template-columns:90px 1fr 1fr;break-inside:avoid}
+  .watchbook .pair .hour {grid-column:auto}
+  .watchbook .loglines>div {grid-template-columns:60px 1fr}
+  .watchbook .route-list>div {break-inside:avoid}
+  .watchbook .meter,.watchbook .key {print-color-adjust:exact}
+  .watchbook .incident>div:first-child {position:static}
+}

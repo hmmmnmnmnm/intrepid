@@ -1,3 +1,4 @@
+import {stations} from './stations.js'
 import spec from './ship.json' with {type:'json'}
 const ship=(id,title,eye,target,text,extra={})=>({id,title,eye,target,text,group:'Flight',mode:'orbit',fov:38,...extra})
 const bank=(id,title,eye,target,text,focus)=>ship(id,title,eye,target,text,{group:'Mission',focus})
@@ -15,12 +16,13 @@ const list=[
  ship('ride','Ride the boarding lift',[0,-1.24,64.2],[0,-1.32,61],'L cycles the lock. The car waits for both inner thresholds to seal. Step off at the bottom or return to the deck.',{group:'Landed',env:'berth',mode:'walk',zone:'car',fov:78,focus:'lift'}),
  ship('approach','Approach the station',[6.4,-11.72,61.36],[0,-6.66,68.61],'I brings the transfer head onto the collar in two stages. Choose Transfer lock under Doors when capture is complete.',{group:'Orbital transfer',env:'dock',open:[],focus:'station',fov:52}),
  ship('transfer','Descend the docking tube',[0,-1.24,67.55],[0,-4.82,68.85],'Q descends the ladder to the closed station bulkhead. E returns to the crew deck. The hatch and collar are locked while the shaft is occupied.',{group:'Orbital transfer',mode:'walk',env:'dock',open:['station','dock'],fov:80}),
- ship('deckplan','Crew deck',[-0.25,75,48],[0,-2,48],'Slide the section plane past the watch rooms, cabins and machinery aisles. Choose Walk to enter the port watch.',{mode:'cutaway',group:'Sections',section:-1.02,fov:49}),
+ ship('deckplan','D1 · Main deck',[-0.25,39,54],[0,-2,54],'Slide the section plane past the watch rooms, cabins and machinery aisles. Choose Walk to enter the port watch.',{mode:'cutaway',group:'Sections',section:-1.02,fov:49,only:'deck bypass isolation repair signals relief lockers ladders service'.split(' ')}),
  ship('section','Hull section',[-46,37,8],[0,-1,52],'Drag to change the angle. Raise the cut to inspect the magazine footprint above the crew deck.',{mode:'cutaway',group:'Sections',section:1.05,fov:48}),
  bank('payload','Six magazine banks',[-16,33,31],[0,4,55],'Four banks of 36 and two banks of 24 carry 192 cells. B operates all three pairs of covers. The motion is an inspection pose.','forward'),
  bank('battery','Low Guard mounts',[-16,13,19],[-5,5,37],'Inspect the fitted collars and low rail pedestals. A bounded training pose moves all sixteen twins together.','battery'),
  bank('pickets','Recoverable pickets',[-46,24,8],[-13,0,40],'Two independent sensor craft leave the shoulders laterally. Recover both before the next jump.','picketP'),
  bank('hammerfall','Hammerfall cradle',[17,18,-37],[0,0,7],'Inspect straight withdrawal and recovery. With the sled away, Vigilant loses bow protection. A spent projector needs inspection and 14.4 TWh to recharge.','sled'),
+ ...stations,
  ...spec.views.map(v=>({mode:'orbit',fov:v.mode==='walk'?76:43,...v}))
 ]
 const used=new Set()
