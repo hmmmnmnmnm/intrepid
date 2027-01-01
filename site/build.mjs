@@ -238,7 +238,7 @@ const page=read('site/briefing.html','utf8').replace(/\{\{(\w+)(?::(\w+))?\}\}/g
 // the briefing that describes it. Keep the station and its options intact.
 const revisions = new Map()
 function publishPage(file, html) {
-  const resources = /(?<=[" ])(?:\.\.\/)?(viewer\/(?:vigilant\/)?|plans\.html|photos\/[\w-]+\.webp|diagrams\/[\w-]+\.(?:svg|csv))(?=[" #])/g
+  const resources = /(?<=[" ])(?:\.\.\/)?(viewer\/(?:vigilant\/(?:guide\/)?)?|plans\.html|photos\/[\w-]+\.webp|diagrams\/[\w-]+\.(?:svg|csv))(?=[" #])/g
   put(file, html.replace(resources, (link, path) => {
     const target = path.endsWith('/') ? path+'index.html' : path
     if (!revisions.has(target)) revisions.set(target, stamp(docs+target))

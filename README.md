@@ -38,6 +38,8 @@ An 88.20 m deep-survey scout with three permanent crew, two folding guest berths
 
 ## Vigilant R11
 
+[Watch Guardian · Onward](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/guide/#guardian) · 20 seconds. The archived R10 escort intercepts a salvo bound for Intrepid. The field guide links from the film to the current R11 formation in 3D.
+
 Open the [fleet viewer](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/#orbit) or [see both ships in formation](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/#escort). Use **Ships** or **Shift + V** to move between SC-07 and the six-person picket destroyer. The [escort guide](https://hmmmnmnmnm.github.io/intrepid/viewer/vigilant/guide/) includes the deck plans, gallery and operating procedures. [Build the fleet locally](viewer/vigilant/README.md).
 
 ## Flight specification

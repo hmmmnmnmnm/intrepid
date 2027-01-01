@@ -14,8 +14,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="flight.css?v=eb23509347f0">
-  <script src="flight.js?v=a80e82d5e752" defer></script>
+  <link rel="stylesheet" href="flight.css?v=cfd505a0e396">
+  <script src="flight.js?v=9a7dfdaf0afd" defer></script>
 </head>
 <body id="top">
 <a class="skip" href="#main">Skip to ship file</a>
@@ -23,7 +23,26 @@
   <div class="frame bar">
     <a class="brand" href="#top" aria-label="Survey Command, return to top"><img src="mark.svg" width="42" height="42" alt=""> Survey Command</a>
     <nav aria-label="Ship file"><a href="#briefing">Briefing</a><a href="#systems">Technical readout</a><a href="#plans">Deck plans</a><a href="#gallery">Gallery</a></nav>
-    <a class="entry" href="viewer/?v=75f211a89eea#orbit"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> 3D viewer <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+    <div class="fleet-actions">
+      <a class="entry" href="viewer/?v=75f211a89eea#orbit"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> 3D viewer <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+      <details id="ship-picker">
+        <summary>Choose ship</summary>
+        <div class="fleet-panel" role="group" aria-label="Open in 3D">
+          <div class="fleet-label"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7V17L12 22 3 17V7ZM3 7 12 12 21 7M12 12V22M7.5 4.5 16.5 9.5"/></svg> Open in 3D</div>
+          <a class="fleet-ship" href="viewer/?v=75f211a89eea#orbit">
+            <img src="photos/orbit-sm.webp?v=ae80a00c8311" alt="" width="736" height="414" loading="lazy">
+            <span><small>SC-07 &nbsp; / &nbsp; 88.2 m</small><strong>Intrepid</strong>Deep-survey scout</span>
+            <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12H20M13 5 20 12 13 19"/></svg>
+          </a>
+          <a class="fleet-ship" href="viewer/vigilant/?v=6fe09c61b8f7#orbit">
+            <img src="viewer/vigilant/guide/stills/orbit.jpg" alt="" width="1440" height="810" loading="lazy">
+            <span><small>R11 &nbsp; / &nbsp; 96 m</small><strong>Vigilant</strong>Picket destroyer</span>
+            <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12H20M13 5 20 12 13 19"/></svg>
+          </a>
+          <a class="fleet-pair" href="viewer/vigilant/?v=6fe09c61b8f7#escort">See both ships in formation <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+        </div>
+      </details>
+    </div>
   </div>
 </header>
 <main id="main">
@@ -41,8 +60,8 @@
           <a class="link" href="#trailer"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3 20 12 6 21Z"/></svg> Flight record · 00:30</a>
         </div>
         <nav class="references" aria-label="Escort">
-          <a href="viewer/vigilant/?v=c8505ac0cc2b#orbit">Board Vigilant R11 <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
-          <a href="viewer/vigilant/?v=c8505ac0cc2b#escort">See both ships <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+          <a href="viewer/vigilant/?v=6fe09c61b8f7#orbit">Board Vigilant R11 <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
+          <a href="viewer/vigilant/?v=6fe09c61b8f7#escort">See both ships <svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 19 19 5M5 5H19V19"/></svg></a>
         </nav>
       </div>
       <div class="photo-control" role="group" aria-label="Ship portraits">
@@ -160,6 +179,10 @@
   <img src="photos/07-wingtip-crossfire-sm.webp?v=aedbc6070f0c" width="736" height="414" alt="The tip emitters fire through the pass. A contact breaks up behind the ship." loading="lazy"><span>07</span></a>
 <a data-log href="photos/08-orbital-salvo.webp?v=57b3b2442b57" data-open="photo/08-orbital-salvo" aria-label="08 · Salvo at the limb" title="Salvo at the limb">
   <img src="photos/08-orbital-salvo-sm.webp?v=5eaad5ab1c3a" width="736" height="414" alt="Exhaust trails fan out above the dorsal bays as Intrepid clears the orbital station." loading="lazy"><span>08</span></a></div>
+        <a class="next-reel" href="viewer/vigilant/guide/?v=db71a2ede617#guardian" aria-label="Watch Guardian · Onward, Vigilant escort film, 20 seconds">
+          <img src="films/Guardian-Onward.jpg" width="1920" height="804" loading="lazy" alt="">
+          <span><small>Vigilant &nbsp; / &nbsp; 00:20</small>Guardian · Onward</span><svg class="ico" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3 20 12 6 21Z"/></svg>
+        </a>
       </div>
     </div>
   </section>

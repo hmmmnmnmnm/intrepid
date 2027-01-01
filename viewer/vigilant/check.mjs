@@ -148,7 +148,7 @@ function cameras(){
   }
 }
 
-function guide(files){
+function guide(files,verify){
   const base='https://example.invalid/ships/'+dir
   const start=base+'guide/index.html'
   const settings={disableJavaScriptFileLoading:true,disableJavaScriptEvaluation:true,disableCSSFileLoading:true,disableIframePageLoading:true}
@@ -156,7 +156,10 @@ function guide(files){
   const {document,history,location,FormData}=window
   const $=selector=>document.querySelector(selector)
   const all=selector=>Array.from(document.querySelectorAll(selector))
+  const record='../../../films/Guardian-Onward'
+  const media=new Set(['.mp4','-small.mp4','.jpg','.vtt'].map(ext=>record+ext))
   const asset=ref=>{
+    if(media.has(ref))return verify(ref, 'viewer/vigilant/guide/')
     const url=new URL(ref,start)
     assert(url.href.startsWith(base) && files.has(url.href.slice(base.length)),ref)
   }
@@ -165,6 +168,18 @@ function guide(files){
   assert.equal(new Set(ids).size,ids.length)
   assert.equal(all('img:not([alt])').length,0)
   for(const el of all('[src],link[href]'))asset(el.getAttribute('src')||el.getAttribute('href'))
+  const film=$('#guardian video')
+  assert(film.hasAttribute('controls') && film.hasAttribute('playsinline') && !film.hasAttribute('autoplay'))
+  assert.equal(film.getAttribute('preload'),'none')
+  assert.equal(film.getAttribute('poster'),record+'.jpg')
+  asset(film.getAttribute('poster'))
+  assert.equal(film.querySelector('track[kind="captions"]').getAttribute('src'),record+'.vtt')
+  const sources=all('#guardian video source')
+  assert.deepEqual(sources.map(s=>s.getAttribute('src')),[record+'-small.mp4',record+'.mp4'])
+  assert.equal(sources[0].getAttribute('media'),'(max-width: 800px)')
+  assert(!sources[1].hasAttribute('media'))
+  assert.equal($('#guardian a[download]').getAttribute('href'),record+'.mp4')
+  assert($('#guardian a[href="../index.html#escort"]'))
   for(const path of files)if(path.endsWith('.css'))
     for(const [,ref] of text(path).matchAll(/url\(['"]?([^'")]+)['"]?\)/g))asset(ref)
 
@@ -207,7 +222,7 @@ function guide(files){
     const href=link.getAttribute('href')
     const url=new URL(href,start)
     const fragment=url.hash.slice(1)
-    if(href==='gallery.html')asset(href)
+    if(href==='gallery.html'||media.has(href))asset(href)
     else if(url.href.startsWith(base+'index.html#'))testRoute(fragment)
     else {
       assert(url.href.startsWith(start+'#'),href)
@@ -226,7 +241,7 @@ function guide(files){
   window.close()
 }
 
-export function checkVigilant(){
+export function checkVigilant(verify){
   assert.equal(spec.revision,'R11')
   assert.equal(spec.name,'Vigilant')
   assert.equal(spec.length,96)
@@ -262,6 +277,6 @@ export function checkVigilant(){
   model(raw[1],false)
   cameras()
   testSystems()
-  guide(files)
+  guide(files,verify)
   return [...files].map(f=>dir+f)
 }

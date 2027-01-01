@@ -73,6 +73,12 @@ assert(film.hasAttribute('controls') && film.hasAttribute('playsinline') && !fil
 assert.equal(film.getAttribute('preload'),'none')
 assert.equal(film.querySelector('track[kind="captions"]').getAttribute('src'),'films/Intrepid-trailer.vtt')
 assert.match(text('films/Intrepid-trailer.vtt'),/^WEBVTT[\s\S]+Then we don’t run/)
+assert.equal($('#trailer .next-reel').getAttribute('href'),'viewer/vigilant/guide/?v='+version('viewer/vigilant/guide/index.html')+'#guardian')
+assert.match(text('films/Guardian-Onward.vtt'),/^WEBVTT[\s\S]+00:00:19\.950/)
+for(const suffix of ['','-small']){
+  const movie=readFileSync(local('films/Guardian-Onward'+suffix+'.mp4'))
+  assert(movie.indexOf('moov')>0 && movie.indexOf('moov')<movie.indexOf('mdat'))
+}
 for(const suffix of ['','-720p']){
   const name='films/Intrepid-trailer'+suffix+'.mp4'
   assert(film.querySelector('source[src="'+name+'"]'))
@@ -185,12 +191,17 @@ assert(guideLink.textContent.includes('38 pages · PDF · '+(statSync(local(guid
 assert.equal(readFileSync(local(guide)).subarray(0,5).toString(), '%PDF-')
 for (const route of Object.values(JSON.parse(readFileSync(new URL('./guide-views.json',import.meta.url))))) verify(viewerUrl+route)
 const escortUrl='viewer/vigilant/?v='+version('viewer/vigilant/index.html')+'#'
+assert.equal($('.hero h1').textContent.trim(),'Intrepid')
+assert.equal($('.hero .button').getAttribute('href'),viewerUrl+'orbit')
+assert.equal($('.mast #ship-picker summary').textContent.trim(),'Choose ship')
+assert.deepEqual(all('#ship-picker a').map(a=>a.getAttribute('href')),[viewerUrl+'orbit',escortUrl+'orbit',escortUrl+'escort'])
+assert.deepEqual(all('#ship-picker strong').map(a=>a.textContent),['Intrepid','Vigilant'])
 for(const id of ['orbit','escort'])assert($('.hero a[href="'+escortUrl+id+'"]'),'Missing Vigilant link to '+id)
 for(const path of ['viewer/index.html','viewer/vigilant/index.html']){
   for(const textToFind of ['fleet-choose','Choose a ship','Vigilant','Intrepid'])
     assert(text(path).includes(textToFind),'Missing ship picker in '+path)
 }
-const expectedExtra=new Set([...checkVigilant(),'.nojekyll','cover.jpg','viewer/payload/Intrepid.glb'])
+const expectedExtra=new Set([...checkVigilant((url,from)=>verify(url,base+from)),'.nojekyll','cover.jpg','viewer/payload/Intrepid.glb'])
 for(const name of readdirSync(root,{recursive:true})){
   const info=statSync(local(name))
   if(!info.isFile())continue
@@ -204,6 +215,19 @@ console.log('Resolved',links.size,'static files,',sheets.length,'vectors and',pr
 evaluate()
 const click=s=>{const el=$(s);assert(el,'Missing '+s);el.click()}
 const key=(name,shiftKey=false)=>$('#lightbox').dispatchEvent(new window.KeyboardEvent('keydown',{key:name,shiftKey,bubbles:true,cancelable:true}))
+const picker=$('#ship-picker')
+assert(!picker.open)
+document.dispatchEvent(new window.KeyboardEvent('keydown',{code:'KeyV',key:'V',shiftKey:true,bubbles:true}))
+assert(picker.open)
+assert.equal(document.activeElement,$('#ship-picker a'))
+document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}))
+assert.equal(document.activeElement,all('#ship-picker a')[1])
+document.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}))
+assert(!picker.open)
+assert.equal(document.activeElement,$('#ship-picker summary'))
+picker.open=true
+click('.hero h1')
+assert(!picker.open)
 const visible=()=>all('.photo:not([hidden])')
 assert.equal(visible().length,12)
 assert.equal(all('.station-tabs button').length,8)

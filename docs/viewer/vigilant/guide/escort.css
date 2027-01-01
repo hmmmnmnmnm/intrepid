@@ -6,6 +6,9 @@
 .cover-art:after{background:linear-gradient(90deg,#050a11,#050a11b0 16%,transparent 47%),linear-gradient(0deg,#050a1150,transparent 15%)}
 .kicker small{white-space:nowrap}
 .guide .block{padding-block:clamp(54px,5vw,92px)}
+#guardian{border-top:0;border-bottom:1px solid var(--line);padding-block:clamp(34px,4.5vw,72px)}
+#guardian video{aspect-ratio:1920/804}
+#guardian .link{margin-top:14px;border-top:1px solid var(--line);padding-top:16px;width:100%}
 .wide{max-width:57ch}
 .guide .story h3{margin-top:0}
 .guide .story p+h3{margin-top:26px}
