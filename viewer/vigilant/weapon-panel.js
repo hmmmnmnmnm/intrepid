@@ -6,7 +6,7 @@ export function createWeaponPanel(root,on,toggle) {
   const find = selector => root.querySelector(selector)
   const open = '<button type="button" aria-controls="r-weapons" aria-expanded="false">'+icon('turret')+'Weapon systems</button>'
   find('.iv-bottom').insertAdjacentHTML('beforeend','<div class="iv-bar r-weapon-shortcut" hidden>'+open+'</div>')
-  find('#iv-guide .iv-panel-head h2').insertAdjacentHTML('afterend',open)
+  find('#iv-guide .r-guide-topics').insertAdjacentHTML('beforeend',open)
   find('#r-operations .r-banks').insertAdjacentHTML('beforebegin',open)
   for(const b of root.querySelectorAll('[aria-controls="r-weapons"]'))
     on(b,'click',()=>toggle('r-weapons',false,b))

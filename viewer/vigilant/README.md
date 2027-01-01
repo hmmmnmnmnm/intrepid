@@ -2,6 +2,12 @@
 
 [Open the viewer](../../docs/viewer/vigilant/index.html#orbit) · [Find a service route](../../docs/viewer/vigilant/guide/service.html) · [Browse 289 cameras](../../docs/viewer/vigilant/guide/gallery.html) · [Open the mission briefing](../../docs/viewer/vigilant/guide/index.html)
 
+## Ship Overview
+
+Open [Ship Overview](../../docs/viewer/vigilant/index.html#orbit?panel=overview) from **Guide** or the shortcut above the view name in orbit, formation or the separated deck view. Compare the two hulls at the same scale, visit the picket bays, separate the decks and inspect Hammerfall. The panel stays beside exterior views on wide displays. Closing it keeps the selected view.
+
+The four stops and their cameras are in `overview.js`. Append `panel=overview` to a view’s fragment parameters to share the panel with that view.
+
 ## Operate Vigilant
 
 **M · Mission** opens Operations. Select a posture to set Intrepid’s station, command the equipment and choose an initial power load. These presets are exercises. Adjust the station and each fitting independently to try another arrangement.

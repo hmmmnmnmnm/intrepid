@@ -34,6 +34,7 @@ function updateHash(){
  if(s.environment!=='earth')q.set('env',s.environment)
  if(s.start)q.set(s.start.room?'room':'from',s.start.entry.id)
  if(s.tank)q.set('tank',s.tank)
+ if(ui.showingOverview())q.set('panel','overview')
  if(s.seat)q.set('seat',s.seat.id)
  if(s.chase)q.set('chase','1')
  writeOrder(q,s.order)
@@ -126,6 +127,7 @@ function restore(){
  const p=new URLSearchParams(q)
  s.order=readOrder(p)
  choose(id,{reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
+ if(p.get('panel')==='overview'){ui.openOverview();updateHash()}
 }
 function gate(id){
  if(!id)return

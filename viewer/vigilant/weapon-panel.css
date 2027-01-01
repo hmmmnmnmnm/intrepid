@@ -1,16 +1,13 @@
-.iv .r-weapon-shortcut {
+.iv :is(.r-weapon-shortcut,.r-overview-shortcut) {
   position:absolute;left:0;bottom:calc(100% + var(--gap));height:46px;
   color:var(--gold);font-size:13px;padding:2px
 }
-.iv .iv-panel-head [aria-controls="r-weapons"] {
-  width:auto;margin-left:auto;padding-inline:9px;color:var(--gold);font-size:12px;gap:5px
-}
-.iv .iv-panel-head [aria-controls="r-weapons"] svg {width:16px}
 #iv-mission [aria-controls="r-weapons"] {width:100%;color:var(--gold);gap:6px}
 #iv-mission [aria-controls="r-weapons"] svg {width:16px}
 .iv #iv-guide .iv-links {grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
 .iv #iv-guide .iv-links a {white-space:normal}
-.iv-surface:has(.iv-panel:not([hidden]):not(#r-weapons)) .r-weapon-shortcut {visibility:hidden}
+.iv-surface:has(.iv-panel:not([hidden]):not(#r-weapons)) .r-weapon-shortcut,
+.iv-surface:has(.iv-panel:not([hidden]):not(#r-overview)) .r-overview-shortcut {visibility:hidden}
 .iv #r-weapons {
   top:calc(var(--top) + var(--gap));right:0;width:min(420px,100%);
   max-height:calc(100% - var(--top) - var(--gap));overflow:hidden
@@ -39,12 +36,10 @@
 #r-weapons nav a {justify-content:flex-start;color:var(--silver);min-height:38px;white-space:normal}
 #r-weapons nav a:hover {color:var(--gold)}
 @media(max-width:400px){
-  .iv .iv-panel-head [aria-controls="r-weapons"] svg {display:none}
-  .iv .iv-panel-head [aria-controls="r-weapons"] {padding-inline:4px}
   #r-weapons .r-weapon-switch button {width:29px}
   .iv .r-weapon-switch select {font-size:13px;padding-inline:4px}
 }
 @media(max-height:520px){
   .iv #r-weapons {top:0;max-height:100%}
-  .iv .r-weapon-shortcut {height:38px}
+  .iv :is(.r-weapon-shortcut,.r-overview-shortcut) {height:38px}
 }

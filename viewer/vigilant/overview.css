@@ -1,0 +1,61 @@
+.iv .r-guide-topics {
+  display:flex;flex:none;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line)
+}
+.iv .r-guide-topics button {
+  flex:1;gap:5px;min-height:38px;color:var(--gold);background:var(--light);
+  font-size:12px;font-weight:600;white-space:normal
+}
+.iv .r-guide-topics .iv-icon {width:16px}
+.iv #r-overview {
+  top:calc(var(--top) + var(--gap));right:0;width:min(420px,100%);
+  max-height:calc(100% - var(--top) - var(--gap));overflow:hidden
+}
+#r-overview .iv-scroll {padding:0;user-select:text;-webkit-user-select:text}
+#r-overview figure {margin:0;position:relative;background:#040b14}
+#r-overview img {width:100%;height:clamp(136px,42vw,172px);object-fit:cover;display:block}
+#r-overview figcaption {
+  position:absolute;inset:auto 0 0;padding:26px 18px 12px;
+  background:linear-gradient(transparent,#050b15ef);
+  font-size:13px;color:var(--silver)
+}
+#r-overview strong {
+  display:block;font:700 23px/1.25 Flight,system-ui,sans-serif;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--ink)
+}
+#r-overview small {font:600 12px var(--mono);color:var(--gold);vertical-align:middle}
+#r-overview dl {
+  display:flex;justify-content:space-between;gap:8px;margin:0;padding:11px 18px;
+  background:#0b1623;border-block:1px solid var(--line)
+}
+#r-overview dt {font:500 10px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+#r-overview dd {margin:0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+#r-overview section {
+  margin:0 18px;display:grid;align-items:center;grid-template-columns:1fr auto;
+  column-gap:6px;padding:10px 0 13px
+}
+#r-overview section+section {border-top:1px solid var(--line)}
+#r-overview h3 {margin:0;font-size:15px;font-weight:600}
+#r-overview p {grid-column:1/-1;margin-top:4px}
+#r-overview [data-view] {
+  min-height:34px;padding:5px 9px;gap:6px;border:1px solid var(--line);
+  font-size:12px;color:var(--gold);background:var(--light)
+}
+#r-overview [data-view] .iv-icon {width:16px}
+#r-overview [data-view][aria-current] {border-color:#f0bd536b;background:var(--tint)}
+#r-overview .iv-links {margin:0 18px}
+#r-overview .iv-links a {white-space:normal}
+@media(hover:hover){
+  .iv .r-guide-topics button:hover,#r-overview [data-view]:hover {background:var(--tint)}
+}
+@media(pointer:coarse){
+  .iv .r-guide-topics button,#r-overview [data-view] {min-height:44px}
+}
+@media(max-width:355px){
+  .iv .r-guide-topics .iv-icon {display:none}
+  #r-overview section,#r-overview .iv-links {margin-inline:12px}
+  #r-overview h3 {font-size:14px}
+  #r-overview [data-view] {padding-inline:6px}
+}
+@media(max-height:520px){
+  .iv #r-overview {top:0;max-height:100%}
+}
