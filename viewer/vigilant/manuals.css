@@ -1,0 +1,29 @@
+.iv #r-scs .r-read{width:auto;min-width:60px;margin-left:auto;color:var(--gold);font-size:13px}
+.iv #r-manuals{width:min(1080px,96vw);height:min(880px,92dvh);padding:0;border:1px solid #3a4d60;border-radius:13px;overflow:hidden;pointer-events:auto;color:var(--ink);background:#0a1521;box-shadow:0 20px 70px #0009}
+#r-manuals[open]{display:flex;flex-direction:column}
+#r-manuals::backdrop{background:#01070ed1}
+#r-manuals header{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 20px;background:#172535;border-bottom:1px solid var(--line)}
+#r-manuals h2{font-size:16px;margin:0 12px 0 0}
+#r-manuals select{min-width:0;flex:1;max-width:380px;padding:8px;background:#0a1521;color:var(--gold);border:1px solid var(--line);font-size:14px}
+#r-manuals header :is(a,button){width:40px;height:40px;flex:none}
+#r-manuals header a,#r-manuals header a[hidden]+button{margin-left:auto}
+#r-manuals iframe,#r-manuals section{width:100%;flex:1;min-height:0;border:0}
+#r-manuals section{display:flex;flex-direction:column}
+#r-manuals nav{display:flex;justify-content:center;gap:4px;padding:10px;border-bottom:1px solid var(--line)}
+#r-manuals nav button{min-height:40px;flex:1;max-width:122px;color:var(--silver);font-size:14px;font-weight:600}
+#r-manuals nav [aria-pressed=true]{color:var(--gold);background:var(--tint)}
+#r-manuals article{overflow:auto;overscroll-behavior:contain;padding:clamp(18px,4vw,48px) max(22px,(100% - 740px)/2);user-select:text;-webkit-user-select:text;font-size:clamp(15px,1.6vw,18px);font-weight:400;line-height:1.6;color:var(--silver)}
+#r-manuals small{font:600 12px/1.4 var(--mono);color:#91e5d6;letter-spacing:.07em;text-transform:uppercase}
+#r-manuals h3{font-size:clamp(23px,3vw,32px);line-height:1.2;margin:8px 0 22px;color:var(--ink)}
+#r-manuals ol{padding-left:1.6em}
+#r-manuals li{padding-left:.4em;margin-bottom:1.1em}
+#r-manuals li::marker{color:var(--gold);font:600 .9em var(--mono)}
+#r-manuals b{color:var(--ink);font-weight:620}
+@media(max-width:570px){
+ #r-manuals header{gap:3px;padding:6px}
+ #r-manuals h2{position:absolute;clip-path:inset(50%)}
+ #r-manuals nav{display:grid;grid-template-columns:repeat(3,1fr);padding:6px}
+ #r-manuals nav button{max-width:none;min-height:34px}
+ .iv #r-scs .iv-panel-head{padding-left:10px}
+ .iv #r-scs h2{font-size:14px}
+}

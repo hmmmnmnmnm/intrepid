@@ -15,3 +15,9 @@ Git hooks are local to a clone. To enable the staged check in another clone, cop
 ## Merge a Gersham update
 
 Verify the upstream URL, fetch and review the new commits, then merge the selected revision. Take Gersham’s exact implementation and generated assets. Update the pin only as part of that merge. Review the small fleet integration changes against the new release, rebuild, and compare the result with upstream before updating any reviewed checksums in `viewer/vigilant/guard.mjs`. Keep approvals specific to the reviewed content. Never relax a check to accept a local change to Intrepid.
+
+## Vigilant systems after every refit
+
+Every Vigilant modification requires a Shipboard Control System (SCS) review. Reconfigure SCS and its supervisory agent **Mother** in the same change wherever the ship, its equipment, operating limits or layout change. Follow the design and refit checklist in `viewer/vigilant/SCS.md` in the protected checkout.
+
+Reconcile the exported geometry and tags with the service registry, control targets, valve and actuator travel, collision and pressure interlocks, local indicators, Bridge and Relief bridge displays, Systems panel and guide. Trace each affected command through the actual resulting state to every readout. Keep projections explicitly labelled and preserve real-time performance. Run the Vigilant tests against the new model, exercise changed controls in the viewer, compare frame timings and complete the Intrepid guard and site checks before release.

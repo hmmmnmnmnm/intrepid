@@ -2,6 +2,16 @@
 
 [Open the viewer](../../docs/viewer/vigilant/index.html#orbit) · [Find a service route](../../docs/viewer/vigilant/guide/service.html) · [Browse the gallery](../../docs/viewer/vigilant/guide/gallery.html) · [Open the mission briefing](../../docs/viewer/vigilant/guide/index.html)
 
+## Shipboard Control System
+
+Choose **Guide → Manuals** to read the operating procedures, field guide, duty orders, watchbook, weapon systems, service index, gallery or A3 refit guide. **Systems → Manuals** opens the procedure for the active tab. Close the reader to return to the same watch. The simulation continues while you read.
+
+Press **K** or choose **Systems**. Mother supervises the common bus, thermal limits, life support, service interlocks and EVA. The [operating guide and design plan](SCS.md) covers command paths, approximations, testing and the required review after every ship change.
+
+- At **Drive lock**, click the stop pad or choose **Drive → Shut down engines**. Check the actual load and thrust at the Bridge. Mission endurance figures describe a separate plan.
+- At **Port cabin ensuite**, click **FLUSH** or the basin tap. For the kitchen, choose **Crew → Galley** or **Mess**.
+- At **EVA and rescue**, put on a suit, go to the orbital transfer lock and coast in Earth orbit. Seal and depressurize, open the outer hatch and jump out. Use **Return to lock**, close the hatch, then repressurize.
+
 ## Choosing a view
 
 A fresh visit opens in orbit. Vigilant has its own copy of Intrepid’s grouped view list with escort shortcuts, search terms and numbered views. The category and position in the lower left follow the active view. Use the arrows, bracket keys or a swipe across the name to step through the gallery. **V** opens the index. **/** searches by number, room or task.

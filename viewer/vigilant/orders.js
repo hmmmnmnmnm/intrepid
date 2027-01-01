@@ -1,6 +1,7 @@
 // Presets set actual equipment targets. A manual change keeps the voyage
 // plan and never commands the independent Hammerfall exercise.
 export const banks={forward:12,aft:72,strike:48}
+const magazines=Object.entries(banks).flatMap(([id,n])=>['P','S'].map(side=>['svc'+id+side,n/2]))
 export const pickets=['picketP','picketS']
 const fittings=[...pickets,'battery',...Object.keys(banks)]
 export const postures={
@@ -37,10 +38,13 @@ export function readOrder(query=new URLSearchParams()){
     lost:flag('lost'),mixed:flag('mixed'),heat:Math.round(count('heat',100)/5)*5,check:flag('check'),spent:flag('spent'),cycles:count('cycles',maxRecharges)}
 }
 const defaults=readOrder()
-export function bridgeState(order,pose){
+export function bridgeState(order,pose,os){
   const open=Object.keys(banks).reduce((n,key)=>n+(pose[key]===1?banks[key]:0),0)
-  const isolated=order.isolate?36:0
-  const ready=132-(order.used||0)-isolated
+  // Local isolation and the aft-port drill can refer to the same sleeves.
+  // Covers move in pairs, but each side has an independent service circuit.
+  let isolated=0
+  for(const [id,n] of magazines)if(os?.isolated[id]||(order.isolate&&id==='svcaftP'))isolated+=n
+  const ready=Math.max(0,132-(order.used||0)-isolated)
   const shield=order.lost?'LOST':pose.sled>0?'AWAY':order.check?'INSPECT':'READY'
   const officer=officerFor(order.crew,order.officer||'Tan')
   const refusal=officer==='Relief'?'DEFENCE ONLY':(order.crew||10)<10?'RESTRICTED':order.hold?'HOLD':'ON WATCH'
@@ -74,7 +78,7 @@ export function readiness(g){
 }
 export function applyPosture(state,sys,id){
   const p=postures[id]
-  if(!p||sys.g.forward.blocked)return false
+  if(!p||state.missionStowed||state.eva?.locked)return false
   for(const key of fittings)sys.request(key,p.open.includes(key))
   Object.assign(state.order,{posture:id,station:p.station,load:p.load})
   return true

@@ -96,7 +96,7 @@ export function makeCollection(scene,grain,spec){
  }
  scene.add(stream)
  return (state,time)=>{
-   stream.visible=state.environment==='jovian'&&state.pose.scoops===1&&
+   stream.visible=state.os.processor&&
      (state.mode==='orbit'||state.mode==='walk'&&!!state.chase)
    seconds.value=time
  }
