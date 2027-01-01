@@ -33,7 +33,7 @@ export const gateTitle=id=>doors[id]||spec.gates[id].title
 // A room and its inspection camera may have different subjects. Only use
 // the camera name for views of the room itself (not e.g. the ration lockers).
 const purposes={
- command:'Fly the ship, plot jumps and coordinate defence from six stations on one armoured Bridge. The captain authorises long-range release from the port chair on the centre platform.',
+ command:'Fly the ship, plot jumps and coordinate defence from six stations on one armoured Bridge. The captain authorises long-range release from the raised chair on the centreline.',
  backuphelm:'Two crew can take over steering, thrust, navigation, communications and local defence if the Bridge is cut off. The Relief bridge has no long-range release.',
  junction:'Cross between the cabin passages at the forward ladders. Keep the route to the medical bay clear for stretchers.',
  sightGlass:'Check the B7 sight glasses and service risers at station 41. Follow the turn to port for the Bridge passage.',
@@ -51,8 +51,8 @@ export function compartment(c){
 }
 
 const descriptions={
- command:'Six touch consoles form a shallow arc with Command and Navigation at its centre. The forward screen acts as a window, with a different sightline from each seat. Press X to sit.',
- watch:'The stern array and the common plot flank the aft shutter. The captain and navigator sit on the raised platform between the two aisles.',
+ command:'The captain looks forward between two pairs of touch consoles. The bow display acts as a window. The view shifts as you cross the Bridge. Press X to sit.',
+ watch:'The captain’s platform stands between the two aisles. Navigation faces the common plot to starboard of the aft shutter. The stern array is to port.',
  junction:'The port cabin leads to the galley and the starboard cabin to the medical bay. Go aft through the crew seal for the Bridge. Press E at a ladder for D2, then again for D3.',
  b1Port:'Read the water and carbon gauges on the outboard wall of the port cabin passage. The B1P tank stays sealed behind the isolation panel.',
  b1Starboard:'Use the starboard isolation panel to check the water and carbon feeds. The B1S tank stays sealed behind the outboard wall.',
@@ -79,7 +79,7 @@ const operations='operations watch starboard watch aft watch ops'
 export const synonyms={
  command:'command deck command watch port watch flight watch flight control helm navigation integrated main bridge forward window viewscreen bow array panorama touchscreen tactical systems CIC combat information centre center '+operations,
  watch:operations+' tactical reverse view bridge services operations services',
- seatCaptain:'command chair armrests window viewscreen',plot:'touchscreen command plot',
+ seatCaptain:'command chair armrests window viewscreen',seatNavigation:'navigator aft starboard jump planning tidal corridor',plot:'touchscreen command plot',
  seatSensor:'operations',seatSystems:'operations',seatOperations:'operations defense',
  watchPlan:'bridge plan flight and operations watch rooms',
  backuphelm:'reserve helm auxiliary emergency backup conning position relief conn relief helm steering course thrust communications defence battlebridge reliefbridge reliefhelm seatBattleHelm seatBattleDefence',

@@ -12,6 +12,9 @@ import {deckTitles} from './terminology.js'
 import {route} from './views.js'
 import {systems,height,inside,liftRect,smooth,eyeHeight,inTube} from './systems.js'
 import {departure,roomPosition} from './inspection.js'
+import {createSCS} from './scs.js'
+import {createEva} from './eva.js'
+import {fixtures} from './fixtures.js'
 import {stage} from './stage.js'
 import {applyPosture,readOrder,writeOrder,readiness,stow,sledStep,missing,rememberLoss,officerFor} from './orders.js'
 import spec from './ship.json' with {type:'json'}
@@ -24,6 +27,7 @@ const orbit=new OrbitControls(camera,canvas)
 orbit.minDistance=.17;orbit.maxDistance=980;orbit.autoRotateSpeed=.61
 const s={order:readOrder(),pose:{},position:[0,0,0],heading:0,environment:'earth',mode:'orbit',zone:'deck',high:false}
 const sys=systems(s),g=sys.g,flight=flightControls(s),keys=new Set()
+const scs=createSCS(s,fixtures),eva=createEva(s,sys,camera)
 const ui=controls(document.querySelector('#ui'),canvas,s,on,act)
 const sound=vigilantSound(s,bank,document,on)
 const live=()=>s.mode==='walk'&&!s.chase
@@ -46,7 +50,7 @@ function updateHash(){
  if(s.seat)q.set('seat',s.seat.id)
  if(s.chase)q.set('chase','1')
  writeOrder(q,s.order)
- const active=s.gates.filter(a=>(a.open||a.pending)&&a.id!=='gear'&&a.id!=='scoops').map(a=>a.id)
+ const active=s.gates.filter(a=>(a.open||a.pending)&&a.id!=='gear'&&a.id!=='scoops'&&!(s.eva.locked&&a.id==='dock')).map(a=>a.id)
  if(active.length)q.set('open',active.join(','))
  else if(s.view.open)q.set('open','')
  const hash='#'+s.id+(q.size?'?'+q.toString().replaceAll('%2C',','):'')
@@ -55,7 +59,13 @@ function updateHash(){
 }
 function sync(){
  s.position=camera.position.toArray();s.heading=-camera.rotation.y*180/Math.PI
+ s.atRack=eva.atRack();s.atLock=eva.atLock()
  const [x,,z]=s.position
+ if(s.eva.locked){
+   s.rungs=s.atLadder=s.atWatch=s.crouched=s.missionFocus=false
+   s.gateFocus=''
+   return
+ }
  s.rungs=live()&&!s.seat&&!s.ghost&&!s.inTube&&['deck','service','upper'].includes(s.zone)&&
    spec.ladders.find(([u,t])=>Math.abs(u-x)<.81&&Math.abs(t-z)<(t>70&&s.zone!=='deck'?1.65:1.17)&&(t<70||z>70.57||s.zone!=='deck'))
  s.atLadder=!!s.rungs||live()&&s.zone==='deck'&&!s.seat&&!s.ghost&&s.environment==='dock'&&g.dock.open&&g.dock.progress===1&&(s.inTube||Math.hypot(s.position[0],s.position[2]-68.61)<1.64)
@@ -65,7 +75,7 @@ function sync(){
  s.gateFocus=sys.focus();s.missionFocus=!!s.gateFocus
 }
 function refreshUI(keepPanel=false){
- sync();sys.tick(0);ui.current(keepPanel);updateHash()
+ sync();sys.tick(0);scs.tick(0);ui.current(keepPanel);updateHash()
 }
 function widthRatio(view){
  return ({ring:1.65,aidPlan:1.65,junctions:1.02,lids:.86,serviceDeck:1.8,exploded:1.8})[view.id]??(view.formation?1.56:1.29)
@@ -84,19 +94,21 @@ function fitLens(){
  const plot=s.id==='plot'&&!s.chase
  const seated=s.seat&&!s.chase
  let base=narrow()?.fov??s.view.fov
- if(s.seat)base=s.chase?76:s.seat.fov
+ if(s.seat)base=s.chase?76:(narrow()?.fov??s.seat.fov)
  if(plot)base=s.view.fov
  const closeUp=seated||(s.view.access&&!s.start)
  // In landscape, keep both ends of the bow window in view. On a phone
  // frame the touch glass and the view ahead of each station, limiting
  // the vertical angle so that the ceiling and floor stay in proportion.
- const bridge=seated&&!plot&&s.seat.portrait
- const horizontal=bridge?(camera.aspect<1?79:104):plot?87:base
+ const bridge=seated&&!plot&&!s.seat.id.startsWith('battle')
+ // The aft plot and the dual Relief bridge banks span a taller field.
+ const portraitWidth=seated?narrow()?.horizontal:undefined
+ const horizontal=portraitWidth??(bridge?(camera.aspect<1?79:104):plot?87:base)
  camera.fov=base
  if(closeUp){
    const slope=Math.tan(MathUtils.degToRad(horizontal/2))/camera.aspect
    camera.fov=Math.max(base,2*MathUtils.radToDeg(Math.atan(slope)))
-   if(bridge)camera.fov=Math.min(121,camera.fov)
+   if(bridge&&!portraitWidth)camera.fov=Math.min(121,camera.fov)
  }
  if(s.outside&&camera.aspect<1&&!narrow())camera.fov=Math.min(84,base*1.5)
  camera.updateProjectionMatrix()
@@ -132,14 +144,17 @@ function configure(env,reset,open,options){
  sys.configure(env,reset,open,options)
  // In the comparison camera the offset positions the second model even
  // when the location requires stowing all operational equipment.
- if(g.forward.blocked&&s.id!=='escort')s.order.station='solo'
+ if(s.missionStowed&&s.id!=='escort')s.order.station='solo'
 }
 function choose(id,options={}){
+ if(s.eva.locked)return ui.notify('Complete the EVA cycle before changing views')
  const link=options.outside&&outside(options.outside)
  const external=link?.id===id?link:null
  const v=external||route(id),start=departure(options.from,v)||roomPosition(options.room,v)
- s.outside=external?options.outside:''
  const env=options.shared?linkLocation(v,options.env):viewLocation(v,options.env||s.environment)
+ const blocked=scs.permitted(env)
+ if(blocked)return ui.notify(blocked)
+ s.outside=external?options.outside:''
  if(v.id==='escort'&&s.order.station==='solo')s.order.station='starboard'
  keys.clear();pointer=null;flight.release();document.exitPointerLock?.()
  Object.assign(s,{start,view:v,id:v.id,mode:v.mode,seat:null,chase:false,ghost:false,zone:start?.zone||v.zone||'deck',
@@ -160,25 +175,61 @@ function choose(id,options={}){
  refreshUI(options.keepPanel)
 }
 function restore(hash=location.hash){
- flight.reset()
- handledHash=location.hash
+ if(s.eva.locked){
+   history.replaceState({},'',handledHash)
+   return ui.notify('Complete the EVA cycle before changing views')
+ }
  const [id,q]=hash.slice(1).split('?')
  const p=new URLSearchParams(q)
+ const target=route(id||'orbit')
+ const reason=scs.permitted(linkLocation(target,p.get('env')))
+ if(reason){history.replaceState({},'',handledHash);return ui.notify(reason)}
+ flight.reset()
+ handledHash=location.hash
  s.order=readOrder(p)
  if(s.order.lost)rememberLoss(true)
  s.order.lost=missing()||s.order.lost
  choose(id||'orbit',{outside:p.get('outside'),shared:true,reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env'),tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
  if(p.get('panel')==='overview'){ui.openOverview();updateHash()}
+ if(p.get('panel')==='systems')ui.systems()
 }
 function gate(id){
  if(!id)return
  if(!sys.request(id))ui.notify(g[id]?.blocked||'Clear the opposite threshold first')
  sys.tick(0);ui.update();updateHash()
 }
+const evaActions=new Set(['suit','vent','hatch','jump','return','fill'])
+function operate(action){
+ const [id,value]=action.split(':')
+ if(id==='panel')return ui.systems(value)
+ if(id==='gate')return gate(value)
+ if(id==='menu')return ui.menu(value)
+ if(s.eva.locked&&(id==='go'||id==='orbitEva'))return ui.notify('Recover and repressurize the lock first')
+ if(id==='go'){
+   choose(value)
+   if(s.id===value)ui.systems()
+   return
+ }
+ if(id==='orbitEva'){
+   choose('transferLock',{env:'earth'})
+   ui.systems('eva')
+   return
+ }
+ const reason=evaActions.has(id)?eva.command(id,value):scs.command(action)
+ if(reason)return ui.notify(reason)
+ if(!s.os.drive.run)flight.release()
+ if(id==='jump')ui.close()
+ if(id==='shore'||id==='reload')ui.notify(id==='shore'?'Propellant and water replenished':'Cartridge replaced · '+value)
+ sync();sys.tick(0);scs.tick(0);ui.update();updateHash()
+ ui.feedback(action)
+}
 function act(type,value){
  if(type==='stick'){stick=value;return}
  if(!ready)return
+ if(s.eva.locked&&['outside','backPanel','posture','station','env','reset','seat','pilot','sit','chase','steer','climb','ghost','resetOrder'].includes(type))
+   return ui.notify('Recover and repressurize the lock first')
  switch(type){
+   case 'operate':return operate(value)
    case 'view':return choose(value)
    case 'outside':{
      const hardware=outside(value)
@@ -203,7 +254,7 @@ function act(type,value){
      if(!applyPosture(s,sys,value))return
      return choose(s.order.station==='solo'?'orbit':'escort',{keepPanel:true})
    case 'station':
-     if(g.forward.blocked)return
+     if(s.missionStowed)return
      s.order.station=value
      return choose(value==='solo'?'orbit':'escort',{keepPanel:true})
    case 'crew':
@@ -230,6 +281,7 @@ function act(type,value){
    case 'depart':return choose(value.view,{from:value.id})
    case 'env':{
      if(value===s.environment)return
+     if(scs.permitted(value))return ui.notify(scs.permitted(value))
      if(value==='warp'&&readiness(g).active){
        ui.close();return ui.notify('Recover the pickets and sled and stow the battery and covers before warp.')
      }
@@ -252,7 +304,7 @@ function act(type,value){
      if(s.seat)return choose(s.seat.id.startsWith('battle')?'backuphelm':s.id==='watch'?'watch':'command')
      return act('seat',s.atBattle?'battleHelm':s.id==='watch'?'operations':'captain')
    case 'chase':if(s.seat&&!moored(s.environment)){s.chase=!s.chase;frameView();refreshUI()}return
-   case 'steer':flight.hold(...value);return
+   case 'steer':if(s.os.drive.run)flight.hold(...value);return
    case 'climb':
      if(s.rungs){
        const [u,t]=s.rungs,dir=value==='up'?1:-1
@@ -277,7 +329,7 @@ function act(type,value){
    case 'local':return gate(s.gateFocus)
    case 'lift':return gate('lift')
    case 'doors':{
-     if(g.forward.blocked)return ui.notify(g.forward.blocked)
+     if(s.missionStowed)return ui.notify('Stowed for this location')
      const open=!(g.forward.open&&g.aft.open&&g.strike.open)
      for(const id of ['forward','aft','strike'])sys.request(id,open)
      break
@@ -300,7 +352,7 @@ function act(type,value){
    case 'quality':s.high=value==='high';rig.resize();ui.current();return
    case 'volume':case 'sound':sound.change(type,value??!s.sound);ui.sound();return
  }
- sync();sys.tick(0);ui.update();updateHash()
+ sync();sys.tick(0);scs.tick(0);ui.update();updateHash()
 }
 function walk(dx,dz){
  const p=camera.position,down=g.lift.progress===1
@@ -319,6 +371,7 @@ function walk(dx,dz){
 }
 const direction=new Vector3(),right=new Vector3()
 function move(dt){
+ if(eva.update(dt,keys,stick))return
  if(s.climbing){
    const c=s.climbing
    c.t=Math.min(1,c.t+dt/1.25)
@@ -343,7 +396,7 @@ function move(dt){
    if(s.descent===0&&!s.down){s.inTube=false;camera.position.copy(s.mouth)}
    return
  }
- if(s.seat){if(s.environment!=='dock')flight.update(dt,keys,...stick);return}
+ if(s.seat){if(s.os.drive.run&&s.environment!=='dock')flight.update(dt,keys,...stick);return}
  const held=k=>Number(keys.has(k))
  const side=held('KeyD')+held('ArrowRight')-held('KeyA')-held('ArrowLeft')+stick[0]
  const forward=held('KeyW')+held('ArrowUp')-held('KeyS')-held('ArrowDown')-stick[1]
@@ -384,11 +437,17 @@ on(canvas,'pointerup',e=>{
  if(!e.isPrimary)return
  if(pointer&&pointer.travel<5&&ready&&!document.pointerLockElement){
    const hit=rig.pick(e.clientX,e.clientY)
-   if(hit?.tank&&s.mode==='cutaway')act('tank',hit.tank)
+   if(hit?.action)act('operate',hit.action)
+   else if(hit?.suit&&live())act('operate','suit:'+hit.suit)
+   else if(hit?.screen&&live())ui.instrument(hit.screen)
+   else if(hit?.tank&&s.mode==='cutaway')act('tank',hit.tank)
    else if(hit?.gate&&g[hit.gate])gate(hit.gate)
  }
  pointer=null
 })
+// Canvas taps act on pointerup. Suppress the compatibility click, which
+// could otherwise land on a button in the panel that just opened.
+on(canvas,'touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false})
 on(canvas,'pointercancel',()=>pointer=null)
 on(window,'keydown',e=>{
  if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,textarea,select')||ui.busy())return
@@ -407,7 +466,7 @@ on(window,'resize',()=>{
  rig.resize()
  lastMargin=-1
  const aspect=canvas.clientWidth/canvas.clientHeight
- if(!adjusted&&!s.spin&&!s.climbing&&!s.inTube&&(aspect<1)!==(camera.aspect<1))return frameView()
+ if(!s.eva.locked&&!adjusted&&!s.spin&&!s.climbing&&!s.inTube&&(aspect<1)!==(camera.aspect<1))return frameView()
  if(!live()&&!narrow()?.eye&&scaleDistance()){
    const limit=widthRatio(s.view)
    const resizeFactor=Math.max(1,limit/aspect)/Math.max(1,limit/camera.aspect)
@@ -436,7 +495,7 @@ function loop(time){
    else camera.clearViewOffset()
  }
  if(s.mode==='walk')move(dt)
- sync();sys.tick(dt);sound.update()
+ sync();sys.tick(dt);scs.tick(dt);sound.update()
  if(time-refresh>95){ui.update();updateHash();refresh=time}
  rig.render(dt);projectFitting(camera,s)
  frame=requestAnimationFrame(loop)

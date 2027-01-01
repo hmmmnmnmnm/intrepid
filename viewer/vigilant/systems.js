@@ -1,5 +1,6 @@
 import spec from './ship.json' with {type:'json'}
 import {gateTitle,tubeNames} from './terminology.js'
+import {evaRestriction} from './eva.js'
 import {inAtmosphere} from '../environments.js'
 export const liftRect=[-.97,62.89,.97,65.94]
 export function inside([a,b,c,d],x,z,gap=0){return x>=a-gap&&x<=c+gap&&z>=b-gap&&z<=d+gap}
@@ -27,6 +28,13 @@ export function systems(state){
    return onDeck(a)&&a.rect&&state.mode==='walk'&&!state.ghost&&!state.chase&&inside(a.rect,state.position[0],state.position[2],packRoute.has(a.id) ? .65 : .26)
  }
  function restriction(a,restoring=false){
+   if(state.os?.inhibit[a.id])return state.os.inhibit[a.id]
+   const eva=evaRestriction(state,a.id)
+   if(eva!==null)return eva
+   if(a.id==='battery'&&!a.open&&state.os){
+     if(state.os.capacity<540)return 'Restore at least two converters'
+     if(state.os.heat>=95)return 'Wait for the heat store to cool'
+   }
    if(state.landing&&(a.id==='lift'||a.kind==='ground'))return 'Wait for pad contact'
    if(a.id==='gear')return 'Automatic with landing'
    if(a.id==='scoops')return 'Automatic in atmospheric flight'
@@ -37,7 +45,7 @@ export function systems(state){
      if(state.inTube)return 'Clear the docking tube first'
      if(!a.open&&state.mode==='walk'&&state.zone==='deck'&&Math.hypot(state.position[0],state.position[2]-68.61)<.83)return 'Stand clear of the floor plugs'
    }
-   if(a.kind==='mission'&&(state.landed||state.environment==='dock'||state.environment==='warp'||inAtmosphere(state)))return 'Stowed for this location'
+   if(a.kind==='mission'&&state.missionStowed)return 'Stowed for this location'
    if(a.id==='sled'&&state.order?.lost)return 'Replacement required in port'
    if(a.id==='sled'&&!restoring&&!active('sled')){
      if(state.order?.check)return 'Confirm recovery in Mission'
@@ -68,6 +76,7 @@ export function systems(state){
  function configure(env,reset=false,open=[],{keepMission=false,restoring=false}={}){
    const changed=state.environment!==env
    state.environment=env;state.landed=env==='berth';state.inTube=false
+   state.missionStowed=state.landed||env==='dock'||env==='warp'||inAtmosphere(state)
    for(const a of gates){
      // An inspection shot may reset interior doors, but should not
      // silently recover deployed craft or erase the rest of a posture.
@@ -102,6 +111,7 @@ export function systems(state){
    tick(0)
  }
  function tick(dt){
+   state.gateMoving=false
    for(const a of gates){
      if(a.pending&&!(pairs[a.id]||[]).some(active)){
        a.wait-=dt
@@ -116,6 +126,7 @@ export function systems(state){
      if(!(occupied(a)&&!a.open))a.progress=a.open?Math.min(1,a.progress+step):Math.max(0,a.progress-step)
      if(a.id==='sled'&&state.order&&a.progress>0)state.order.check=true
      a.blocked=restriction(a)
+     if(state.pose[a.id]!==a.progress)state.gateMoving=true
      state.pose[a.id]=a.progress
    }
  }

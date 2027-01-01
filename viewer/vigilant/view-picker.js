@@ -33,6 +33,10 @@ export function searchAliases(catalog){
    ringplane:'Ring plane crossing',moonpass:'Above the lunar rim',debris:'Belt patrol',jovian:'Jovian collection pass',
    cloudbreak:'Above the cloud deck',lowpass:'Canyon run',withdrawal:'Shield sled released',picketOut:'Port picket away',
    gear:'landing legs pad struts undercarriage',workshop:'tracked repair',
+   drivewatch:'engine room stop shutdown throttle torches',command:'Mother SCS shipboard control systems',
+   wash:'toilet flush sink faucet tap shower',washS:'toilet flush sink faucet tap shower',
+   galley:'microwave heater oven washer faucet tap',pantry:'microwave tea oven heater',
+   suits:'spacesuit EVA airlock',transferLock:'EVA spacewalk airlock hatch jump',
    berth:'sleep cabin',board:'game mess',quiet:'headset music'
  }
  for(const [id,hint] of Object.entries(hints))terms.get(id)?.push(hint)

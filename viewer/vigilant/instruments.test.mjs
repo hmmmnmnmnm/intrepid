@@ -72,7 +72,7 @@ test('merged desk and wall glass repeat the whole plate, only the aft target nee
   const corners=[0,1,1,1,1,0,0,0]
   const set=values=>g.setAttribute('uv',new Uint16BufferAttribute(values.map(v=>709+v*1832),2,true))
   set([...corners,...corners])
-  for(const key of ['operations','captain','systems','sensor','navigation','RELIEF HELM','LOOP P','BRIDGE DC','COMMAND NET']){
+  for(const key of ['operations','captain','systems','sensor','navigation','pilot','RELIEF HELM','LOOP P','BRIDGE DC','COMMAND NET']){
     assert.deepEqual([...plateUV(g,'panel/'+key)],[...corners,...corners])
   }
   const upright=[0,0,1,0,1,1,0,1]

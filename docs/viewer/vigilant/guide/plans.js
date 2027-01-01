@@ -7,7 +7,7 @@ const color={access:'#8ac7e0',crew:'#67decd',support:'#b0adc7',tank:'#72bee9',wa
 const n=(v,k=2)=>v.toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k});
 const sheets={
  crew:['D1 · Crew deck','Follow the lit route between the two cross-aisles. The narrow passages outside beds 3 and 4 allow a second approach from either side. Paired white strokes mark sliding doors.','command'],
- watch:['D1 · Bridge','Bow up. Seats 01–06 form three mirrored pairs facing the bow window. The Relief bridge occupies the port end of the converter aisle. Park and Adeyemi staff 07 and 08 on alert. Select a numbered seat to take that post.','captain'],
+ watch:['D1 · Bridge','Bow up. Command (03) faces the bow window from the centreline. Navigation (02) faces aft at the common plot. The Relief bridge occupies the port end of the converter aisle. Park and Adeyemi staff 07 and 08 on alert. Select a numbered seat to take that post.','captain'],
  service:['D2 · Service deck','Midships detail. Follow D2 over the bridge to the galleries or out through the Jeffries tube doors. The lower strip shows D3 above the same stations. The Jeffries tubes sheet follows each run beyond the galleries.','galleryP'],
  tubes:['Jeffries tubes','Bow to the left. Amber identifies the raised forward tubes. Blue marks the lower runs. Broken lines show the walking route on D2. Select a ring to inspect the entrance.','jtbowP'],
  upper:['D3 · Upper deck','The ladders rise from D1 through D2 behind the sled receiver. Follow the broken lines to the mess on the port side or the machine shop to starboard. The two sliding doors separate the forward rooms.','mess'],
@@ -99,7 +99,7 @@ add('crew','approach','Forward spine',base('access',-1,37.17,1,42.14),'sightGlas
 add('crew','turn','Bridge passage · Forward turn',base('access',-5.38,42.14,1,43.40),'spine','Follow the turn to port, then turn aft along the outside of the armour. The port bridge shutter is on the inboard wall.','');
 add('crew','dogleg','Bridge passage',base('access',-5.38,43.40,-4.20,49.95),'bridgePass','This 1.18 m passage connects the forward spine to the port converter aisle without entering the Bridge. The 840 mm seal at station 49.95 separates the port and aft approaches. Pass through it single file.','');
 add('crew','spine','Transfer spine',base('access',-1,49.95,1,72.07,-2.86,-.22),'seal','The bed isolation aisle runs between the crossings at the converters and the cooling plant. Continue aft through the lift and orbital transfer lock to reach the drive lock.','SPINE');
-add('crew','command','Bridge',D.boxes.find(b=>b[0]==='Bridge'),'command','The armoured Bridge combines flight control and combat operations. Command and Navigation share a raised platform across the centreline. An 800 mm aisle runs along each side. The 7.12 m bow window presents the outside scene from each observer’s position. A repeater on the after bulkhead carries the view astern.','');
+add('crew','command','Bridge',D.boxes.find(b=>b[0]==='Bridge'),'command','The armoured Bridge combines flight control and combat operations. An 800 mm aisle runs along each side of the raised command chair. Navigation faces the common plot on the starboard side of the after bulkhead. The 7.12 m bow window presents the outside scene from each observer’s position. A repeater on the after bulkhead carries the view astern.','');
 
 add('crew','lift','Boarding lift',D.boxes.find(b=>b[0]==='Service lift'),'lift','Seal both neighbouring passages before descent. The platform moves down to the surface team.','L');
 for(const [stem,id,desc] of [['Jump coil','jump','The 100 GW jump field holds 450 c. Check entry, path and exit against every tidal boundary.'],['Cold restart','restart','Keep the emergency starting supply isolated from the routine watch load.']]){
@@ -131,18 +131,17 @@ function copyTo(sheet,row,attrs={}) {
  items[sheet].push(it);
  return it;
 }
-// Each pair shares its station, desk width and post setting. The bearings
-// mirror across the centreline and rotate opposite to the plan’s (S, −X) axes.
-const bridgeLayout={};
-function bridgePair(port,starboard,offset,s,bearing,panel,lift,step=0){
- bridgeLayout[port]={x:-offset,s,bearing:-bearing,panel,lift,step};
- bridgeLayout[starboard]={x:offset,s,bearing,panel,lift,step};
-}
-bridgePair('captain','navigation',.54,48.04,0,1.0576,.045,.28);
-bridgePair('sensor','pilot',2.23,46.98,10,.96,.04);
-bridgePair('systems','operations',3.26,46.75,16,.96,-.04);
+// Bearings from the bow rotate opposite to the plan’s (S, −X) axes.
+const bridgeLayout={
+ pilot:     {x: 2.23,s:46.98,bearing: 10,panel:.96,lift:.04},
+ navigation:{x: 2.46,s:48.47,bearing:180,panel:1.0576},
+ captain:   {x:    0,s:48.04,bearing:  0,panel:1.0576,lift:.045,step:.28},
+ systems:   {x:-3.26,s:46.75,bearing:-16,panel:.96,lift:-.04},
+ sensor:    {x:-2.23,s:46.98,bearing:-10,panel:.96,lift:.04},
+ operations:{x: 3.26,s:46.75,bearing: 16,panel:.96,lift:-.04}
+};
 function watchStation(id,num,label,help,view){
- const {x,s,bearing,panel,lift,step}=bridgeLayout[id];
+ const {x,s,bearing,panel,lift=0,step=0}=bridgeLayout[id];
  const yaw=-bearing,a=yaw*Math.PI/180;
  const xs=[],ss=[];
  function include(width,fore,aft){
@@ -153,7 +152,7 @@ function watchStation(id,num,label,help,view){
  }
  include(panel,-.951,-.335);
  include(.668,-.349,.349);
- // The shared platform belongs to the Bridge, outside each seat’s footprint.
+ // The command platform is drawn separately from the seat and desk.
  const aboveDeck=step+lift+(id==='captain'?1.459:1.3455);
  const box=base('crew',Math.min(...xs),Math.min(...ss),Math.max(...xs),Math.max(...ss),-2.86,-2.86+aboveDeck);
  const row=add('watch',id,num+' · '+label,box,view+'?seat='+id,help,num,'seat');
@@ -526,8 +525,8 @@ function part(row,active,shadow=false) {
  }else if(/^(react|fuel|intake)/.test(id)){
    body+=id.startsWith('intake')?repeat(6,i=>cbar(0,(i-2.5)/6,.79,.115)):ring(x,y,Math.min(w,h)*.36);
  }else if(id==='command'&&['watch','crew'].includes(sheet)){
-   body+=centered(47.82,0,1.44,2.10,'#493922',amber,.038,.15)
-      +centered(47.82,0,1.24,1.90,deep,amber,.023,.12);
+   body+=centered(47.82,0,1.44,1.50,'#493922',amber,.038,.15)
+      +centered(47.82,0,1.24,1.17,deep,amber,.023,.12);
  }else if(row.shape==='seat'){
    const command=id==='captain',relief=id.startsWith('relief'),trim=ink;
    const {s,yaw}=row.seat,v=-row.seat.x;
@@ -719,8 +718,8 @@ function fitted(){
  body+=rect(49.70,-.60,.26,1.2,deep,'none',0);
  body+=rect(44.75,3.90,1.2,.30,deep,'none',0);
  // Both aisles connect the forward and after crossings.
- body+=trace('M45.35 4.79V-2.95M48.99 3.14V-3.14M48.99 0H51.105');
- for(const d of [-1,1])body+=trace('M45.35 '+d*1.13+'H46.63L47.11 '+d*1.48+'H48.99');
+ body+=trace('M45.35 4.79V-2.95M48.99 3.15V-1.27M48.99 0H51.105M47.75 -1.27V-2.46');
+ for(const d of [-1,1])body+=trace('M45.35 '+d*1.13+'H46.63L47.11 '+d*1.27+'H48.99');
  // Calibration marks set into the foredeck at half-metre intervals.
  body+=seg(44.51,-3.1,44.51,3.1,line,.026);
  body+=repeat(13,i=>seg(44.55,i*.5-3,44.65,i*.5-3,line,.032));
@@ -1184,7 +1183,7 @@ function show(key,id,write=true){
  const centre=row.seat?.x??(row.x1+row.x2)/2,s=row.seat?.s??(row.a+row.b)/2;
  const dims=[row.b-row.a,row.x2-row.x1,...(row.z1!==row.z2?[row.z2-row.z1]:[])].map(v=>n(v,3)).join(' × ');
  const records=[['Station',n(s,3)+' m'],['Offset',Math.abs(centre)<.001?'Centreline':n(Math.abs(centre),3)+' m '+(centre<0?'P':'S')]];
- if(row.seat?.yaw)records.push(['Orientation',Math.abs(row.seat.yaw)+'° inboard']);
+ if(row.seat?.yaw)records.push(['Orientation',Math.abs(row.seat.yaw)===180?'Facing aft':Math.abs(row.seat.yaw)+'° inboard']);
  if(row.seat?.lift)records.push(['Seat height',n(Math.abs(row.seat.lift)*1000,0)+' mm '+(row.seat.lift>0?'above':'below')+' nominal']);
  if(row.seat?.step)records.push(['Platform rise',n(row.seat.step*1000,0)+' mm']);
  if(row.net)records.push(['Working liner',n(.95*row.net)+' m³'],['Graphite',n(row.graphite)+' t'],['Torch water',n(row.litres,0)+' L'],['Combined',n(row.load)+' t']);

@@ -8,7 +8,7 @@ const stops=[
   ['With Intrepid','alongside','Compare hulls',
    'Intrepid maps the landing site and takes the survey team down. One of Vigilant’s pickets can relay their signals over a ridge. The other watches the route home while Vigilant covers the scout’s climb.'],
   ['Inside the armour','exploded','Separate decks',
-   'Six watchkeepers face the bow in a shallow arc on the armoured Bridge. The captain and navigator share the raised centre platform. Each station has a direct view through the forward display. The two-seat Relief bridge can take over flight and local defence if the Bridge loses pressure.'],
+   'The captain commands the armoured Bridge from a raised chair on the centreline. Four watchkeepers share the view through the bow display. The navigator works at the aft bulkhead beneath the common plot. The two-seat Relief bridge can take over flight and local defence if the Bridge loses pressure.'],
   ['The bow shield','hammerfall','Hammerfall',
    'The gold-striped sled between the railguns is designed to intercept a salvo meant for Intrepid. Launching it leaves Vigilant without a bow shield until the crew recover and inspect the sled.']
 ]

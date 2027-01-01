@@ -26,6 +26,10 @@ const rev=createHash('sha256').update(blobs[0]).update(blobs[1]).digest('hex').s
 // Only this bundle uses Vigilant's deck layout for the shared sound engine.
 const acoustics={name:'vigilant-acoustics',setup(build){
   build.onResolve({filter:/^\.\.\/payload\/locations\.webp$/},()=>({path:resolve('viewer/vigilant/locations.webp')}))
+  build.onResolve({filter:/^\.\/mix\.js$/},({importer})=>{
+    if(importer===resolve('viewer/sound/index.js'))
+      return {path:resolve('viewer/vigilant/drive-effects.js')}
+  })
   build.onResolve({filter:/^\.\.\/interface\/deck\.js$/},({importer})=>{
     if(importer===resolve('viewer/sound/mix.js'))
       return {path:resolve('viewer/vigilant/acoustics.js')}

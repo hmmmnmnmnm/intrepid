@@ -1,4 +1,8 @@
 import {bowWindow} from './window.js'
+import {mountFixtures,fixtureHit} from './fixtures.js'
+import {bindMachinery} from './machinery.js'
+import {mountTether} from './eva-visual.js'
+import {driveEffects} from './drive-effects.js'
 import {makeCollection} from './collection.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -58,7 +62,8 @@ export async function stage(canvas,state,camera,progress){
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false
  const scene=new T.Scene(),grain=makeGrain(),axes=new T.Matrix3(),sun=sunlight.clone()
- const sky=makeSky(scene,grain,sun,axes);planet(sky)
+ const sky=makeSky(scene,grain,sun,axes)
+ planet(sky).then(()=>{lastFeed=-1})
  const hdr=!!renderer.extensions.has('EXT_color_buffer_float')
  // Only walk uses the HDR contact and diffusion pass. The section camera,
  // navigation feeds and low-memory path render straight to their targets.
@@ -114,6 +119,10 @@ export async function stage(canvas,state,camera,progress){
  for(let i=0;i<10;i++)trim(scaleBar,new T.BoxGeometry(.099,.056,.066),[-6.37+i*.1,1.44,31.14],i%2?0xfed681:0x15232c)
 
  const updateFinish=fitMaterials(hull,scene,spec,grain)
+ const machinery=bindMachinery(hull,spec)
+ const updateFixtures=mountFixtures(scene,state,hull)
+ const updateDrive=driveEffects(scene,spec,hull)
+ const updateTether=mountTether(scene,camera,state)
  const context=mountNetworkContext(canvas,hull,spec)
  for(const obj of [...hull.children]){
    const tags=spec.groups[obj.name]||obj.userData
@@ -127,8 +136,8 @@ export async function stage(canvas,state,camera,progress){
      clickable.push(child)
      if(tags.screen){
        const desk=tags.screen.startsWith('panel/')
-       let rt=desk?{texture:instrument(tags.screen.slice(6),tags.system)}:feeds.get(tags.screen)
-       if(rt?.texture.updateWatch)desks.push(rt.texture)
+       let rt=desk?{texture:instrument(tags.screen.slice(6),tags.system,state)}:feeds.get(tags.screen)
+       if(rt?.texture.updateWatch)desks.push(child)
        if(!rt){
          rt=tags.screen==='aft'?new T.WebGLRenderTarget(1296,368):new T.WebGLRenderTarget(2560,720)
          if(tags.screen==='forward'){
@@ -211,6 +220,8 @@ export async function stage(canvas,state,camera,progress){
      }
    })
  }
+ const frustum=new T.Frustum(),projection=new T.Matrix4()
+ hull.updateMatrixWorld(true)
  const probe=new T.Raycaster()
  function pick(x,y){
    probe.setFromCamera({x:2*x/canvas.clientWidth-1,y:1-2*y/canvas.clientHeight},camera)
@@ -218,10 +229,16 @@ export async function stage(canvas,state,camera,progress){
      let obj=hit.object
      while(obj.visible&&obj.parent)obj=obj.parent
      if(!obj.visible||(state.mode==='cutaway'&&(state.id==='exploded'?hit.object.material.clippingPlanes[0]:cutPlane).distanceToPoint(hit.point)<0))continue
-     return hit.object.userData.info
+     const tags=hit.object.userData.info
+     if(state.mode==='walk'&&!state.ghost&&!state.chase&&!state.eva.exterior&&hit.distance<4&&!tags.gate&&!tags.suit){
+       const action=fixtureHit(hit.point,tags)||machinery.pick(hit.point,tags)
+       if(action)return {action}
+     }
+     return tags
    }
  }
  function resize(){
+   stillView=null
    renderer.setPixelRatio(Math.min(devicePixelRatio,state.high?2:1.35))
    renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
    renderer.getDrawingBufferSize(size);sky.resize(size.y)
@@ -245,9 +262,10 @@ export async function stage(canvas,state,camera,progress){
    }
    mesh.deckMaterial=original;mesh.material=variants.get(offset)
  }
- let lastWatch=-1
+ let lastWatch=-1,lastVersion=-1
+ const feedAxes=new T.Matrix3()
  function adjust(){
-   const cut=state.mode==='cutaway',walk=state.mode==='walk'&&!state.chase
+   const cut=state.mode==='cutaway',walk=state.mode==='walk'&&!state.chase&&!state.eva.exterior
    const inside=walk&&state.zone!=='apron'&&(state.zone!=='car'||state.pose.lift<.68)
    const room=updateFinish(camera,inside,state)
    const place=state.environment==='dock'?'earth':state.environment
@@ -256,7 +274,7 @@ export async function stage(canvas,state,camera,progress){
    const exploded=state.id==='exploded'
    const sig=[state.id,state.order.station,state.seat?.id,inside,state.zone,cut,place,state.high,state.tank,state.environment,state.chase].join('.')
    if(sig!==prev){
-     prev=sig;renderer.shadowMap.needsUpdate=true
+     prev=sig;renderer.shadowMap.needsUpdate=true;lastFeed=lastWatch=-1
      key.castShadow=!inside&&!cut
      key.intensity=inside?.19:cut?3.65:profile?.power||(state.landed?3.2:4.42)
      key.color.fromArray(profile?.key||[1,.89,.79])
@@ -318,8 +336,8 @@ export async function stage(canvas,state,camera,progress){
    const bankOpen=state.pose.forward>0||state.pose.aft>0||state.pose.strike>0
    for(const {obj,tags,origin,plug} of parts){
      const g=tags.gate
-     obj.visible=!(g==='sled'&&state.order.lost)&&(!tags.shell||!cut&&!walk||state.zone==='apron')&&
-       (tags.layer!=='inside'||walk||cut||state.landed||state.environment==='dock'||
+     obj.visible=!(tags.suit&&Number(tags.suit)===state.eva.suit)&&!(g==='sled'&&state.order.lost)&&(!tags.shell||!cut&&!walk||state.zone==='apron')&&
+       (tags.layer!=='inside'||state.eva.exterior||walk||cut||state.landed||state.environment==='dock'||
          (bankOpen&&(tags.system==='cells'||tags.system==='ordnance')))&&
        (g!=='station'||state.environment==='dock')&&(g!=='apron'||state.landed)
      if(cut&&state.id==='nozzle'&&tags.machine&&tags.machine!=='Torch pack P')obj.visible=false
@@ -374,17 +392,29 @@ export async function stage(canvas,state,camera,progress){
    if(place==='belt'&&!belt)belt=makeBelt(scene,grain,sun,axes)
    belt?.update(place==='belt'&&!cut,clock)
    collect(state,clock)
-   if((inside||cut)&&clock-lastWatch>=.10){
-     lastWatch=clock
-     for(const desk of desks)desk.updateWatch(state)
+   updateDrive(state)
+   updateTether()
+   updateFixtures()
+   if((inside||cut)&&(state.os.time!==lastWatch||state.os.version!==lastVersion)){
+     lastWatch=state.os.time;lastVersion=state.os.version
+     machinery.update(state)
+     // Limit canvas uploads to instruments in the camera frustum. The
+     // instruments also compare quantized readings before repainting.
+     camera.updateMatrixWorld()
+     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+     for(const mesh of desks)if(mesh.visible&&mesh.parent.visible&&frustum.intersectsObject(mesh))
+       mesh.material.map.updateWatch(state)
    }
    // Both pictures can be seen at once from either end of the same room.
    // Keep them active through open pressure doors and on the bridge plan.
    const live=bridgeFeedsActive(state,room)
    if(!live)lastFeed=-1
-   const due=clock-lastFeed>=(cut?.2:state.turnLoad?1/24:.076)
+   // A stationary Earth view only needs a fresh exposure when the
+   // ship turns or the maps change. The bow also follows a moving eye.
+   const sameSky=place==='earth'&&!state.landed&&feedAxes.equals(axes)
+   const due=lastFeed<0||!sameSky&&clock-lastFeed>=(cut?.2:state.turnLoad?1/24:.076)
    if(live&&(due||bow.moved(camera))){
-     if(due)lastFeed=clock
+     if(due){lastFeed=clock;feedAxes.copy(axes)}
      const target=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate
      renderer.shadowMap.needsUpdate=false
      try{
@@ -415,8 +445,18 @@ export async function stage(canvas,state,camera,progress){
    if(!inside)sky.prepareWeather(renderer,camera,size,state.high,hdr)
    return inside
  }
+ // With a still eye in a static cabin, reuse the last frame until the
+ // next SCS sample. Motion, changes to the lens and EVA draw immediately.
+ const eye=v(),look=new T.Quaternion(),lens=new T.Matrix4()
+ let stillView=null
  function render(dt){
    clock+=dt
+   const cabin=state.mode==='walk'&&state.environment==='earth'&&!state.chase&&
+     !state.eva.locked&&!state.turnLoad&&!state.climbing&&!state.gateMoving
+   if(cabin&&stillView===state.view&&lastWatch===state.os.time&&lastVersion===state.os.version&&
+     eye.equals(camera.position)&&look.equals(camera.quaternion)&&lens.equals(camera.projectionMatrix))return
+   stillView=cabin?state.view:null
+   if(cabin){eye.copy(camera.position);look.copy(camera.quaternion);lens.copy(camera.projectionMatrix)}
    const inside=adjust()
    if((inside||state.mode==='cutaway')&&(optics||useOptics())){
      if(!optics){
@@ -441,7 +481,7 @@ export async function stage(canvas,state,camera,progress){
 }
 
 const plates=new Set(['BRIDGE DC','COMMAND NET','D3 PLAN','D2 PLAN','MEDICAL','REHEAT A','REHEAT B','OPTICAL','SIGNALS','SPINDLE',
- 'DEPOSITION','DC ROUTING','ROLLER','operations','captain','systems','sensor','navigation','RELIEF HELM','LOOP P'])
+ 'DEPOSITION','DC ROUTING','ROLLER','operations','captain','systems','sensor','navigation','pilot','RELIEF HELM','LOOP P'])
 function geomHasPlate(geometry,id){
  return geometry.hasAttribute('uv')&&(id==='aft'||plates.has(id.slice(6)))
 }

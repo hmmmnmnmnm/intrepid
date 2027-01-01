@@ -650,14 +650,25 @@ export function checkVigilant(verify){
     const [x,,z]=station.eye
     assert(x>a&&x<c&&z>b&&z<d,station.id+' outside '+id)
   }
-  // Check the actual exported seat positions and bearings, including
-  // the extra 67 mm of eye height at the captain's head restraint.
-  for(const [port,starboard] of [['captain','navigation'],['sensor','pilot'],['systems','operations']]){
+  // Test the model headings, independent of the inspection cameras.
+  const forward=spec.seats.filter(s=>!s.id.startsWith('battle')&&s.target[2]<s.eye[2])
+  assert.deepEqual(forward.map(s=>s.id).sort(),['captain','operations','pilot','sensor','systems'])
+  const conn=forward.find(s=>s.id==='captain')
+  near(conn.eye[0],0)
+  near(conn.target[0],0)
+  near(conn.eye[2],47.984)
+  assert(forward.every(s=>s===conn||(s.eye[1]<conn.eye[1]&&s.eye[2]<conn.eye[2])))
+  const navigator=spec.seats.find(s=>s.id==='navigation')
+  near(navigator.eye[0],2.46)
+  near(navigator.eye[2],48.526)
+  near(navigator.target[0],navigator.eye[0])
+  assert(navigator.target[2]>navigator.eye[2])
+  for(const [port,starboard] of [['sensor','pilot'],['systems','operations']]){
     const left=spec.seats.find(s=>s.id===port),right=spec.seats.find(s=>s.id===starboard)
     for(const field of ['eye','target']){
       const [x,y,z]=left[field],[a,b,c]=right[field]
       assert(x<0&&a>0&&Math.abs(x+a)<1e-5,port+' and '+starboard+' lateral spacing')
-      assert(Math.abs(y-b-(port==='captain'?.067:0))<1e-5,port+' and '+starboard+' height')
+      assert(Math.abs(y-b)<1e-5,port+' and '+starboard+' height')
       assert(Math.abs(z-c)<1e-5,port+' and '+starboard+' station')
     }
   }

@@ -21,10 +21,10 @@ group='Sections'
 cut('serviceDeck',deckTitles.service,[-.1,61,48],[0,0,48],.51,'The inspection passage runs straight over the Bridge. Follow the open gratings into the Jeffries tubes, or choose a fitting in Access to trace a route from a ladder.',48,service)
 cut('upperdeck',deckTitles.upper,[-.1,32,51.5],[0,2,51.5],3.18,'The relief and rescue cabins flank the gangway aft of the ladders. B6 sits between the cabins and the forward launch strips.',46,crown+' beds cells protection')
 cut('upperForward','D3 · Forward rooms',[0,15.8,35.46],[0,2,35.45],3.42,'Read across from the port rest space and mess to the fabrication room and drone shop. Twin ladder wells leave a connecting passage against the aft bulkhead.',43,crown)
-cut('longitudinal','Centreline section',[-77,1,48],[0,0,48],0,'The centreline passes between the captain and navigator on the raised platform. D2 and D3 continue overhead. Move X to −4.8 m to follow the D1 passage around the port side of the Bridge.',43,undefined,'x')
+cut('longitudinal','Centreline section',[-77,1,48],[0,0,48],0,'The centreline passes through the captain’s chair and its raised platform. D2 and D3 continue overhead. Move X to −4.8 m to follow the D1 passage around the port side of the Bridge.',43,undefined,'x')
 cut('transverse','Midships section',[0,1,23],[0,0,51],50.76,'Move the S control along the hull from the bow. Just aft of the second beds, the lower cross-aisle passes under a second, lower-clearance valve gallery.',44,undefined,'s')
 cut('stack','Three decks at the ladders',[-10.8,1.37,39.1],[0,.05,38.95],-1.77,'The port ladder climbs past the low service landing. The overhead clearance changes here. Look for the second ladder across the landing.',49,main+' upper '+service,'x')
-cut('bridgeSlice','Bridge cross-section',[-.5,.10,37.65],[-.51,-.98,47.93],45.60,'The section at S45.60 looks aft across all six desks. The command chair and Navigation share the centre platform. The port passage runs between the armour and B2P. The D2 inspection passage runs directly above the Bridge, beneath the gap between the B6 beds.',44,undefined,'s')
+cut('bridgeSlice','Bridge cross-section',[-.5,.10,37.65],[-.51,-.98,47.93],45.60,'The section at S45.60 looks aft towards the raised command chair. Navigation faces the common plot on the starboard side of the aft shutter. The port passage runs between the armour and B2P. The D2 inspection passage runs directly above the Bridge, beneath the gap between the B6 beds.',44,undefined,'s')
 cut('quartersSlice','Through the bunks',[0,.5,22.54],[0,0,36.4],36.46,'Three racks stack at each outer cabin wall. Keep them clear of the water and oxygen service cases outboard. Dry stores and the upper sole close the top of each cabin.',46,undefined,'s')
 cut('wellSlice','Refuge cross-section',[0,.16,24.4],[0,0,41.1],41,'At S41 the B7 sight glasses face each other across the spine. The two short beds sit inboard of B2, below the relief and rescue cabins. B7P ends first to leave room for the turn to port.',43,undefined,'s')
 cut('bedSlice','Through a bypass',[-10.35,-.44,39.72],[-9.9,-.22,55.1],55.2,'The port repair route runs under the cold line, just inboard of the after converter. Only one suited person can pass at a time.',38,undefined,'s')
@@ -36,7 +36,7 @@ cut('spineSlice','Passages between banks',[-26,.15,55],[0,0,55],-.08,'Read upwar
 group='Watch stations'
 const briefs={
  pilot:'Match velocity before transition. A jump changes position and leaves velocity intact. The escort cannot use the jump to make a landing burn disappear.',
- navigation:'Check the full tidal corridor and both recovery flags. The survey ship can recommend a crossing. The local navigator signs this one.',
+ navigation:'Compare the crossing on the touch console with the common plot above it. The navigator checks the tidal corridor and both recovery flags before signing off on the jump.',
  captain:'The captain assigns the rescue or screening task and records release authority. An immediate threat to the ship is the standing exception.',
  systems:'Keep the four converter channels and heat clock in sight. Report a failed channel before the helm asks for the next burn.',
  sensor:'Correlate both picket reports with the twelve hull windows. A report from one remote craft can arrive too late to clear an approach.',
@@ -48,12 +48,22 @@ const briefs={
 // both ends of the panorama in sight above the near edge of the desk.
 export const chairs=spec.seats.map(seat=>{
  const [x,y,z]=seat.eye
- // The upper and lower Relief bridge panels lie on opposite rakes.
- if(seat.id.startsWith('battle'))return {...seat,target:[x,y+.09,z-.67],fov:76}
- const centre=seat.id==='captain'||seat.id==='navigation'
- const drop=centre?.72:.52
- const portrait={target:[seat.target[0],y-drop,seat.target[2]]}
- return {...seat,portrait,target:[x*.74,y-drop,z-1.92],fov:centre?74:81}
+ // Keep the working glass between the location bar and seat controls.
+ // The two relief stations carry different pairs of raked instruments.
+ if(seat.id.startsWith('battle')){
+   const helm=seat.id==='battleHelm'
+   return {...seat,target:[x,y+(helm?.028:.049),z-.67],fov:helm?92:89,
+     portrait:{target:[x,y+.04,z-.67],horizontal:87,fov:76}}
+ }
+ // The navigator reads both the transition plan and the plot above it.
+ if(seat.id==='navigation')return {...seat,target:[x,y-.213,z+.98],fov:103,
+   portrait:{target:[x,y-.20,z+.98],horizontal:96,fov:86}}
+ const centre=seat.id==='captain'
+ const outer=seat.id==='systems'||seat.id==='operations'
+ const drop=centre?.946:outer?.715:.755
+ // Leave room for the minimap below the desk on portrait displays.
+ const portrait={target:[seat.target[0],y-(centre?.95:.835),seat.target[2]],fov:centre?76:81}
+ return {...seat,portrait,target:[x*.74,y-drop,z-1.92],fov:centre?84:outer?102:101}
 })
 for(const s of chairs)stations.push({...s,id:'seat'+s.id[0].toUpperCase()+s.id.slice(1),title:s.title+' chair',group,mode:'walk',seat:s.id,text:briefs[s.id]+' Press X to stand.'})
 group='Upper deck'
@@ -127,7 +137,7 @@ walk('toolroom','Field fabricator',[2.141,68.63],[3.346,69.507,1.143],'The small
 walk('manifold','Suit checks',[-2.143,66.973],[-3.27,65.658,1.33],'The rescue lead checks the umbilical and helmet seals before releasing a suit from the wall. Count the six numbered packs again on return.')
 walk('transferLock','Orbital lock',[0,69.697],[0,67.649,.506],'The ventral plugs sit between the ground car and drive access. The outer transfer waits for sealed inner thresholds before the boarding head moves.')
 group='Deck details'
-cut('watchPlan','Bridge plan',[0,10.35,46.66],[0,-1.83,46.65],-.91,'Command and Navigation share the raised central platform. Sensors and Engineering sit to port, Helm and Defence to starboard. Aisles flank the platform and meet at the aft shutter.',36,main+' protection')
+cut('watchPlan','Bridge plan',[0,10.35,46.66],[0,-1.83,46.65],-.91,'The captain sits on the centreline. Sensors and Engineering are to port, Helm and Defence to starboard. Navigation faces aft beneath the common plot.',36,main+' protection')
 cut('quarters','Cabins and galley',[0,12.49,37.47],[0,-2.17,37.46],-.98,'The two three-tier cabins share a crossing. Food stays to port and medicine to starboard. The ladder pair leads to the mess and workshops.',42,main)
 cut('ring','Damage control circuit',[-.48,26,56.24],[-.48,-2,56.2],-1.07,'With the spine sealed, follow the port bypass to the converter crossing. Turn outboard at the crossing to reach the Relief bridge through its own door.',42,main)
 cut('aidPlan','Relief bridge and casualty station',[-.48,21.6,51.11],[-.48,-2,51.1],-.88,'The Relief bridge opens onto the port end of the crossing. Follow the route inboard past the bypass seal and across the ship to the casualty station.',48,main)
@@ -176,10 +186,10 @@ group='Sections'
 cut('exploded','Three decks separated',[-74,39,40],[0,8.1,48],1.34,'Trace the D1 passage around the Bridge. The D2 inspection passage and D3 gangway stay on the centreline above it. Slide the cut to lift the roofs. The decks are spread apart for inspection.',42,main+' upper '+service)
 
 group='Bridge'
-walk('throne','Captain’s chair',[-1.46,47.32],[-.54,47.91,1.10],'Two steps raise the command chair and Navigation 280 mm above the deck. The captain can select a voice circuit on the port armrest and acknowledge a contact on the starboard armrest.',[],'deck',70)
+walk('throne','Captain’s chair',[-1.19,47.18],[0,47.86,1.12],'Two steps raise the captain’s chair 280 mm above the deck. The captain can select a voice circuit on the port armrest and acknowledge a contact on the starboard armrest.',[],'deck',64)
 // Direct the captain’s gaze down to the touch glass without moving the eye.
 const commandEye=chairs.find(s=>s.id==='captain').eye
-stations.push({id:'plot',seat:'captain',title:'Common command plot',group,mode:'walk',zone:'deck',eye:commandEye,target:[commandEye[0],spec.deck+1.137,commandEye[2]-.650],fov:56,text:'The captain’s return estimate also appears on the aft bulkhead. Change posture or isolate an after bank in Mission to compare the figures. Contacts belong to the exercise.'})
+stations.push({id:'plot',seat:'captain',title:'Common command plot',group,mode:'walk',zone:'deck',eye:commandEye,target:[commandEye[0],spec.deck+1.137,commandEye[2]-.650],fov:56,text:'The captain’s return estimate also appears above the Navigation console. Change posture or isolate an after bank in Mission to compare the figures. Contacts belong to the exercise.'})
 group='Quarters'
 top('reliefBerths','Port relief cabin',[-5.05,42.40],[-6.78,41.20,.93],'Berths 07 and 08 sit across the aisle from the third cabin ensuite. Each sleeper has a restraint, a reading light and a screen. Berths 09 and 10 are across the gangway in the starboard rescue cabin.',[],68)
 group='Off watch'

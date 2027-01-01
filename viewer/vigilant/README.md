@@ -2,6 +2,16 @@
 
 [Open the viewer](../../docs/viewer/vigilant/index.html#orbit) · [Find a service route](../../docs/viewer/vigilant/guide/service.html) · [Browse the gallery](../../docs/viewer/vigilant/guide/gallery.html) · [Open the mission briefing](../../docs/viewer/vigilant/guide/index.html)
 
+## Shipboard Control System
+
+Choose **Guide → Manuals** to read the operating procedures, field guide, duty orders, watchbook, weapon systems, service index, gallery or A3 refit guide. **Systems → Manuals** opens the procedure for the active tab. Close the reader to return to the same watch. The simulation continues while you read.
+
+Press **K** or choose **Systems**. Mother supervises the common bus, thermal limits, life support, service interlocks and EVA. The [operating guide and design plan](SCS.md) covers command paths, approximations, testing and the required review after every ship change.
+
+- At **Drive lock**, click the stop pad or choose **Drive → Shut down engines**. Check the actual load and thrust at the Bridge. Mission endurance figures describe a separate plan.
+- At **Port cabin ensuite**, click **FLUSH** or the basin tap. For the kitchen, choose **Crew → Galley** or **Mess**.
+- At **EVA and rescue**, put on a suit, go to the orbital transfer lock and coast in Earth orbit. Seal and depressurize, open the outer hatch and jump out. Use **Return to lock**, close the hatch, then repressurize.
+
 ## Choosing a view
 
 A fresh visit opens in orbit. Vigilant has its own copy of Intrepid’s grouped view list with escort shortcuts, search terms and numbered views. The category and position in the lower left follow the active view. Use the arrows, bracket keys or a swipe across the name to step through the gallery. **V** opens the index. **/** searches by number, room or task.
@@ -10,9 +20,9 @@ Choose **Location** to set the surroundings. Changing the camera keeps the selec
 
 **J** opens Access. Search for the S3 landing pad to inspect its brake and downlock. **See outside** shows both struts and their shared foot. **Back to panel** restores the inspection. Service positions, alternate camera angles and transfer routes retain their direct links. When you arrive by one of these links, the arrows continue at the related gallery view.
 
-The [Bridge](../../docs/viewer/vigilant/index.html#command) at 01-C09 combines flight control, navigation and combat operations. From port to starboard the six stations are Engineering, Sensors, the [captain’s chair](../../docs/viewer/vigilant/index.html#throne), Navigation, Helm and Defence. The smaller [Relief bridge](../../docs/viewer/vigilant/index.html#backuphelm) at 01-P07 provides independent steering, thrust control, navigation, communications and close defence. Long-range release stays on the Bridge. Search **Jeffries tubes** in Views or the gallery for the plan and all eight entrances. Access and the service index find stops reached through those entrances. The alternate spelling **Jefferies** also works. All 50 compartment names and numbers are indexed in Views and the gallery.
+The [Bridge](../../docs/viewer/vigilant/index.html#command) at 01-C09 combines flight control, navigation and combat operations. From port to starboard the five stations facing the window are Engineering, Sensors, the [captain’s chair](../../docs/viewer/vigilant/index.html#throne), Helm and Defence. Navigation faces aft beneath the common plot to starboard. The smaller [Relief bridge](../../docs/viewer/vigilant/index.html#backuphelm) at 01-P07 provides independent steering, thrust control, navigation, communications and close defence. Long-range release stays on the Bridge. Search **Jeffries tubes** in Views or the gallery for the plan and all eight entrances. Access and the service index find stops reached through those entrances. The alternate spelling **Jefferies** also works. All 50 compartment names and numbers are indexed in Views and the gallery.
 
-The [command station](../../docs/viewer/vigilant/index.html#seatCaptain) and Navigation sit 540 mm either side of the centreline on a 280 mm platform. An 800 mm aisle separates each wing from the platform. The inner seats at Sensors and Helm sit 40 mm above the standard setting. The outer seats at Engineering and Defence sit 40 mm below it.
+The [command station](../../docs/viewer/vigilant/index.html#seatCaptain) sits on the centreline at station 48.04. Its 1.50 × 1.44 m platform is centred at 47.82 and rises 280 mm in two steps. An 800 mm aisle separates each wing from the platform. Sensors and Helm sit 40 mm above the standard setting, Engineering and Defence 40 mm below it. Navigation sits at deck level at station 48.47, 2.46 m to starboard.
 
 The 7.12 × 2.00 m forward display behaves like a window. Move across the Bridge or change seats to see the view from a different angle. Each desk carries a 2160 × 800 touchscreen with an active width of 883 mm and a dedicated touch strip. The pilot has a stick and throttle. The captain’s armrests carry the voice and tactical controls.
 

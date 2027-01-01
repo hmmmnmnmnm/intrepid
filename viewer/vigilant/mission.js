@@ -55,6 +55,7 @@ const markup=`
   <p data-reading="sled" ></p>
 </section>
 <section id="r-endurance" hidden>
+  <p>Voyage estimates only. Use Systems (K) for live readings and machinery control.</p>
   <h3>Return reserves <span data-reading="voyage"></span></h3>
   <div class="r-budget">
     ${metric('Propellant','prop')}<div class="r-bar"><i data-bar="prop"></i></div>
@@ -195,7 +196,7 @@ export function createMission(panel,state,on,act){
   function update(){
     if(panel.hidden)return
     const g=state.gateIndex,o=state.order
-    const locked=!!g.forward.blocked
+    const locked=state.missionStowed??!!g.forward.blocked
     const {observers,exposed,active}=readiness(g)
     stow.hidden=!active
     stow.disabled=!systems.some(b=>g[b.dataset.system].open)
@@ -205,14 +206,14 @@ export function createMission(panel,state,on,act){
       b.disabled=key==='officer'?officerFor(o.crew,b.dataset.officer)!==b.dataset.officer:['posture','station'].includes(key)&&locked
     }
     for(const b of views)press(b,b.dataset.view===state.id)
-    const bstate=bridgeState(o,state.pose)
+    const bstate=bridgeState(o,state.pose,state.os)
     for(const key of ['hold','isolate','survivor','legacy','outage'])press($('[data-'+key+']'),!!o[key])
     write($('[data-hold]'),o.hold?'Resume order':'Hold order')
     write($('[data-isolate]'),o.isolate?'Reconnect aft port':'Isolate aft port')
     show('authority',bstate.officer+' · '+bstate.refusal)
     show('contact','Drill track · '+bstate.contact+' · SC-07 spacing is for display. The duty crossing spans 100 km.')
     show('ready',bstate.ready+' / 132 · '+bstate.isolated+' isolated')
-    $('[data-exercise=use]').disabled=bstate.refusal!=='ON WATCH'||o.used>=96
+    $('[data-exercise=use]').disabled=bstate.refusal!=='ON WATCH'||o.used>=96||bstate.ready<4
     coverage(o.station)
     if(tool==='endurance')return budget(o)
     if(tool!=='operations')return
@@ -220,7 +221,9 @@ export function createMission(panel,state,on,act){
     show('preset',locked?'Stowed':matches(o,g)?'R15 · '+loads[o.load]+' load':'Manual changes')
     const offset=stations[o.station].offset
     show('spacing',!offset?'Independent':o.station==='trail'?'Guardian · 270 m astern':Math.hypot(...offset).toFixed(1)+' m display')
-    show('sensors',observers===0?'12 hull windows':observers===2?'Hull + both feeds':g.picketP.progress===1&&g.picketP.open?'Hull + port feed':'Hull + starboard feed')
+    const windows=state.os?.sensors??12
+    const feed=observers===2?'both feeds':g.picketP.progress===1&&g.picketP.open?'port feed':'starboard feed'
+    show('sensors',observers?windows+' hull + '+feed:windows+' hull windows')
     show('cells',exposed+' / 132 cells exposed')
     for(const b of systems){
       const id=b.dataset.system,a=g[id],moving=a.progress!==+a.open
