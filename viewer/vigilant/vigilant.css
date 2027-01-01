@@ -110,6 +110,5 @@
  .iv:has(.fleet-toggle) .iv-utilities .r-access span{display:none}
 }
 @media(max-width:1240px) and (min-width:981px){
- .iv .fleet-choose span{display:none}
  .iv:has(.fleet-toggle) .iv-utilities .iv-location svg:last-child{display:none}
 }

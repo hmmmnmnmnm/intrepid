@@ -453,8 +453,7 @@ export function checkVigilant(verify){
   return [...files].map(f=>dir+f)
 }
 
-// The briefing owns ship selection. The original scout and its bookmarks
-// continue to use the stock viewer, including its own keyboard shortcuts.
+// A future upstream sync must retain the homepage links and both viewer menus.
 export function checkShipPicker({window,document,viewerUrl,version,text}){
   const $=selector=>document.querySelector(selector)
   const picker=$('#ship-picker')
@@ -469,7 +468,39 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   assert.deepEqual(links.map(a=>a.getAttribute('href')),
     [viewerUrl+'orbit',escort+'orbit',escort+'escort',guide,guide+'#guardian'])
   const scout=text('viewer/index.html'), escortPage=text('viewer/vigilant/index.html')
-  assert(!scout.includes('Vigilant.glb') && !scout.includes('fleet-choose'))
+  assert.deepEqual([...document.querySelectorAll('.hero .fleet-links a')].map(a=>a.getAttribute('href')),
+    [escort+'orbit',guide,escort+'escort'])
+  assert.equal($('#trailer .next-reel').getAttribute('href'),guide+'#guardian')
+  assert(!scout.includes('Vigilant.glb'))
+  const menu='viewer/vigilant/ships.js', style='viewer/vigilant/ships.css'
+  const addition='<link rel="stylesheet" href="vigilant/ships.css?v='+version(style)+'">\n'+
+    '<script defer src="vigilant/ships.js?v='+version(menu)+'"></script>\n'
+  assert(scout.includes(addition),'The hosted Intrepid viewer must offer Ships')
+  assert(text(menu).includes('fleet-choose')&&text(menu).includes('vigilant/'))
+  assert(text(style).includes('fleet-choose'))
+  // Exercise the actual published addon against the scout's UI mount. A link
+  // to a closed-up scout must not apply those door settings to the escort.
+  const port=new Window({url:'https://example.invalid/ships/viewer/#command?env=rocky&shut=med,lab'})
+  port.document.body.innerHTML='<div id="ui"><div class="iv"><button class="iv-brand">Intrepid</button></div></div>'
+  runInNewContext(text(menu),{window:port,document:port.document,location:port.location,btoa,atob,URLSearchParams})
+  const find=s=>port.document.querySelector(s)
+  assert.equal(find('.fleet-choose').textContent,'Ships')
+  const send=(key,code,shiftKey=false)=>port.document.body.dispatchEvent(new port.KeyboardEvent('keydown',
+    {key,code,shiftKey,bubbles:true,cancelable:true}))
+  assert(send('v','KeyV'))
+  assert(!find('.fleet-menu').open)
+  assert(!send('V','KeyV',true))
+  assert(find('.fleet-menu').open)
+  assert.equal(find('.fleet-row[aria-current] strong').textContent,'Intrepid')
+  assert.equal(find('.fleet-row:not([aria-current])').getAttribute('href'),'vigilant/#command?env=rocky')
+  assert.equal(find('.fleet-more a').getAttribute('href'),'vigilant/#escort')
+  assert.equal(find('.fleet-more a:last-child').getAttribute('href'),'vigilant/guide/')
+  send('Escape','Escape')
+  assert(!find('.fleet-menu').open)
+  port.location.hash='orbitalpair?shut=lab'
+  find('.fleet-choose').click()
+  assert.equal(find('.fleet-row:not([aria-current])').getAttribute('href'),'vigilant/#orbit')
+  port.close()
   assert(escortPage.includes('fleet-choose') && escortPage.includes('Choose a ship'))
   assert(escortPage.includes(version('viewer/index.html')))
   assert(escortPage.includes('vigilant.sound.v1'))

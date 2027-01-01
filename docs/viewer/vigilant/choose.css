@@ -44,3 +44,12 @@
   #ship-picker summary{font-size:14px;gap:9px;padding-inline:10px}
   .fleet-ship{font-size:12px}
 }
+
+.fleet-links{gap:0 20px}
+.fleet-links a:first-child{color:var(--amber)}
+.next-reel{display:flex;gap:14px;align-items:center;margin-top:20px;padding-top:18px;border-top:1px solid var(--line);font:700 18px/1.25 var(--sans)}
+.next-reel img{width:min(34%,140px);border:1px solid var(--line)}
+.next-reel small{display:block;margin-bottom:4px;color:var(--quiet);font:11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.07em}
+.next-reel .ico{color:var(--amber);margin-left:auto}
+.next-reel:is(:hover,:focus-visible){color:var(--amber)}
+@media(min-width:851px) and (max-width:1150px){.fleet-links{max-width:360px}}

@@ -23,7 +23,7 @@ export function controls(root,canvas,state,on,act){
  write('.iv-failure h2','Unable to display Vigilant')
  $('.iv-failure>div').innerHTML='<button class="iv-retry">Reload viewer</button><a href="guide/index.html">Plans</a><a download href="Vigilant.glb">Model</a>'
  show('.iv-surface',false);show('.iv-status',true)
- const removeFleet=fleet(root)
+ const removeFleet=fleet(root,1,location.protocol==='file:'?'../index.html':'../?v='+__SCOUT_PAGE_REV__)
  const locator=$('.iv-scope svg')
  const rect=([a,b,c,d])=>'<rect x="'+a+'" y="'+b+'" width="'+(c-a)+'" height="'+(d-b)+'"/>'
  const plan=zone=>{
