@@ -1,4 +1,5 @@
 import './coverage.css'
+import {stations} from './orders.js'
 
 // Guardian R13 film geometry. Each span gives the first and last held
 // azimuth in a 5° row of R13-coverage.json (noBeamDirections). Single
@@ -32,7 +33,9 @@ function sector({holds,low,single}){
 export function createCoverage(element,on){
   element.classList.add('r-sweep')
   element.innerHTML=`
-    <p>Guardian film formation only. Changing station or deploying pickets leaves this reference unchanged.</p>
+    <p data-mask></p><svg viewBox="0 0 324 38" role="img" aria-label="Exercise bearings from the bow clockwise. Crosses mark the scout exclusion zone." data-bearings></svg>
+    <p>Each mark spans 5° in the ship plane. Gold crosses protect a 54 m sphere around the displayed scout. This illustration omits terrain, mount limits and moving craft. It never authorizes fire.</p>
+    <strong>Archive · Guardian R13</strong><p>These three film surveys remain fixed.</p>
     <div class="iv-shot-list" role="group" aria-label="Contact distance">
       ${sweeps.map(s=>`<button type="button" aria-label="${s.range} from ${s.centre}">${s.range}</button>`).join('')}
     </div>
@@ -64,4 +67,18 @@ export function createCoverage(element,on){
   }
   buttons.forEach((b,i)=>on(b,'click',()=>show(i)))
   show(2)
+  return id=>{
+    const {offset,name}=stations[id]
+    const [x,y,z]=offset||[0,0,0]
+    let glyphs='',held=0
+    for(let j=0;j<72;j++){
+      const t=j*Math.PI/36,along=x*Math.sin(t)-z*Math.cos(t)
+      const mask=along>0&&x*x+y*y+z*z-along*along<=54**2
+      if(mask)held++
+      const p=2+j*4.5
+      glyphs+=mask?'<path d="M'+(p-1.8)+' 4l3.6 8m0-8l-3.6 8" stroke="var(--gold)" stroke-width="1.6"/>':'<circle cx="'+p+'" cy="8" r="1.3"/>'
+    }
+    element.querySelector('[data-mask]').textContent=name+' · '+held+' of 72 exercise bearings held'
+    element.querySelector('[data-bearings]').innerHTML=glyphs+'<g fill="var(--muted)"><text x="0" y="32">Bow</text><text x="74" y="32">Stbd</text><text x="151" y="32">Aft</text><text x="230" y="32">Port</text></g>'
+  }
 }

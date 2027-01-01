@@ -36,7 +36,7 @@
 .calendar i {flex-grow:30;background:var(--blue)}
 .calendar i:nth-child(2) {flex-grow:var(--days);background:var(--amber)}
 .calendar i:last-child {flex-grow:var(--free);background:var(--aqua)}
-.late .calendar i:nth-child(3) {background:linear-gradient(to right,var(--blue) 96.666%,#ff7256 96.666%)}
+
 .late strong {color:#ff937c}
 .colour-key {display:flex;flex-wrap:wrap;gap:8px 15px;font-size:11px;color:var(--quiet);padding-block:18px;border-bottom:1px solid var(--bright)}
 .colour-key span::before {content:"";display:inline-block;height:10px;width:10px;margin-right:6px;background:var(--blue)}
@@ -93,3 +93,12 @@
   .duty th,.duty td {padding:6px}
   .duty th:first-child {width:28%}
 }
+.race {border-top:1px solid var(--amber);padding-top:1.5rem;font-variant-numeric:tabular-nums}
+.race input {accent-color:var(--amber)}
+.race #duration {display:block;width:100%;margin:14px 0 20px;min-height:26px}
+.race output {float:right;color:var(--amber);font-family:var(--mono)}
+#sprint .race label {font:600 18px var(--sans);color:var(--paper)}
+#sprint .race .fine {font-size:15px;color:var(--quiet);line-height:1.55}
+#sprint .race th,#sprint .race td {padding:11px 6px;font-size:clamp(14px,1.12vw,18px)}
+#sprint .race thead th {font-size:clamp(18px,1.4vw,24px)}
+#sprint #lead {color:var(--amber);white-space:nowrap}

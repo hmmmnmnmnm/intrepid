@@ -4,6 +4,8 @@ import {equipmentPortrait} from './equipment.js'
 const shot=(eye,target,fov,extra)=>({eye,target,fov,...extra})
 const room=(x,z,target,fov,extra)=>shot([x,-1.24,z],target,fov,extra)
 export const cameras={
+ command:room(-5.38,34.52,[-7.02,-1.64,32.21],72),
+ relayS:room(7.58,72.32,[8.87,-1.54,74.46],67),
  // Established direct links, including the less common service routes.
  serviceDeck:{eye:[-0.1,61,48],target:[0,0,48],fov:50},
  upperdeck:{eye:[-0.1,32,51.5],target:[0,2,51.5],fov:49},
@@ -94,7 +96,7 @@ export const cameras={
  tankage:{eye:[7.25,47.87,54.19],target:[0,-1.06,56.24],fov:47},
  routes:{eye:[-46,49,46],target:[0,0,46],fov:47},
  foreHarness:{eye:[-21,18,19],target:[-7.32,0,28.13],fov:51},
- lids:{eye:[11.5,9.85,37.69],target:[4.92,3.64,44.3],fov:48},
+ lids:{eye:[11.5,9.85,37.69],target:[5.77,3.64,48.48],fov:48},
  watchService:{eye:[4.45,-5.07,36.74],target:[7.14,-2.14,32.431],fov:51},
  // Exterior, work stations and crew spaces.
  gear:shot([14.20,-6.70,77.50],[7.00,-6.47,74.85],52,{
@@ -124,7 +126,7 @@ export const cameras={
  foreEyes:shot([8.17,-3.76,-4.35],[5.9,-1.26,.29],39),
  railtrain:shot([-17.16,12.13,25.64],[-5.91,5.81,35.2],40),
  strikeBank:shot([10.71,21.73,71.14],[4.197,4.07,66.997],40),
- mixed:shot([-11.25,21.05,42.21],[-5.028,4.17,44.974],39),
+ mixed:shot([-8.26,11.89,43.01],[-5.028,4.17,48.64],38),
  scoops:shot([-11.4,-5.71,33.17],[-10.38,-4.46,36.66],44),
  withdrawal:shot([34,15,-28],[0,.4,-8],40,{title:'Shield sled released'}),
  section:shot([-54,48,-4],[0,-1,47],40),
@@ -140,6 +142,16 @@ export const cameras={
 // Narrow frames use a deliberate composition instead of pushing every
 // standing eye backwards through the nearest wall.
 export const portrait={
+ // Rotate the plan a quarter turn so the phone spans both watch rooms.
+ watchPlan:shot([-.03,22,34.3],[0,-1.8,34.3],75),
+ bridgeSlice:shot([-.3,.5,10.2],[-6.99,-.35,33.6],60),
+ rackSlice:shot([-21,.91,36.5],[-5.8,.25,36.62],65),
+ plant:shot([-6,57,24],[0,0,51],68),
+ tankage:shot([0,68,53.7],[0,0,54],66),
+ nozzle:shot([-17,24,69],[-11.5,0,84.2],60),
+ throne:{target:[-7.13,-1.67,33.55],fov:82},reliefBerths:{fov:88},dryStore:{fov:86},raft:{target:[3.76,2.92,41.44],fov:103},
+ citadel:{eye:[-4,30,13],target:[-1,-.1,38.5],fov:64},fuelCrown:{eye:[-4,21,29],target:[-3,2,45],fov:62},
+ transferLine:{fov:71},sledCheck:{fov:71},converter:{target:[11.16,0,47.22],fov:92},
  ringplane:shot([-137,104,-58],[0,0,48],65),
  moonpass:shot([-7,106,123],[0,0,49],60),
  debris:shot([-32,47,193],[0,1,64],62),
@@ -159,7 +171,7 @@ export const portrait={
  refuel:{fov:68},aftercanisters:{fov:91},dock:{fov:81},ride:{fov:95},
  patchPanel:{fov:94},printer:{fov:87},chassis:{fov:88},winding:{fov:77},
  bench:{target:[3.37,-1.669,65.56],fov:83},lathe:{fov:78},droneTest:{fov:84},
- upperdeck:shot([0,62,51.43],[0,2,51.5],52),serviceDeck:shot([0,125,47.93],[0,0,48],54),
+ upperdeck:shot([0,71,51.43],[0,2,51.5],56),serviceDeck:shot([0,125,47.93],[0,0,48],54),
  flank:shot([-58,27,-62],[-1,0,38],73),stern:shot([41,20,157],[1,1,75],68),bow:{fov:49},underside:{fov:54},
  approach:{fov:73},lift:{fov:68},
  backuphelm:{fov:105},berth:{fov:81},mess:{fov:86},exercise:{fov:84},
@@ -179,7 +191,7 @@ export const portrait={
  galley:{target:[-7,-1.85,39.17],fov:88},
  board:{target:[-6.33,2.42,37.85],fov:82},
  quiet:{target:[-5.7,2.75,31.48],fov:84},
- fabrication:{target:[5.7,2.64,36.35],fov:80},
+ fabrication:{eye:[3.92,3.19,38.81],target:[6.27,2.61,36.32],fov:93},
  suits:{target:[-3.37,-1.46,66.46],fov:81},
  dcport:{target:[-8.92,-1.61,73.12],fov:87},
  galleryP:{target:[-4.42,.5,50.46],fov:90},
@@ -187,5 +199,5 @@ export const portrait={
  picketOut:{eye:[-63,30,13],target:[-31,3,35],fov:66},
  withdrawal:{eye:[14,41,-72],target:[0,0,-13],fov:56},
  escort:{eye:[-118,126,-167],target:[25,5,47],fov:53},
- command:{target:[-7.1,-1.565,31.7],fov:95}
+ command:{target:[-7.14,-1.64,33.14],fov:96}
 }

@@ -37,6 +37,7 @@ export function systems(state){
      if(!a.open&&state.mode==='walk'&&state.zone==='deck'&&Math.hypot(state.position[0],state.position[2]-68.61)<.83)return 'Stand clear of the floor plugs'
    }
    if(a.kind==='mission'&&(state.landed||state.environment==='dock'||state.environment==='warp'||inAtmosphere(state)))return 'Stowed for this location'
+   if(a.id==='sled'&&state.order?.lost)return 'Replacement required in port'
    if(a.id==='sled'&&!restoring&&!active('sled')){
      if(state.order?.check)return 'Confirm recovery in Mission'
      if(state.order?.spent)return 'Recharge in Mission'

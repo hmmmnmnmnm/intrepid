@@ -1,4 +1,4 @@
-// The viewer and the illustrated chapter share the same R13 fit. Power figures
+// The viewer and the illustrated chapter share the same R14 fit. Power figures
 // are allocations in the watchbook's cover drill, never ratings per barrel.
 export const weapons = [
   {
@@ -40,15 +40,15 @@ export const weapons = [
   },
   {
     id:'missiles', name:'Missiles', title:'Six missile banks',
-    role:'Vigilant carries 192 rounds at full load. The 108 interceptors protect the formation. The other 84 positions carry anti-ship and long-range rounds.',
-    facts:[['Area interceptors','72'],['Close interceptors','36'],['Anti-ship rounds','36'],['Long-range rounds','48']],
+    role:'Vigilant carries 132 rounds at full load. The 72 interceptors protect the formation. The other 60 positions carry anti-ship and long-range rounds.',
+    facts:[['Area interceptors','48'],['Close interceptors','24'],['Anti-ship rounds','12'],['Long-range rounds','48']],
     notes:[
-      ['Four mixed banks','Each bank has six rows of six cells. Together they hold the interceptors and anti-ship rounds. In Guardian, four interceptors take the first four incoming missiles. The beam crews take the remaining four.'],
+      ['Four mixed banks','Two six-cell strips remain forward. A pair of 36-cell banks sits farther aft. Together they hold the interceptors and anti-ship rounds. In Guardian, four interceptors take the first four incoming missiles. The beam crews take the remaining four.'],
       ['Two deep banks','The long-range rounds need deeper sleeves. Each side of the aft passage holds 24. From Deck 3 the watch can check the indicators without opening a cover. A closed lid can hide an empty or isolated cell.']
     ],
     views:{magazine:'Cutaway',mixed:'Mixed bank',strikeBank:'Deep bank',sleeves:'Sleeves'},
     alt:'Six banks split along the centre passage with gold rims on the two deep banks',
-    service:'svcstrikeS', plan:'magazine&part=StrikeS01', related:['#plans?sheet=magazine&part=ForwardP01','Mixed cell plan']
+    service:'svcstrikeS', plan:'magazine&part=StrikeS01', related:['#plans?sheet=magazine&part=ForwardP31','Mixed cell plan']
   },
   {
     id:'beams', name:'Beams', title:'Twin beam mounts',
@@ -77,7 +77,7 @@ export const weapons = [
   {
     id:'decoys', name:'Decoys', title:'Decoy shutters',
     role:'The six small shutters above the blue panel belong to a decoy bank. They release expendable decoys to draw attention away from the formation.',
-    facts:[['Cassettes','4 · upper and lower, both sides'],['Channels','6 per cassette'],['Shutters','24 separate from the 192 cells']],
+    facts:[['Cassettes','4 · upper and lower, both sides'],['Channels','6 per cassette'],['Shutters','24 separate from the 132 cells']],
     notes:[
       ['Two systems in one view','The blue array stays in the hull and draws electrical power. The shutter bank above it has an ejector and a removable cassette. Firing a decoy leaves the missile inventory unchanged.'],
       ['On the other side','The handling tray and the cover switch are accessible from inside the hull. The shutter count tells the crew how many channels are fitted. It cannot tell them how many decoys remain.']

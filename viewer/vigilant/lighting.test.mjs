@@ -66,7 +66,7 @@ test('nine cutaway overlays use measured deck paths and actual fitting endpoints
   assert.deepEqual(end('aftHarness'),conduit('torchS'))
   assert.deepEqual(end('junctions'),conduit('converter 2S'))
   assert.deepEqual(end('bearing'),conduit('R2S'))
-  assert.deepEqual(end('lids'),conduit('forwardS-17'))
+  assert.deepEqual(end('lids'),conduit('forwardS-35'))
   assert.deepEqual(end('watchService'),spec.hotel.find(h=>h.id==='S · panorama').path.at(-1))
   assert.equal(networkRoute(spec,'orbit'),null)
   assert.equal(networkRoute(spec,'suits'),null)

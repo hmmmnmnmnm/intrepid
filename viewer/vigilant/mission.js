@@ -1,6 +1,6 @@
 import {icon} from '../interface/markup.js'
 import {byId} from './views.js'
-import {banks,loads,postures,stations,matches,readiness,maxRecharges} from './orders.js'
+import {bridgeState,banks,loads,postures,stations,matches,readiness,maxRecharges} from './orders.js'
 import {project} from './endurance.js'
 import {createCoverage} from './coverage.js'
 import './mission.css'
@@ -24,6 +24,10 @@ const markup=`
   <p class="r-block" role="status" hidden>Equipment stowed for this location. Choose an orbital or deep space location to operate it.</p>
   <h3>Intrepid station <span data-reading="spacing"></span></h3>
   ${options('Intrepid station','station',stations)}
+  <h3>Command <span data-reading="authority"></span></h3>
+  ${options('Handover','officer',{Tan:'Capt. Tan',Okoro:'Deputy',Relief:'Relief helm'})}
+  <div class="iv-shot-list"><button data-hold>Hold order</button><button data-view="plot">Shared plot</button><a href="guide/watchbook.html">Drills ↗</a></div>
+  <p data-reading="contact"></p>
   <h3>Sensor pickets <span data-reading="sensors" role="status"></span></h3>
   ${switcher('picketP','Port picket')}${switcher('picketS','Starboard picket')}
   ${shots('pickets|Picket bays','seatSensor|Sensor desk','escort|Formation')}
@@ -33,8 +37,10 @@ const markup=`
   </div>
   ${switcher('battery','4 twin rails · 12 twin beams')}
   ${shots('payload|Magazines','bow|Fixed rails','battery|Turrets')}
+  ${metric('Available in drill','ready')}
+  <div class="iv-shot-list"><button data-exercise="use">Expend 4</button><button data-isolate>Isolate aft port</button><button data-exercise="clear">Reload drill</button></div>
   <details><summary>Loadout and beam coverage</summary>
-    <p>192 cells carry 72 area interceptors, 36 close interceptors, 36 anti-ship rounds and 48 long-range rounds. Cover travel and mount training leave the inventory intact.</p>
+    <p>132 cells carry 48 area interceptors, 24 close interceptors, 12 anti-ship rounds and 48 long-range rounds. Cover travel and mount training leave the inventory intact.</p>
     <div data-coverage></div>
   </details>
   <h3>Hammerfall <span data-reading="shield" role="status"></span></h3>
@@ -45,30 +51,44 @@ const markup=`
     <button data-sled="inspect">Confirm inspection</button>
     <button data-sled="recharge">Model 48 h recharge</button>
   </div>
-  <p data-reading="sled"></p>
+  <div class="iv-shot-list"><button data-sled="loss">Simulate loss</button><button data-sled="replace">Replace at berth</button><button data-view="landed">Go to port</button></div>
+  <p data-reading="sled" ></p>
 </section>
 <section id="r-endurance" hidden>
   <h3>Return reserves <span data-reading="voyage"></span></h3>
   <div class="r-budget">
     ${metric('Propellant','prop')}<div class="r-bar"><i data-bar="prop"></i></div>
     ${metric('Diamond','rods')}<div class="r-bar"><i data-bar="rods"></i></div>
-    <p>Gold marks the 20% reserve for each supply.</p>
+    <p>Protected floors · 240 t propellant and <span data-reading="protected">3.536 kg usable diamond</span></p>
+    ${metric('Rations left','food')}
+    ${metric('First limit','first')}
+    <p data-reading="decision" role="status"></p>
+    ${options('Complement','crew',{10:'10 regular',8:'8 restricted',6:'6 ferry'})}
+    <div class="iv-shot-list"><button data-survivor>Survivor · 14 days</button><button data-legacy>Disable sprint feed</button><button data-outage>Isolate aft starboard plant</button></div>
   </div>
   <p data-reading="profile"></p>
   ${options('Joint burn profile','burn',{standard:'18 h at 1 g',mixed:'Mixed burn'})}
+  <p data-reading="sprint"></p><nav class="iv-links"><a href="guide/duty.html#sprint">Compare thrust and braking ↗</a></nav>
   <p data-reading="turn" role="status"></p>
+  <h3>Late diversion <span>Accelerate and brake</span></h3>
+  ${options('Diversion','dash',{none:'None',fast:'10 g · 30 min',slow:'5 g · 60 min'})}
+  <p data-reading="rescue"></p>
   ${metric('Hammerfall recharges','recharges')}${metric('Total energy','energy')}
-  <h3>Vacuum power <span>1,800 GW capacity</span></h3>
+  <h3>Vacuum power <span data-reading="online">1,800 GW online</span></h3>
   ${options('Load preview','load',loads)}
   ${metric('Draw','power')}${metric('Spare power','spare')}${metric('Cooling margin','cooling')}
   <h3><label for="r-heat">Initial stored heat</label><span data-reading="heat"></span></h3>
   <input type="range" id="r-heat" min="0" max="100" step="5">
   <div class="r-budget" role="status">${metric('Operating limit','limit')}${metric('Time to cool at watch','recovery')}</div>
-  <p>Full power is capped at 60 seconds. The load preview tests the heat store separately from the voyage budget.</p>
+  <p>Full power is capped at 60 seconds. Initial heat also limits the joint turn. One isolated plant removes 450 GW and 4.42 kg. The joint turn needs all four plants. The load preview adds no hours to the voyage.</p>
   <nav class="iv-links">${link('index.html#joint','Return ledger')}${link('index.html#heat','Cooling model')}</nav>
   <div class="iv-shot-list"><button data-reset-order>Reset exercise and stow equipment</button></div>
 </section>
 <section id="r-support" hidden>
+  <h3>Ship and crew</h3>
+  ${shots('citadel|Armour','reliefBerths|Relief cabin','raft|Escape')}
+  ${shots('fuelCrown|B6 beds','dryStore|Rations','transferLine|Service hose')}
+  <nav class="iv-links">${link('refit.html','Refit and flight tests')}</nav>
   <h3>Duty orders</h3>
   <nav class="iv-links">${link('duty.html','Patrol and escort')}${link('watchbook.html','Watchbook and drills')}${link('index.html#picket-watch','Picket exercise')}${link('index.html#load','Load and reserves')}</nav>
   <h3>Flight and collection</h3>
@@ -106,11 +126,11 @@ export function createMission(panel,state,on,act){
     `<button data-toolbox="${id}" aria-controls="r-${id}">${label}</button>`).join('')
   scroller.before(nav)
   scroller.innerHTML=markup
-  createCoverage($('[data-coverage]'),on)
+  const coverage=createCoverage($('[data-coverage]'),on)
   const readings=Object.fromEntries(all('[data-reading]').map(el=>[el.dataset.reading,el]))
   const show=(id,text)=>write(readings[id],text)
   const systems=all('[data-system]'),views=all('[data-view]'),tabs=all('[data-toolbox]')
-  const groups=['posture','station','load'].map(key=>[key,all('[data-'+key+']')])
+  const groups=['posture','station','load','officer','crew','dash'].map(key=>[key,all('[data-'+key+']')])
   const heat=$('#r-heat'),burn=$('[data-burn]').parentElement
   let tool='operations',last=''
   function switchTo(id){
@@ -124,10 +144,11 @@ export function createMission(panel,state,on,act){
     update()
   }
   for(const b of tabs)on(b,'click',()=>switchTo(b.dataset.toolbox))
-  for(const [key,buttons] of groups)for(const b of buttons)on(b,'click',()=>act(key,b.dataset[key]))
+  for(const [key,buttons] of groups)for(const b of buttons)on(b,'click',()=>act(key==='isolate'?'bankIsolation':key,b.dataset[key]))
   for(const b of systems)on(b,'click',()=>act('equipment',b.dataset.system))
   for(const b of all('[data-sled]'))on(b,'click',()=>act('sled',b.dataset.sled))
   for(const b of all('[data-burn]'))on(b,'click',()=>act('mixed',b.dataset.burn==='mixed'))
+  for(const key of ['hold','isolate','exercise','survivor','legacy','outage'])for(const b of all('[data-'+key+']'))on(b,'click',()=>act(key==='isolate'?'bankIsolation':key,b.dataset[key]))
   on(heat,'input',()=>act('heat',heat.valueAsNumber))
   on(stow,'click',()=>act('stow'))
   on($('[data-reset-order]'),'click',()=>{act('resetOrder');switchTo('operations')})
@@ -143,13 +164,23 @@ export function createMission(panel,state,on,act){
       show(id,mass+' · '+percent)
       $('[data-bar='+id+']').style.width=percent
     }
+    show('food',r.food+' person-days')
+    show('first',r.first)
+    show('decision',r.pass?'Within the planning limits':'Decline · '+r.reasons.join(' · ')+'. Figures show the attempted order.')
+    readings.decision.classList.toggle('r-warn',!r.pass)
+    write($('[data-outage]'),o.outage?'Restore aft starboard plant':'Isolate aft starboard plant')
+    write($('[data-legacy]'),o.legacy?'Enable sprint feed':'Disable sprint feed')
+    show('sprint','From full stores · '+r.sprint.first.toFixed(2)+' g vs SC-07 '+r.scout.first.toFixed(2)+' g. In 120 s gain '+r.sprint.dv.toFixed(2)+' vs '+r.scout.dv.toFixed(2)+' km/s. Cost '+r.sprint.tonnes.toFixed(1)+' t before braking. '+(o.legacy?'Continuous feed only.':'Sprint needs emergency authority. This separate test does not debit the patrol.'))
+    show('rescue',o.dash==='none'?'At 10 g, '+r.rescue.minutes.toFixed(2)+' min to the propellant floor. Reserve half for braking.':'Equal acceleration and braking · '+r.rescue.deltaV.toFixed(2)+' km/s total · '+r.rescue.margin.toFixed(2)+' t over floor. Uses watch time. No concurrent fire.')
     show('profile',joint?'Joint patrol · two 24-day jumps. The mixed profile runs 12 of 18 hours at 0.75 g.':'Independent patrol · two 30-day jumps and 12 hours at 1 g. Select a joint posture for escort burns.')
     burn.hidden=!joint
     for(const b of burn.children)press(b,o.mixed===(b.dataset.burn==='mixed'))
-    show('turn',joint?'Formation turn · '+r.shiftMN.toFixed(1)+' / '+r.thrustLimit+' MN'+(r.pass?'':' · Over thrust limit'):'')
-    readings.turn.classList.toggle('r-warn',!r.pass)
+    show('turn',joint?r.ahead+' g ahead + 4 g across · '+r.shiftMN.toFixed(1)+' / '+r.thrustLimit+' MN'+(r.shiftMN<=r.thrustLimit?'':' · Over thrust limit'):'')
+    readings.turn.classList.toggle('r-warn',r.shiftMN>r.thrustLimit)
     show('recharges',o.cycles+' · '+(14.4*o.cycles).toFixed(1)+' TWh')
     show('energy',r.energy.toFixed(1)+' TWh')
+    show('protected',(r.usable*.2).toFixed(3)+' kg usable diamond')
+    show('online',r.capacity.toLocaleString('en-US')+' GW online')
     show('power',r.power.toLocaleString('en-US')+' GW')
     show('spare',r.spare.toLocaleString('en-US')+' GW')
     show('cooling',r.surplus.toFixed(1)+' MW')
@@ -158,7 +189,7 @@ export function createMission(panel,state,on,act){
     show('heat',value)
     heat.value=o.heat
     heat.setAttribute('aria-valuetext',value)
-    show('limit',r.limit===null?'Sustainable':Math.floor(r.limit)+' s')
+    show('limit',r.spare<0?'Over capacity':r.limit===null?'Sustainable':Math.floor(r.limit)+' s')
     show('recovery',Math.ceil(r.recovery)+' s')
   }
   function update(){
@@ -170,18 +201,27 @@ export function createMission(panel,state,on,act){
     stow.disabled=!systems.some(b=>g[b.dataset.system].open)
     write(stow,stow.disabled?'Stowing…':'Stow all for warp')
     for(const [key,buttons] of groups)for(const b of buttons){
-      press(b,b.dataset[key]===o[key])
-      b.disabled=key!=='load'&&locked
+      press(b,b.dataset[key]===String(o[key]))
+      b.disabled=['posture','station'].includes(key)&&locked
     }
     for(const b of views)press(b,b.dataset.view===state.id)
+    const bstate=bridgeState(o,state.pose)
+    for(const key of ['hold','isolate','survivor','legacy','outage'])press($('[data-'+key+']'),!!o[key])
+    write($('[data-hold]'),o.hold?'Resume order':'Hold order')
+    write($('[data-isolate]'),o.isolate?'Reconnect aft port':'Isolate aft port')
+    show('authority',bstate.officer+' · '+bstate.refusal)
+    show('contact','Drill track · '+bstate.contact+' · SC-07 spacing is for display. The duty crossing spans 100 km.')
+    show('ready',bstate.ready+' / 132 · '+bstate.isolated+' isolated')
+    $('[data-exercise=use]').disabled=bstate.refusal!=='ON WATCH'||o.used>=96
+    coverage(o.station)
     if(tool==='endurance')return budget(o)
     if(tool!=='operations')return
     $('.r-block').hidden=!locked
-    show('preset',locked?'Stowed':matches(o,g)?'R13 · '+loads[o.load]+' load':'Manual changes')
+    show('preset',locked?'Stowed':matches(o,g)?'R14 · '+loads[o.load]+' load':'Manual changes')
     const offset=stations[o.station].offset
-    show('spacing',!offset?'Independent':o.station==='trail'?'Guardian · 270 m astern':Math.hypot(...offset).toFixed(1)+' m separation')
+    show('spacing',!offset?'Independent':o.station==='trail'?'Guardian · 270 m astern':Math.hypot(...offset).toFixed(1)+' m display')
     show('sensors',observers===0?'12 hull windows':observers===2?'Hull + both feeds':g.picketP.progress===1&&g.picketP.open?'Hull + port feed':'Hull + starboard feed')
-    show('cells',exposed+' / 192 cells exposed')
+    show('cells',exposed+' / 132 cells exposed')
     for(const b of systems){
       const id=b.dataset.system,a=g[id],moving=a.progress!==+a.open
       b.disabled=!!a.blocked
@@ -192,9 +232,19 @@ export function createMission(panel,state,on,act){
       write(b.querySelector('b'),locked?'Stowed':moving?Math.round(a.progress*100)+'% · '+verb:verb)
     }
     const away=g.sled.open||g.sled.progress>0
-    show('shield',away?'Bow unshielded':o.check?'Inspection due':'Bow shield ready')
-    readings.shield.classList.toggle('r-warn',away||o.check)
+    show('shield',o.lost?'Sled lost':away?'Bow unshielded':o.check?'Inspection due':'Bow shield ready')
+    readings.shield.classList.toggle('r-warn',away||o.check||o.lost)
     const inspect=$('[data-sled=inspect]'),charge=$('[data-sled=recharge]'),fire=$('[data-sled=discharge]')
+    const loss=$('[data-sled=loss]'),replace=$('[data-sled=replace]')
+    loss.hidden=o.lost
+    loss.disabled=!g.sled.open||g.sled.progress!==1
+    replace.hidden=!o.lost
+    replace.disabled=!(state.landed||state.environment==='dock'&&g.station.progress===1)
+    if(o.lost){
+      inspect.hidden=charge.hidden=fire.hidden=true
+      show('sled','Bow unshielded. Visit the apron or mate at the dock, fit a replacement, then confirm inspection.')
+      return
+    }
     inspect.hidden=away||!o.check
     charge.hidden=away||o.check||!o.spent
     charge.disabled=o.cycles>=maxRecharges

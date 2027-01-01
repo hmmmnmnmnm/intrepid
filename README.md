@@ -50,7 +50,7 @@ After debriefing, **Keep flying** carries your ship, cargo and crew into *Low Wa
 
 ## Companion ship
 
-Use **Choose ship** on the briefing page to board [Vigilant R13](viewer/vigilant/README.md), a six-person picket destroyer, or see both ships in formation. **Open 3D viewer** still boards Intrepid. **Ships** or **Shift + V** switches vessels inside either web viewer.
+Use **Choose ship** on the briefing page to board [Vigilant R14](viewer/vigilant/README.md), a ten-person picket destroyer, or see both ships in formation. **Open 3D viewer** still boards Intrepid. **Ships** or **Shift + V** switches vessels inside either web viewer.
 
 ## Relief watch
 

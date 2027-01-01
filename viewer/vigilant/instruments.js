@@ -1,3 +1,4 @@
+import {bridgeState} from './orders.js'
 // The watch reads the same flight, formation and equipment state as the HUD.
 // Ratings and workshop diagrams remain reference plates.
 import {stations as formation, loads, banks, pickets} from './orders.js'
@@ -11,10 +12,10 @@ const two=i=>String(i).padStart(2,'0')
 const stations={
   pilot:['01','HELM','ATTITUDE','INERTIAL'],
   navigation:['02','NAVIGATION','TRANSITION PLAN','REVIEW'],
-  captain:['03','COMMAND','FORMATION PLAN','SOLO'],
+  captain:['03','COMMAND','COMMON PLOT','SOLO'],
   systems:['04','ENGINEERING','LOAD STUDY','WATCH'],
   sensor:['05','SENSORS','TRACKING WINDOWS','PASSIVE'],
-  operations:['06','DEFENCE','MAGAZINE REGISTER','SAFE'],
+  operations:['06','DEFENCE','COMMON PLOT','SAFE'],
   'RELIEF HELM':['P','RELIEF HELM','INERTIAL','LOCAL'],
   MEDICAL:['01','SCAN BED','CALIBRATION','STANDBY'],
   'D3 PLAN':['03','UPPER DECK','DIRECTORY','FORWARD'],
@@ -64,12 +65,18 @@ export function reading(key,{order={},pose={},instruments={},environment='earth'
   switch(key){
     case 'pilot':case 'RELIEF HELM':return {heading,pitch,bank,environment}
     case 'navigation':return {environment,heading}
-    case 'OPTICAL':case 'SIGNALS':case 'captain':return {station,pickets:pickets.map(position)}
+    case 'captain':case 'operations':{
+      const r=project(order)
+      return {...bridgeState(order,pose),station,heat,crew:order.crew||10,food:r.food,pass:r.pass,
+        left:r.left.toFixed(1),rods:r.diamond.toFixed(3),pickets:pickets.map(position),
+        covers:Object.keys(banks).map(position),battery:position('battery')}
+    }
+    case 'OPTICAL':case 'SIGNALS':return {station,pickets:pickets.map(position)}
     case 'FP':case 'FS':case 'AP':case 'AS':case 'HP':case 'HS':
-    case 'systems':return {load,heat}
+    case 'systems':return {load,heat,...(order.outage?{outage:true}:{})}
     case 'DC ROUTING':case 'DC DISPATCH':return {seals:['splitFore','splitAft'].map(position)}
     case 'sensor':return {pickets:pickets.map(position)}
-    case 'operations':return {covers:Object.keys(banks).map(position),battery:position('battery')}
+
     default:return null
   }
 }
@@ -232,30 +239,32 @@ function draw(canvas,key,feed,data){
     datum(870,130,'FIELD RATE','450','c',green)
     list(870,272,436,[['FIELD DRAW','100 GW'],['CRUISE LOAD','18 GW'],['TOTAL','118 GW',ivory]],56)
     foot('ENTRY VELOCITY RETAINED',ref+'    /    HDG  '+String(data.heading).padStart(3,'0')+'°')
-  }else if(key==='captain'){
+  }else if(key==='captain'||key==='operations'){
     const {offset}=formation[data.station]
     const [dx,dy,dz]=offset||[0,0,0]
-    const metres=n=>n+' m'
-    datum(39,133,'SCOUT',offset?'SC-07':'SOLO','',green,61)
-    list(39,270,379,offset?[[dx<0?'PORT':'STBD',metres(Math.abs(dx))],['ABOVE',metres(dy)],['ASTERN',metres(dz)]]:
-      [['WATCHES','03'],['CREW','06'],['PICKETS OUT',two(data.pickets.filter(p=>p===100).length)]],55)
-    grid(470,113,396,272,34)
+    list(34,129,412,[['DRILL',data.contact,gold],['PICKETS',data.pickets.filter(p=>p===100).length+' / 2'],
+      ['BOW',data.shield,data.shield==='READY'?green:gold],['HEAT',(data.heat/5).toFixed(1)+' / 20 GJ'],
+      ['AVAILABLE',data.ready+' / 132'],['EXPOSED',String(data.open)]],52)
+    grid(472,111,384,266,34)
     const x=665,y=239
-    for(const r of [58,113])ring(x,y,r,trace,2)
+    for(const r of [57,108])ring(x,y,r,trace,2)
     if(offset){
-      const f=110/Math.hypot(dx,dz),u=x+dx*f,v=y+dz*f
+      const f=105/Math.hypot(dx,dz),u=x+dx*f,v=y+dz*f
       stroke([[x,y],[u,v]],green,3,'',[9,7])
       mark(u,v,ivory,13);mid('SC-07',u,v+29,22,ivory)
     }
-    stroke([[x-13,y-39],[x-13,y+8],[x-24,y+25],[x-22,y+36],[x-6,y+36],[x-6,y+29],[x+6,y+29],[x+6,y+36],[x+22,y+36],[x+24,y+25],[x+13,y+8],[x+13,y-39],[x+3,y-39],[x+3,y-29],[x-3,y-29],[x-3,y-39]],green,2,'#28656a')
-    mid('VIGILANT',x,y-73,22,green)
-    list(906,145,401,[['PICKETS','02'],['CRAWLERS','06'],['PROP RESERVE','20%',ivory],['ROD RESERVE','20%',ivory]],74)
-    foot('PLAN    /    BOW UP',offset?'SEPARATION   '+Math.hypot(...offset).toFixed(1)+' m':'INDEPENDENT PATROL')
+    mid('VIGILANT',x,y-64,23,green)
+    stroke([[x,y-33],[x-22,y+29],[x,y+15],[x+22,y+29],[x,y-33]],green,3,'#28656a')
+    mid('PLAN  /  '+formation[data.station].name.toUpperCase(),x,398,23,quiet)
+    list(890,129,420,[['RETURN',data.pass?'IN LIMIT':'DECLINE',data.pass?green:gold],
+      ['PROP',data.left+' t'],['FLOOR','240 t',gold],['DIAMOND',data.rods+' kg'],['FLOOR','3.536 kg',gold],['RATIONS',data.food+' p·d']],52)
+    foot('CONN   /   '+data.officer.toUpperCase()+'    •    '+data.refusal,'CREW  '+two(data.crew)+'   /   '+data.isolated+' ISOLATED')
   }else if(key==='systems'){
     // Single-line diagram of the paired forward and after plants.
     for(const [i,id] of ['1P','1S','2P','2S'].entries()){
       const y=135+i*81
       mid(id,71,y,27,quiet,true)
+      if(i===3&&data.outage){mid('ISOLATED',247,y,24,gold,true);continue}
       ring(159,y,27,green,3,'#17353d')
       stroke([[141,y],[150,y-10],[168,y+10],[177,y]],green)
       stroke([[187,y],[221,y],[221,y-6],[242,y-6],[242,y],[280,y]],green,4)
@@ -274,7 +283,7 @@ function draw(canvas,key,feed,data){
       mark(460,y,c,8)
       text(k,515,y,24,quiet);end(String(v),834,y,32,i===3?gold:white,true)
     }
-    datum(913,130,'INSTALLED','1,800','GW',ivory,67)
+    datum(913,130,data.outage?'ONLINE':'INSTALLED',data.outage?'1,350':'1,800','GW',ivory,67)
     datum(913,280,'ALLOCATED',power.toLocaleString('en-US'),'GW',green,67)
     foot('COMMON BUS    /    GW','INITIAL STORE   '+data.heat+'%  /  20 GJ')
   }else if(key==='sensor'){
@@ -295,25 +304,6 @@ function draw(canvas,key,feed,data){
     list(829,269,478,[['FORE  /  AFT','02  /  02'],['UPPER  /  LOWER','02  /  02'],['WING  /  QUARTER','02  /  02']],56)
     const picket=p=>p===100?'OUT':p?p+'%':'ABOARD'
     foot('BOW LEFT    /    PLAN','PICKET P   '+picket(data.pickets[0])+'     S   '+picket(data.pickets[1]))
-  }else if(key==='operations'){
-    for(const [i,k] of ['FWD','AFT','STRIKE'].entries()){
-      const p=data.covers[i],cols=i===2?4:6,x=184+i*240,c=p===100?green:p?gold:quiet
-      mid(k+'  '+(p===100?'OPEN':p?p+'%':'SHUT'),x,118,23,c)
-      for(const d of [-1,1]){
-        const y=d<0?207:338
-        for(let j=0;j<6;j++)for(let u=0;u<cols;u++){
-          const a=x+(u-(cols-1)/2)*22,b=y+(j-2.5)*18
-          box(a-8,b-6,16,12,c);box(a-5,b-3,10,6,dark)
-        }
-        text(String(cols*6),x+81,y,24,c,'left',true)
-      }
-    }
-    for(const [y,t] of [[207,'P'],[338,'S']])mid(t,51,y,28,ivory,true)
-    box(93,271,634,2,trace)
-    datum(846,129,'CELL POSITIONS','192','',green,72)
-    list(846,269,460,[['FIXED RAILS','02'],['TWIN RAILS','04'],['TWIN BEAMS','12']],56)
-    const open=Object.values(banks).reduce((n,count,i)=>n+(data.covers[i]===100?count:0),0)
-    foot('COVERS    /    SIX BANKS','EXPOSED   '+open+' / 192')
   }else if(key==='HP'||key==='HS'){
     const {surplus,limit}=project(data)
     const c=surplus<0?gold:green
@@ -336,6 +326,7 @@ function draw(canvas,key,feed,data){
       const y=144+i*71, c=id===key?green:quiet
       box(62,y-23,97,46,id===key?'#155655':line)
       mid(id,111,y,31,c,true)
+      if(i===3&&data.outage){mid('OFF',249,y,24,gold,true);continue}
       stroke([[159,y],[218,y],[232,y-13],[252,y+13],[266,y],[370,y]],c,4)
       mark(313,y,c)
       ring(370,y,6,c,3,c)
@@ -347,7 +338,7 @@ function draw(canvas,key,feed,data){
     mid('BUS',490,308,25,ivory,true)
     datum(645,139,'TOTAL DEMAND',String(power),'GW',green,67)
     list(645,270,422,[['BUS MARGIN',spare+' GW'],['UNIT RATING','450 GW'],['ROD CAPACITY','5.2 kg']],57)
-    foot('LOAD STUDY    /    4 UNITS','COMMON BUS   1,800 GW')
+    foot(data.outage?'LOAD STUDY    /    3 UNITS':'LOAD STUDY    /    4 UNITS',data.outage?'COMMON BUS   1,350 GW':'COMMON BUS   1,800 GW')
   }else if(key==='SIGNALS'){
     // Schematic. The two shoulders are the launch points, not the hatches
     // through which crew enter the radio room. Follow both actual strokes.
@@ -470,10 +461,15 @@ function draw(canvas,key,feed,data){
       stroke([[x,234],[x,274],[320,274],[320,387]],green,6)
       for(let j=0;j<4;j++)box(x-16,302+j*12,32,5,ivory)
     }
+    if(upper)for(const d of [-1,1]){
+      const x=320+d*160
+      stroke([[320,360],[x,360],[x,385]],gold,4)
+      mid(d<0?'BERTHS':'MED',x,392,19,gold)
+    }
     ring(320,274,19,gold,5,dark);mark(320,274,gold)
     mid('AFT',376,374,21,quiet)
     list(652,150,403,upper
-      ?[['PORT','MESS'],['STARBOARD','WORKS'],['AFT','MAGAZINES'],['ACCESS','D1  /  D2']]
+      ?[['PORT','MESS'],['STARBOARD','WORKS'],['AFT','REFUGE / B6'],['ACCESS','D1  /  D2']]
       :[['FORWARD','RAILS'],['AMIDSHIPS','ARRAY'],['AFT','TORCH'],['ACCESS','D1  /  D3']],73)
     foot('YOU ARE HERE    /    FORWARD LADDERS',upper?'UPPER GALLERY':'LOW CLEARANCE')
   }else if(key==='MEDICAL'){

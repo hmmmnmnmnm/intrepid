@@ -1,6 +1,6 @@
 // Presets set actual equipment targets. A manual change keeps the voyage
 // plan and never commands the independent Hammerfall exercise.
-export const banks={forward:72,aft:72,strike:48}
+export const banks={forward:12,aft:72,strike:48}
 export const pickets=['picketP','picketS']
 const fittings=[...pickets,'battery',...Object.keys(banks)]
 export const postures={
@@ -26,9 +26,30 @@ export function readOrder(query=new URLSearchParams()){
   const flag=key=>query.get(key)==='1'
   const count=(key,max)=>Math.min(max,Math.max(0,Math.floor(Number(query.get(key)))||0))
   return {posture,station:option('station',stations,'solo'),load:option('load',loads,'watch'),
-    mixed:flag('mixed'),heat:Math.round(count('heat',100)/5)*5,check:flag('check'),spent:flag('spent'),cycles:count('cycles',maxRecharges)}
+    crew:[6,8,10].includes(+query.get('crew'))?+query.get('crew'):10,
+    survivor:flag('survivor'),dash:option('dash',{none:1,fast:1,slow:1},'none'),legacy:flag('legacy'),outage:flag('outage'),
+    officer:option('officer',{Tan:1,Okoro:1,Relief:1},'Tan'),hold:flag('hold'),used:count('used',96),isolate:flag('isolate'),
+    lost:flag('lost'),mixed:flag('mixed'),heat:Math.round(count('heat',100)/5)*5,check:flag('check'),spent:flag('spent'),cycles:count('cycles',maxRecharges)}
 }
 const defaults=readOrder()
+export function bridgeState(order,pose){
+  const open=Object.keys(banks).reduce((n,key)=>n+(pose[key]===1?banks[key]:0),0)
+  const isolated=order.isolate?36:0
+  const ready=132-(order.used||0)-isolated
+  const shield=order.lost?'LOST':pose.sled>0?'AWAY':order.check?'INSPECT':'READY'
+  const officer=order.officer||'Tan'
+  const refusal=officer==='Relief'?'CONN ONLY':(order.crew||10)<10?'RESTRICTED':order.hold?'HOLD':'ON WATCH'
+  return {ready,open,isolated,shield,officer,refusal,contact:order.posture==='intercept'?'K4 / 1.11 km':order.posture==='screen'?'B2 / 4.8 km':'CLEAR'}
+}
+// URL values describe the drill. A missing sled belongs to the local ship and
+// survives bookmark changes, resetting the mission, inspection and recharging.
+const lossKey='vigilant.r14.sled'
+export function rememberLoss(lost){
+ try{if(lost)localStorage.setItem(lossKey,'1');else localStorage.removeItem(lossKey)}catch{}
+}
+export function missing(){
+ try{return localStorage.getItem('vigilant.r14.sled')==='1'}catch{return false}
+}
 export function writeOrder(q,order){
   for(const k of Object.keys(defaults)){
     if(order[k]!==defaults[k])q.set(k,order[k]===true?'1':order[k])
@@ -58,7 +79,20 @@ export function stow(sys){
 
 // The shield and projector charge are separate. Only a fully withdrawn sled
 // can use its charge. Recovery requires an explicit inspection acknowledgement.
-export function sledStep(order,sled,command){
+export function sledStep(order,sled,command,inPort=false){
+  if(order.lost){
+    if(command==='replace'&&inPort){
+      Object.assign(order,{lost:false,check:true,spent:false})
+      rememberLoss(false)
+    }
+    return
+  }
+  if(command==='loss'&&sled.progress===1&&sled.open){
+    Object.assign(order,{lost:true,check:true,spent:true})
+    Object.assign(sled,{open:false,progress:0,pending:false})
+    rememberLoss(true)
+    return
+  }
   if(command==='discharge'&&sled.open&&sled.progress===1&&!order.spent){
     order.spent=true
   }else if(!sled.open&&sled.progress===0){

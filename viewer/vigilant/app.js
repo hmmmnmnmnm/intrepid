@@ -10,7 +10,7 @@ import {route} from './views.js'
 import {systems,height,inside,liftRect,smooth,eyeHeight,inTube} from './systems.js'
 import {departure,roomPosition} from './inspection.js'
 import {stage} from './stage.js'
-import {applyPosture,readOrder,writeOrder,readiness,stow,sledStep} from './orders.js'
+import {applyPosture,readOrder,writeOrder,readiness,stow,sledStep,missing,rememberLoss} from './orders.js'
 import spec from './ship.json' with {type:'json'}
 
 const canvas=document.querySelector('#scene'),abort=new AbortController()
@@ -76,7 +76,7 @@ function narrow(){
 function fitLens(){
  // Portrait close-ups need the full working face in frame. Keep the eye
  // inside the same tube or chair and widen the lens only on narrow screens.
- const base=s.seat?76:narrow()?.fov??s.view.fov
+ const base=s.id==='plot'&&!s.chase?(camera.aspect<1?87:56):s.seat?76:narrow()?.fov??s.view.fov
  const closeUp=(s.seat&&!s.chase)||(s.view.access&&!s.start)
  camera.fov=closeUp&&camera.aspect<1?
    2*MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(base/2))/camera.aspect)):base
@@ -84,7 +84,7 @@ function fitLens(){
  camera.updateProjectionMatrix()
 }
 function frameView(mission=false){
- let v=s.start||s.seat||s.view
+ let v=s.start||(s.id==='plot'?s.view:s.seat)||s.view
  // Keep the whole 35 m sled travel in view when operating the cradle.
  if(v.id==='hammerfall'&&(mission||s.order.check))v={eye:[50,29,-61],target:[0,0,-4]}
  if(v.id==='escort'){
@@ -145,6 +145,8 @@ function restore(hash=location.hash){
  const [id,q]=hash.slice(1).split('?')
  const p=new URLSearchParams(q)
  s.order=readOrder(p)
+ if(s.order.lost)rememberLoss(true)
+ s.order.lost=missing()||s.order.lost
  choose(id||'orbit',{outside:p.get('outside'),reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
  if(p.get('panel')==='overview'){ui.openOverview();updateHash()}
 }
@@ -169,7 +171,6 @@ function act(type,value){
      const q=new URLSearchParams(handledHash.split('?')[1])
      for(const key of ['room','from','seat','outside','panel','tank','chase'])q.delete(key)
      previousPanel=s.id===value&&!s.start?handledHash:'#'+value+(q.size?'?'+q:'')
-     s.order=readOrder()
      return choose(hardware.id,{outside:value,reset:true,env:'earth'})
    }
    case 'backPanel':return restore(previousPanel?.split('?')[0]==='#'+s.outside?previousPanel:'#'+s.outside)
@@ -186,11 +187,19 @@ function act(type,value){
      if(g.forward.blocked)return
      s.order.station=value
      return choose(value==='solo'?'orbit':'escort',{keepPanel:true})
+   case 'crew':s.order.crew=Number(value);break
+   case 'officer':case 'dash':s.order[type]=value;break
+   case 'bankIsolation':s.order.isolate=!s.order.isolate;break
+   case 'hold':case 'survivor':case 'outage':case 'legacy':s.order[type]=!s.order[type];break
+   case 'exercise':
+     if(value==='clear')s.order.used=0
+     else s.order.used=Math.min(96,s.order.used+4)
+     break
    case 'load':case 'mixed':case 'heat':s.order[type]=value;break
-   case 'sled':sledStep(s.order,g.sled,value);break
+   case 'sled':sledStep(s.order,g.sled,value,s.landed||s.environment==='dock'&&g.station.progress===1);break
    case 'stow':stow(sys);break
    case 'resetOrder':
-     s.order=readOrder()
+     s.order={...readOrder(),lost:s.order.lost||missing()}
      sys.resetMission()
      if(s.view.formation)return choose('orbit',{keepPanel:true})
      break

@@ -44,9 +44,9 @@ export function networkRoute(spec,id){
     return route('service','R2 panel','R2 bearing',[...tap('R2S').slice(-2).reverse(),...path('R2S').slice(1)])
   }
   if(id==='lids'){
-    const driver=path('forwardS-17')
-    const lid=spec.hull.find(h=>h.id==='forwardS').members.find(m=>m.id==='forwardS-17')
-    return route('service','Row 03','Lid 17',[path('forwardS/row3')[0],...driver],
+    const driver=path('forwardS-35')
+    const lid=spec.hull.find(h=>h.id==='forwardS').members.find(m=>m.id==='forwardS-35')
+    return route('service','Row 06','Lid 35',[path('forwardS/row1')[0],...driver],
                  {lid:[lid.p[0],lid.lid,lid.p[2]]})
   }
   const [start]=desk('watch stations')

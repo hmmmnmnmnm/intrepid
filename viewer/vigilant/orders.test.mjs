@@ -15,7 +15,7 @@ test('postures move the pickets, battery and covers and select the formation and
  for(const [id,station,load,observers,trained,exposed] of [
    ['escort','starboard','watch',1,false,0],
    ['screen','port','defence',2,true,0],
-   ['intercept','trail','full',2,true,72],
+   ['intercept','trail','full',2,true,12],
    ['patrol','solo','watch',0,false,0]
  ]){
    assert.ok(applyPosture(state,sys,id))
@@ -41,7 +41,7 @@ test('inspection cameras preserve moving equipment and stowage holds the warp lo
  assert.equal(state.pose.picketP,progress)
  assert.deepEqual(readiness(g),{observers:0,exposed:0,active:true})
  sys.tick(10)
- assert.deepEqual(readiness(g),{observers:2,exposed:192,active:true})
+ assert.deepEqual(readiness(g),{observers:2,exposed:132,active:true})
  stow(sys)
  sys.tick(1)
  assert.ok(readiness(g).active)
@@ -92,7 +92,7 @@ test('order URL round trip preserves plan, manually selected station and pending
  const q=new URLSearchParams()
  writeOrder(q,readOrder())
  assert.equal(q.size,0)
- const order={posture:'screen',station:'trail',load:'drive',mixed:true,heat:35,check:true,spent:true,cycles:2}
+ const order={...readOrder(),crew:8,officer:'Okoro',used:6,hold:true,isolate:true,dash:'slow',legacy:true,survivor:true,posture:'screen',station:'trail',load:'drive',mixed:true,heat:35,check:true,spent:true,cycles:2}
  writeOrder(q,order)
  assert.deepEqual(readOrder(new URLSearchParams(q.toString())),order)
  assert.deepEqual(readOrder(new URLSearchParams('posture=unknown&load=constructor&station=bad&heat=-5')),readOrder())

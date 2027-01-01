@@ -1,4 +1,4 @@
-# Vigilant R13
+# Vigilant R14
 
 [Open the viewer](../../docs/viewer/vigilant/index.html#orbit) · [Find a service route](../../docs/viewer/vigilant/guide/service.html) · [Browse the gallery](../../docs/viewer/vigilant/guide/gallery.html) · [Open the mission briefing](../../docs/viewer/vigilant/guide/index.html)
 
@@ -8,11 +8,15 @@ A fresh visit opens in orbit. Both ships use the same grouped picker. The catego
 
 **J** opens Access. Search for the S3 landing pad to inspect its brake and downlock. **See outside** shows both struts and their shared foot. **Back to panel** restores the inspection. Service positions, alternate camera angles and transfer routes retain their direct links. When you arrive by one of these links, the arrows continue at the related gallery view.
 
+## Escort refit
+
+Ten crew in four cabins, six D1 stations, a protected conning position, 132 sleeves and 1,200 t of propellant. The relief cabins and B6 liners replace the first five rows on each side. Two forward strips retain numbers 31 to 36. Use Mission → Endurance to test one plant down, a hot start, a reduced complement or a rescue. [Compare full-store speed gain and the braking bill](../../docs/viewer/vigilant/guide/duty.html#sprint). Emergency feed, local armour and life support figures are proposed design ratings.
+
 ## Red Watch
 
 Vigilant wears a navy hull (`#23374D`), dark batteries (`#111F2C`), grey shoulder stripes (`#81909C`) and oxide-red recognition marks (`#AD4037`). Compare the [two ships in formation](../../docs/viewer/vigilant/index.html#escort). The Hammerfall sled keeps its gold centreline.
 
-The [Blender paint pass](../../model/vigilant/red_watch.py) runs on the R13 assembly after the clearance work and before export and section cuts. Assign its return value to `meta['livery']`. For object-linked slots, export the object's assigned material in place of the shared mesh default. The Red Watch materials store linear RGB, metallic and roughness on the material and the Panel shader group. The viewer check compares the packed colors with the manifest and checks that the paint stays on Vigilant’s exterior.
+The [Blender paint pass](../../model/vigilant/red_watch.py) runs on the R14 assembly after the clearance work and before export and section cuts. Assign its return value to `meta['livery']`. For object-linked slots, export the object's assigned material in place of the shared mesh default. The Red Watch materials store linear RGB, metallic and roughness on the material and the Panel shader group. The viewer check compares the packed colors with the manifest and checks that the paint stays on Vigilant’s exterior.
 
 ## Ship Overview
 
@@ -33,17 +37,17 @@ The four stops and their cameras are in `overview.js`. Append `panel=overview` t
 
 **Operations** shares the moving equipment with **O · Doors**, the hull controls and **B** for all three magazine pairs. The counts show fully deployed pickets and exposed cells. **Stow all for warp** recovers the sled and pickets, parks the mounts and closes the covers. Wait for travel to finish before selecting warp. The three Guardian beam samples use the recorded formation. Picket feeds and changes of station do not recalculate those bearings.
 
-**Hammerfall** runs independently of posture. Deploy the sled, optionally simulate a discharge, recover it and confirm inspection to restore the bow shield. After a discharge, model a 48-hour recharge before redeploying. **Endurance** debits 14.4 TWh per recharge, up to seven in the shorter patrol’s 360 watch hours. It compares the 76-day independent patrol and 90-day joint exercise. The vacuum load and heat slider give a separate instantaneous estimate. Reset the exercise here to clear the ledger and stow the equipment. **Support** has the duty orders, flight, docking and surface views.
+**Hammerfall** runs independently of posture. Deploy the sled, optionally simulate a discharge, recover it and confirm inspection to restore the bow shield. After a discharge, model a 48-hour recharge before redeploying. **Endurance** debits 14.4 TWh per recharge, up to seven in the shorter patrol’s 360 watch hours. It compares the 76-day independent patrol and 90-day joint exercise. Initial heat also gates the joint crossing. The load preview gives the momentary bus and cooling margins. After a simulated loss, replace the sled while landed or hard docked. A reset leaves it lost. Reset the exercise here to clear the ledger and stow the equipment. **Support** has the duty orders, flight, docking and surface views.
 
 ## Weapon systems
 
 In **Guide** or **Mission → Operations → Weapons readiness**, choose **Weapon systems**. On weapon close-ups and cutaways the same shortcut appears above the view name. The panel follows the current fitting. Browse other systems without moving the camera, then choose a view to inspect it. The [illustrated guide](../../docs/viewer/vigilant/guide/weapons.html) links the plans, service routes and watch exercises.
 
-Edit the R13 entries in `weapons.js`. The viewer panel and the chapter generated by `weapon-book.mjs` share those entries. The cover drill gives group power allocations. Hammerfall’s shield impact is a design concept. The escort film illustrates one encounter.
+Edit the R14 entries in `weapons.js`. The viewer panel and the chapter generated by `weapon-book.mjs` share those entries. The cover drill gives group power allocations. Hammerfall’s shield impact is a design concept. The escort film illustrates one encounter.
 
 ## Inspect the ship
 
-**J · Access** opens a searchable directory of 46 compartments and 101 hull fittings. Enter a room number, equipment name, door, or service. The card shows the job, installed equipment or feeds, and route from the nearest ladder on that deck. The route assumes operable doors and a stowed lift. The small map puts the bow at left and port above.
+**J · Access** opens a searchable directory of 48 compartments and 101 hull fittings. Enter a room number, equipment name, door, or service. The card shows the job, installed equipment or feeds, and route from the nearest ladder on that deck. The route assumes operable doors and a stowed lift. The small map puts the bow at left and port above.
 
 - **Inspect** opens the room or the working face inside the hull. **Start at ladder** puts you at the beginning of the gold trace. Blue dots mark the ladders. The gold ring marks the destination.
 - The [bed isolation aisle](../../docs/viewer/vigilant/index.html#seal?room=01-C04) and [after crossing](../../docs/viewer/vigilant/index.html#afterCross?room=01-C05) have their own inspection positions. Use **J** to look up the adjoining compartments.
@@ -58,7 +62,7 @@ Station distances increase aft from the bow. The observer is the working positio
 
 The [mission briefing](../../docs/viewer/vigilant/guide/index.html) links an independent courier search, a formation exercise, the film and an eight-station watch. The [duty book](../../docs/viewer/vigilant/guide/duty.html) gives the load assumptions. These assignments are companion fiction. The scout’s playable missions stay with Intrepid.
 
-The briefing, duty book and watchbook are authored in `docs/viewer/vigilant/guide/`. Edit `watch.js` for the film cues, sampled geometry and exercises, and `ratings.js` for the reference calculations. The panoramas, helm, relief repeater and navigation desk follow flight. Command plots the planned station. Engineering shows the selected load and initial heat. Sensors and defence follow the pickets, mounts and covers. The navigation diagram, service gauges and workshop diagrams remain references.
+The briefing, duty book and watchbook are authored in `docs/viewer/vigilant/guide/`. Edit `watch.js` for the film cues, sampled geometry and exercises, and `ratings.js` for the reference calculations. The panoramas, helm, relief repeater and navigation desk follow flight. Command and Defence share the track, authority, headcount, inventory, estimates and hold status. Engineering shows the selected load and initial heat. Sensors and defence follow the pickets, mounts and covers. The navigation diagram, service gauges and workshop diagrams remain references.
 
 The walk renderer hides the outer shell. Separate tests on the assembled Blender model check the service tubes and aisles with the shell present. The dock panel moved to station 65.85 m, forward of the port strike panel. Both D1 bypasses clear an 840 mm wide, 2 m high probe on the straight run. The route checks cover one suited crew member with a 660 × 390 × 800 mm pack, 1.10 m turns and both spine seals closed. Open the crossing and bypass doors fully before transit. Their hold-open sensors include the rear corners of the pack. Each D2 Torch and Field corner has independent overhead shutters. The midship and aft feet land at stations 53.80 m and 75.75 m, clear of the lower R2 mounts even at unrestricted rotation. Their D2 controls remain at 62.00 m and 73.40 m respectively. The landing interlock still parks the mounts before the legs extend. These model checks address geometry only.
 
@@ -73,7 +77,7 @@ node site/check.mjs
 python3 -m http.server --bind 127.0.0.1 --directory docs 8786
 ```
 
-[Open R13](http://127.0.0.1:8786/viewer/vigilant/index.html#orbit) · [Compare the hulls](http://127.0.0.1:8786/viewer/vigilant/index.html#alongside) · [Separate the decks](http://127.0.0.1:8786/viewer/vigilant/index.html#exploded)
+[Open R14](http://127.0.0.1:8786/viewer/vigilant/index.html#orbit) · [Compare the hulls](http://127.0.0.1:8786/viewer/vigilant/index.html#alongside) · [Separate the decks](http://127.0.0.1:8786/viewer/vigilant/index.html#exploded)
 
 For a copy that opens directly from disk, build the site first, then run `node viewer/vigilant/build.mjs --portable=/absolute/path/to/new-folder`. Keep the resulting directory together. Open `viewer/vigilant/index.html` in that copy. The portable build includes both models as local scripts for browsers with file access restrictions. The hosted edition uses binary glTF.
 
@@ -84,7 +88,7 @@ For a copy that opens directly from disk, build the site first, then run `node v
 - `systems.js` models motion, isolation and passage. `routes.js` searches the deck clearances on a 5 cm grid. `inspection.js` identifies doors along each route. The live panel in `directory.js` and the printed diagrams draw from these same records.
 - `mission.js` binds Operations, Endurance and Support to the viewer. `orders.js` holds the presets, station offsets and exercise state. `endurance.js` uses the guide’s ratings. `coverage.js` draws the sampled Guardian beam sectors.
 - `views.js` combines the ship cameras, the studies in `stations.js` and the exported crew and equipment views. The build generates the gallery and service index from `gallery.mjs` and `service.mjs`.
-- With the server running on port 8786 and Playwright installed, `node viewer/vigilant/plates.mjs` renders missing stills for the 145 public views, 150 additional studies, 101 inspection panels and two room details. To refresh specific frames append the stills directory and camera IDs. The two detail IDs are `room01-C04` and `room01-C05`. Set `PLAYWRIGHT_PATH`, `CHROME_PATH` or `FLEET_URL` to override local defaults.
+- With the server running on port 8786 and Playwright installed, `node viewer/vigilant/plates.mjs` renders missing stills for the 145 public views, 160 additional studies, 101 inspection panels and two room details. To refresh specific frames append the stills directory and camera IDs. The two detail IDs are `room01-C04` and `room01-C05`. Set `PLAYWRIGHT_PATH`, `CHROME_PATH` or `FLEET_URL` to override local defaults.
 - `tour.js` defines one public sequence for the viewer and gallery, plus the parents of unlisted locations. `framing.js` contains camera retakes and narrow-screen variants. `lighting.js` ranks compartment fixtures and accounts for door positions. `hardware.js` frames fittings from surveyed points. After changing views, regenerate the affected stills and rebuild the site.
 - `gear-clearance.test.mjs` checks the packed mesh independently of the controller. It requires 100 mm of horizontal clearance between the full reach of each lower R2 and B6 mount and every moving gear triangle at any extension.
 - `check.mjs` checks the models, cameras, fittings, operating interlocks and guide links. It replays every indexed route with only the listed thresholds open and checks both ends of each tube run. It does not calculate structural loads or fluid flow.

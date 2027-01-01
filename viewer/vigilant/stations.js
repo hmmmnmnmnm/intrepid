@@ -18,14 +18,14 @@ const crown='upper ladders'
 const service='serviceDeck ladders tubes stations harness'
 group='Sections'
 cut('serviceDeck','D2 · Service deck',[-.1,61,48],[0,0,48],.51,'The inspection galleries cross both working aisles. Follow the service tubes out to the hull. Open Access to choose a fitting and trace the walk from a ladder.',48,service)
-cut('upperdeck','D3 · Upper deck',[-.1,32,51.5],[0,2,51.5],3.18,'The two larger rooms on either side sit above the processors and stores. Only the protected centre gangway continues aft between the magazines.',46,crown)
+cut('upperdeck','D3 · Upper deck',[-.1,32,51.5],[0,2,51.5],3.18,'The relief cabins flank the central passage aft of the ladders. B6 and the surviving launch strips lie beyond their aft bulkheads.',46,crown)
 cut('upperForward','D3 · Forward rooms',[0,15.8,35.46],[0,2,35.45],3.42,'Read across from the port rest space and mess to the fabrication room and drone shop. Twin ladder wells leave a connecting passage against the aft bulkhead.',43,crown)
 cut('longitudinal','Centreline section',[-77,1,48],[0,0,48],0,'Drag the X control across the ship. The three stacked passages follow the receiver aft and end at the jump coil. The crown narrows between the two rows of launch wells.',43,undefined,'x')
 cut('transverse','Midships section',[0,1,23],[0,0,51],50.76,'Move the S control along the hull from the bow. Just aft of the second beds, the lower cross-aisle passes under a second, lower-clearance valve gallery.',44,undefined,'s')
 cut('stack','Three decks at the ladders',[-10.8,1.37,39.1],[0,.05,38.95],-1.77,'The port ladder climbs past the low service landing. The overhead clearance changes here. Look for the second ladder across the landing.',49,main+' upper '+service,'x')
 cut('bridgeSlice','Under the forward mounts',[0,.04,16.46],[0,0,33],32.73,'The bridge and operations sections sit below the two processor racks. A fitting shop and off-watch room use the space left under the upper armour.',48,undefined,'s')
 cut('quartersSlice','Through the bunks',[0,.5,22.54],[0,0,36.4],36.46,'Three racks stack at each outer cabin wall. Keep them clear of the water and oxygen service cases outboard. Dry stores and the upper sole close the top of each cabin.',46,undefined,'s')
-cut('wellSlice','Through the forward wells',[0,1,14.8],[0,0,43],42.82,'The deepest part of each flooded bed lies below the inhabited deck. Above the bed, one row of six mixed cells stands clear of the longitudinal power trunk.',46,undefined,'s')
+cut('wellSlice','Refuge cross-section',[0,1,14.8],[0,0,43],42.82,'The deepest part of each flooded bed lies below the inhabited deck. Look up to the two refuge cabins above B1. The first launch sleeves begin more than five metres aft of this plane.',46,undefined,'s')
 cut('bedSlice','Through a bypass',[-10.35,-.44,39.72],[-9.9,-.22,55.1],55.2,'The port repair route runs under the cold line, just inboard of the after converter. Only one suited person can pass at a time.',38,undefined,'s')
 cut('liftSlice','Through the lift',[0,-1.2,49.9],[0,-1,64.3],64.42,'The boarding platform lowers between rescue and workshop. The smaller B5 beds let the deeper long-range sleeves descend alongside the upper gallery.',46,undefined,'s')
 cut('coilSlice','Field room and torches',[0,0,50],[0,0,76.5],75.29,'The two field-service racks sit between the centre coil and pressure rooms. The torch paths remain outside the rooms on both sides.',44,undefined,'s')
@@ -58,7 +58,7 @@ top('droneline','Repair drone assembly',[4.294,34.823],[5.787,31.585,1.121],'The
 top('chassis','Chassis and tracks',[4.675,32.98],[5.11,31.712,1.19],'The bare side members on the left become a rolling chassis in the second fixture. A pair of end stops checks that the crawler will clear a service opening.',undefined,58)
 top('droneTest','Acceptance rollers',[5.529,33.037],[7.092,33.692,1.088],'Run the treads against braked rollers and check steering under load. The fixture carries a test frame. Working drones return to D1 after acceptance.',undefined,60)
 top('parts','Electronics bins',[5.238,33.976],[3.291,32.818,1.113],'Local fabrication can replace a frame or a cover. A failed imager, drive or logic module draws on the spares carried from port.')
-top('topside','Magazine passage',[0,40.815],[.18,46.358,1.17],'A dry passage runs between the forward banks. A crew member can read both sides without opening a magazine or crossing a launch cover.')
+top('topside','Refuge junction',[0,40.815],[.18,46.358,1.17],'Enter the relief cabins on either side before continuing between the new beds. A crew member can read both sides without opening a magazine or crossing a launch cover.')
 top('strikeWatch','Long-range indicators',[-.173,66.389],[.849,68.571,1.095],'The deep banks have separate telltales aft. A suspect indication goes to defence for isolation. The gallery has no firing control.',undefined,64)
 top('escapeTop','After descent',[0,69.679],[0,71.798,.567],'The third ladder descends just forward of the field room. It gives the repair party a way down after a casualty at the forward junction.')
 group='Service deck'
@@ -120,11 +120,11 @@ cut('afterPlan','After pressure rooms',[0,17.3,69.172],[0,-2,69.16],-1.05,'From 
 cut('repairPlan','Repair party route',[-14,7.31,76.549],[-7.624,-1.541,71.621],-.906,'A full-height passage runs from patch stores to the ready rack. Bed B5 separates it from the suit store. The two teams meet in the cooling aisle.',40,main+' beds')
 cut('robotPlan','Drone production',[5.147,8.183,35.632],[5.16,2.439,33.155],3.646,'A bare chassis enters the long bench at the inboard end. Track testing is outboard, beyond the cassette station. Components return to the bins opposite.',44,crown)
 cut('machinePlan','Parts manufacture',[4.192,8.154,35.992],[5.39,2.543,37.789],3.612,'Billet and polymer drawers feed separate machines. The access aisle stays open between the ladder landing and the clean assembly room.',44,crown)
-cut('offwatch','Crew commons',[-8.893,10.442,40.336],[-5.137,2.373,35.567],3.571,'The mess shares a partition with the exercise and listening room. Staggered meals let a six-person crew work around three seats.',47,crown)
+cut('offwatch','Crew commons',[-8.893,10.442,40.336],[-5.137,2.373,35.567],3.571,'The mess shares a partition with the exercise and listening room. Five places let the ten crew eat in two sittings.',47,crown)
 group='Structure'
 cut('frames','Load paths',[-54,29,21],[0,0,45],3.13,'Isolated structure study. The bow saddles hold the two fixed lines, the keel cradles support the beds and the after ties carry loads from the paired torches.',54,'frames thrust yoke breech')
 cut('yoke','Bore saddles',[-16,14,2.72],[-5.89,0,14.373],1.25,'The slideways run inside paired longitudinal members. Eleven transverse saddles support each tube. The orange collars leave a clear route for the side conduits.',45,'frames breech')
-cut('breech','Fixed rail breech',[-9.92,4.45,32.929],[-5.888,0,28.94],1.52,'The end drum finishes ahead of the port watch room. The two hard points take the load into the framing on either side of the tube.',44,'breech frames')
+cut('breech','Fixed rail breech',[-9.92,4.45,32.929],[-5.888,0,28.94],1.52,'The end drum finishes ahead of the port watch room. The striped datum measures one metre. The two hard points take the load into the framing on either side of the tube.',44,'breech frames')
 cut('receiver','Sled receiver',[4.436,8.718,26.97],[0,.02,31.799],1.371,'Four buffered guides line up the returning sled. The twin recovery drums are behind the crosshead between the watch rooms.',43,'yoke')
 cut('cradle','Keel cradles',[-16.489,11.904,47.69],[-3.4,-2.086,50.28],-.65,'Crossmembers fit below the flooded beds and the uprights land in the gaps beside them. This view strips away the pressure corridors.',45,'beds thrust')
 cut('thrust','Torch load ties',[.175,13.332,86.628],[8.634,-.24,81.134],2.052,'Four saddles bridge the gap from the field service space to the starboard torch pack. The narrow inboard members end before the cold restart enclosure.',41,'thrust drive')
@@ -143,7 +143,7 @@ cut('narrowBeds','B5 · After pair',[0,14.434,66.862],[0,-1,66.84],-.78,'The fin
 cut('coreS','Sensor processor',[8.58,6.982,29.138],[5.233,.884,33.23],1.445,'Starboard receives the picket and hull returns. A processor can compare observations when a link fails without carrying a second live copy of the ship.',39)
 cut('stores','Overhead stores',[-8.236,6.737,41.199],[-5.438,.945,37.539],1.445,'The low rack over the port cabin takes rations, linen and patches. A technician checks the contents from the service landing.',39)
 cut('winding','Field service rack',[9.792,8.905,79.665],[4.641,.488,76.398],2.376,'Each side has its own field service path. Both report to the same jump coil. Two service racks do not confer an independent second jump.',39,'loops drive')
-cut('nozzle','Torch core',[-21.336,13.51,88.787],[-12.573,.09,83.55],1.016,'Follow the port torch pack from its forward inlet to the after housing. Flight requires both an electrical allocation and expendable reaction mass.',43,'drive')
+cut('nozzle','Sprint feed and thrust ties',[-21.336,13.51,88.787],[-12.573,.09,83.55],1.016,'Look for the paired surge lines and orange keepers alongside the reinforced pack. Emergency command allows 11 g for 120 seconds. Flight requires both an electrical allocation and expendable reaction mass.',43,'drive')
 group='Mission'
 orbit('railtrain','Forward twin rails',[-15.581,11.094,26.641],[-5.91,5.813,36.292],'The trainable twin sits over the port crew rooms. Compare the low pedestal with the fixed bow line below it.',['battery'])
 orbit('beamguard','After beam guard',[20.055,-11.416,86.938],[12.754,-5.035,79.63],'The last ventral beam pair covers the approach below the torch housing. The nearby exhaust and friendly craft restrict the usable arc.',['battery'])
@@ -152,10 +152,30 @@ orbit('tracker','Outboard trackers',[26.996,-1.084,68.687],[21.928,-.087,70.309]
 orbit('decoy','Decoy shutters',[-24.129,8.351,55.924],[-18.511,2.706,58.91],'The shoulder bank covers the upper quarter. Count six shutters here and three matching banks distributed around the hull.')
 orbit('foreEyes','Bow tracking window',[3.513,-5.076,-5.727],[5.9,-1.403,.42],'The forward window looks along the fixed line from below the mouth. A separate return can confirm what the picket reported.')
 orbit('strikeBank','Open strike bank',[14.726,17.66,71.626],[4.197,4.073,66.997],'A single long-range bank has twenty-four positions. Both can open independently of the mixed cover groups.',['strike'])
-orbit('mixed','Forward mixed bank',[-14.768,17.529,41.78],[-5.028,4.175,44.974],'One six-by-six bank sits over the first two port beds. The mixed load is assigned across four such fields.',['forward'])
+orbit('mixed','Forward mixed bank',[-14.768,17.529,41.78],[-5.028,4.175,44.974],'The six covers stand behind B6 and its aft stop. Compare this single row with the 36-cell bank beyond it.',['forward'])
 orbit('withdrawal','Sled clear',[21.207,10.946,-53.437],[0,.4,-20.415],'Hammerfall leaves along the centreline. Its own energy reserve must cover the detached interval. The bow loses its shield until recovery.',['sled'])
 orbit('picketOut','Port picket away',[-52.255,13.563,22.562],[-33.411,4.779,35.128],'One scout craft can extend the observing baseline while the other remains docked. The returning picket has to be secured before transition.',['picketP'])
 
 // The slider changes the section height on all three decks together.
 group='Sections'
 cut('exploded','Three decks separated',[-74,39,40],[0,8.1,48],1.34,'From bottom to top, D1 holds the watches and bunks, D2 the inspection galleries and hull access tubes and D3 the mess and production shops. Slide the cut to lift the roofs. The vertical spacing here is for inspection only.',42,main+' upper '+service)
+
+group='Bridge'
+walk('throne','Captain’s chair',[-7.92,34.53],[-7.14,33.59,1.18],'Look for the amber side rails. The command seat and its controls rise together on a 180 mm platform. The aisle behind the seat stays open for watch changes.',[],'deck',73)
+stations.push({id:'plot',seat:'captain',title:'Common command plot',group,mode:'walk',zone:'deck',eye:[-7.14,-1.417,33.28],target:[-7.14,-1.853,32.56],fov:55,text:'Flight and Operations share this return estimate. Change posture or isolate an after bank in Mission to compare the watch picture. Contacts belong to the exercise.'})
+group='Quarters'
+top('reliefBerths','Port relief cabin',[-5.05,42.53],[-6.78,41.20,.93],'Berths 07 and 08 sit across the aisle from the third washroom. Each sleeper has a restraint, a reading light and a screen. Two more bunks face the starboard casualty station.',[],68)
+group='Off watch'
+top('dryStore','Ration lockers',[5.53,42.04],[3.54,42.69,1.03],'Twenty sealed drawers carry the additional dry ration packs. The galley and these lockers together supply 960 person-days. Keep the raft hatch clear when taking stores.',[],69)
+group='Rescue'
+top('raft','Forward escape station',[3.88,42.46],[3.23,41.43,1.66],'Find two suits and six survival wraps. The overhead ring leads to the starboard raft. Its port twin has a separate release. Each takes six people.',[],78)
+group='Sections'
+cut('citadel','Command protection',[-19,14,21],[-2,-.62,36.53],3.96,'The two inner shells sit on opposite sides of the receiver. Flight ends at station 35.05. The first launch sleeves begin at 48.216, beyond the refuge, two stops and B6.',49,main+' protection cells yoke')
+group='Tankage'
+cut('fuelCrown','Crown beds B6',[-11.34,12.71,37.19],[-3.52,2.14,45.78],3.78,'The short upper liners add 40 tonnes each. A transverse stop at each end separates them from the relief cabins and the six remaining covers on each side.',46,'beds protection upper cells')
+group='Machinery'
+cut('converter','Forward converter',[5.8,-1.24,51.11],[10.82,.64,45.4],2.81,'At eye level in the starboard crossing with the intervening wall cut away. The 8.80 m machine stretches forward to station 41.02. Isolating it removes 450 GW and its remaining rod.',73,'power')
+group='Flight'
+orbit('sledCheck','Sled recovery gear',[-5.2,5.03,-14.44],[0,.19,-8.25],'Inspect the recovery rails and shield carrier before restoring the bow. A missing sled needs replacement at a berth.',['sled'],45)
+group='Arrival'
+stations.push({id:'transferLine',mode:'orbit',group,title:'Connected water line',env:'berth',open:['fuelS'],eye:[8.9,-7.68,40.52],target:[6.47,-5.27,43.35],fov:51,text:'The shore crew bonds the fitting and connects a water hose after the cover opens. Check the separate carbon connection before booking any increase in torch reserves.'})

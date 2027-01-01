@@ -2,37 +2,37 @@ import {byId,aliases} from './views.js'
 
 // One sequence for the picker, arrow keys, touch gestures and gallery.
 const groups={
- 'Flight':'orbit ringplane stern fittorchS fitfinS flank moonpass fitintake5P bow hammerfall withdrawal foreEyes underside scoops jovian escort alongside',
- 'Mission':'debris railtrain fitR2S battery fitB2P beamguard emfaces fitemForeP tracker decoy payload fitforwardS strikeBank pickets picketOut fitpicketS',
- 'Arrival':'cloudbreak lowpass landed apronBow gear fitgear1S apronkeel fitanchor2S fitscoopP refuel fitreact2P aftercanisters lift fitlift liftride walkout ride',
+ 'Flight':'orbit ringplane stern fittorchS fitfinS flank moonpass bow hammerfall sledCheck withdrawal foreEyes underside scoops jovian escort alongside',
+ 'Mission':'debris railtrain battery fitB2P beamguard emfaces tracker decoy payload fitforwardS strikeBank pickets picketOut',
+ 'Arrival':'cloudbreak lowpass landed apronBow gear apronkeel fitanchor2S refuel transferLine aftercanisters lift liftride walkout ride',
  'Orbital transfer':'approach collar dock dockshaft transfer',
- 'Bridge':'command seatPilot seatNavigation seatCaptain watch seatSensor seatSystems seatOperations watchHall backuphelm',
- 'Main deck':'junction ladderP companion berth locker wash berths shutter',
- 'Off watch':'mess pantry galley board exercise quiet library',
- 'Rescue':'medical trauma suits manifold rescuePacks',
+ 'Bridge':'command throne seatPilot seatNavigation seatCaptain plot watch seatSensor seatSystems seatOperations watchHall backuphelm',
+ 'Quarters':'junction ladderP companion berth locker wash berths reliefBerths shutter',
+ 'Off watch':'mess pantry dryStore galley board exercise quiet library',
+ 'Rescue':'medical aidRoute trauma suits manifold rescuePacks raft',
  'Signals':'relayS radio mail',
  'Damage control':'dcport patchPanel crawlerBay bench workshop toolroom',
  'Fabrication':'fabrication printer materials lathe droneline chassis droneTest parts',
  'Pressure hull':'spine seal bypassP resupplyP afterCross drivewatch',
  'Life support':'serviceFore airPlant reclaim aftLadder',
- 'Service deck':'serviceRun galleryP jtwingP junctionLow galleryS jtwingS',
- 'Upper deck':'topside strikeWatch escapeTop',
- 'Engineering':'engineering control diagnostics aftPlant',
- 'Sections':'section deckplan upperdeck serviceDeck quartersSlice rackSlice liftSlice exploded',
- 'Tankage':'plant tankage liner life',
- 'Machinery':'breech receiver magazine sleeves pulse drive thermal winding'
+ 'Service deck':'serviceRun galleryP galleryS',
+ 'Upper deck':'topside',
+ 'Engineering':'engineering control diagnostics',
+ 'Sections':'section bridgeSlice watchPlan citadel deckplan upperdeck serviceDeck quartersSlice rackSlice liftSlice exploded',
+ 'Tankage':'plant tankage fuelCrown liner life',
+ 'Machinery':'breech receiver magazine sleeves pulse converter nozzle drive thermal winding'
 }
 
 // Direct links, Access and the engineering overlays can open narrower studies.
 // Anchor their previous/next controls in the corresponding public subject.
 const studies={
- 'command':'flightHall bridgeSlice',
- 'watch':'watchPlan watchService',
+ 'command':'flightHall',
+ 'watch':'watchService',
  'section':'longitudinal transverse stack frames',
  'upperdeck':'upperForward spineSlice',
  'quartersSlice':'quarters offwatch',
  'wash':'washS',
- 'medical':'aidRoute aidPlan',
+ 'medical':'aidPlan',
  'suits':'fithatchP fithatchS',
  'relayS':'fittrunk',
  'fitpicketS':'fitpicketP',
@@ -46,7 +46,7 @@ const studies={
  'life':'support stores',
  'serviceRun':'jtbowP foreHarness jtbowS',
  'junctionLow':'jtwaistS junctions jtwaistP',
- 'jtwingP':'jtkeelP aftHarness',
+ 'galleryP':'jtwingP jtkeelP aftHarness',
  'jtwingS':'jtkeelS',
  'thermal':'fitventP fitthermalP fitventS fitthermalS',
  'rackSlice':'wellSlice',
@@ -61,7 +61,7 @@ const studies={
  'plant':'plantSlice core processor coreS shield',
  'pulse':'routing separation press restart',
  'winding':'coilSlice',
- 'drive':'thrust nozzle',
+ 'drive':'thrust',
  'fittorchS':'fittorchP fittransomP fittransomS',
  'fitintake5P':'fitintake1P fitintake2P fitintake3P fitintake4P fitintake5S fitintake4S fitintake3S fitintake2S fitintake1S',
  'hammerfall':'fitsled',
@@ -78,6 +78,11 @@ const studies={
  'transfer':'transferLock',
  'fitfinS':'fitfinP fitcool1S fitcool1P fitcool2P fitcool2S',
  'dock':'fitdock'
+}
+// Preserve every specialist bookmark, including the studies of a former stop.
+for(const [id,parent] of Object.entries({'fitintake5P': 'flank', 'fitscoopP': 'scoops', 'fitpicketS': 'pickets', 'fitR2S': 'railtrain', 'fitemForeP': 'emfaces', 'fitgear1S': 'gear', 'fitlift': 'lift', 'fitreact2P': 'aftercanisters', 'aftPlant': 'engineering', 'junctionLow': 'serviceRun', 'jtwingS': 'galleryS', 'escapeTop': 'aftLadder', 'strikeWatch': 'topside'})){
+ studies[parent]=[studies[parent],id,studies[id]].filter(Boolean).join(' ')
+ delete studies[id]
 }
 const position=new Map()
 export const catalog=[]

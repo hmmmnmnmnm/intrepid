@@ -5,7 +5,7 @@ import escortJpg from './vigilant.jpg'
 import './fleet.css'
 const ships=[
  ['Intrepid','SC-07','Deep survey scout','88.2 m',scout],
- ['Vigilant','R13','Picket destroyer','96 m','data:image/jpeg;base64,'+btoa(String.fromCharCode(...escortJpg))]
+ ['Vigilant','R14','Picket destroyer','96 m','data:image/jpeg;base64,'+btoa(String.fromCharCode(...escortJpg))]
 ]
 const shared = new Set('orbit stern bow deckplan command refuel canisters gear apronkeel tankage water payload magazine walkout ride suits bridge'.split(' '))
 export function fleet(root,index,otherPage) {
@@ -62,7 +62,8 @@ export function fleet(root,index,otherPage) {
    const [id,q]=location.hash.slice(1).split('?'),env=new URLSearchParams(q).get('env')
    const sharedEnv=env && env!=='dock'?'?env='+encodeURIComponent(env):''
    rows[index].href=location.href
-   const target=id==='landed'?'surface':id==='surface'?'landed':shared.has(id)?id:'orbit'
+   const pairs={landed:'surface',surface:'landed',galley:'galley',intake:'scoops',scoops:'intake'}
+   const target=pairs[id]||(shared.has(id)?id:'orbit')
    rows[1-index].href=otherPage+'#'+target+sharedEnv
    trigger.setAttribute('aria-expanded','true');panel.showModal();rows[index].focus()
  }

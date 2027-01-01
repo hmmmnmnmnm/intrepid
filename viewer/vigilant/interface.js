@@ -24,7 +24,7 @@ export function controls(root,canvas,state,on,act){
  const $=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)]
  const show=(s,yes)=>$(s).hidden=!yes, write=(s,value)=>{const el=$(s);if(el.textContent!==value)el.textContent=value}
  const pressed=(b,p)=>b.setAttribute('aria-pressed',!!p)
- for(const el of all('.iv-name'))el.innerHTML='<svg class="iv-wordmark" viewBox="0 0 167 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h6l6 12L18 0h6l-9 16H9ZM30 0h5v16h-5ZM46 0h17v4H47v8h11v-2h-6V7h11v9H45l-3-3V3ZM71 0h5v16h-5ZM84 0h5v12h13v4H84ZM106 16l9-16h7l9 16h-6l-1.5-3h-10l-1.5 3Zm9-6h7l-3.5-7ZM135 16V0h5l10 10V0h5v16h-5L140 6v10ZM159 0h21v4h-8v12h-5V4h-8Z" transform="scale(.927 1)"/></svg><span class="iv-registration"><b>R13</b>Picket destroyer</span>'
+ for(const el of all('.iv-name'))el.innerHTML='<svg class="iv-wordmark" viewBox="0 0 167 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h6l6 12L18 0h6l-9 16H9ZM30 0h5v16h-5ZM46 0h17v4H47v8h11v-2h-6V7h11v9H45l-3-3V3ZM71 0h5v16h-5ZM84 0h5v12h13v4H84ZM106 16l9-16h7l9 16h-6l-1.5-3h-10l-1.5 3Zm9-6h7l-3.5-7ZM135 16V0h5l10 10V0h5v16h-5L140 6v10ZM159 0h21v4h-8v12h-5V4h-8Z" transform="scale(.927 1)"/></svg><span class="iv-registration"><b>Picket</b>Destroyer · R14</span>'
  $('.iv-brand').setAttribute('aria-label','Vigilant, return to orbit')
  write('.iv-failure h2','Unable to display Vigilant')
  $('.iv-failure>div').innerHTML='<button class="iv-retry">Reload viewer</button><a href="guide/index.html">Plans</a><a download href="Vigilant.glb">Model</a>'
@@ -92,7 +92,7 @@ export function controls(root,canvas,state,on,act){
  for(const t of [...names].sort())tank.add(new Option(t,t))
  const chairs=$('.iv-stations')
  chairs.replaceChildren(...spec.seats.map(s=>new Option(s.title,s.id)))
- let panel,trigger,active,map=false,toastTimer
+ let panel,trigger,active,map=true,toastTimer
  const toast=document.createElement('output')
  toast.className='r-toast iv-bar';toast.hidden=true;$('.iv-surface').append(toast)
  function notify(message){toast.textContent=message;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,3300)}
@@ -218,7 +218,7 @@ export function controls(root,canvas,state,on,act){
    weapons.current(state.view)
    if(registry.locate())map=true
    const title=state.start?.entry.title||state.view.title
-   write('.iv-category>b',active.group)
+   write('.iv-category>b',state.id===active.id?active.group:'Related view')
    write('.iv-category>span',twoDigits(active.index+1)+' / '+twoDigits(views.length))
    write('.iv-title',title)
    chooser.setAttribute('aria-label','Choose view, '+title)
@@ -236,7 +236,7 @@ export function controls(root,canvas,state,on,act){
    $('.iv-location').setAttribute('aria-label','Location, '+env.title)
    $('.iv-location').innerHTML=symbol(env.id)+'<span>Location<b>'+env.title+'</b></span>'+icon('up')
    for(const b of all('[data-env]'))b.dataset.env===env.id?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current')
-   show('.iv-tank',['tankage','water','liner','narrowBeds','cradle'].includes(state.id))
+   show('.iv-tank',['tankage','fuelCrown','water','liner','narrowBeds','cradle'].includes(state.id))
    show('[data-covers]',state.mode!=='walk'&&!state.view.only&&$('.iv-tank').hidden&&!state.view.env&&!state.view.formation&&!state.gateIndex.forward.blocked)
    show('[data-lift]',state.landed&&state.mode==='orbit')
    show('[data-tool=lock]',!!canvas.requestPointerLock);show('[data-tool=chase]',!!state.seat);show('[data-tool=ghost]',!state.seat)

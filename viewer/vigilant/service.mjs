@@ -153,11 +153,11 @@ dialog p{font:13px/1.6 var(--mono)}
 `
 export function service(){
  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+
- '<meta name="theme-color" content="#080e16"><title>Vigilant R13 · Service index</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="flight.css"><style>'+style+'</style></head><body>'+
+ '<meta name="theme-color" content="#080e16"><title>Vigilant R14 · Service index</title><link rel="icon" href="mark.svg"><link rel="stylesheet" href="flight.css"><style>'+style+'</style></head><body>'+
  '<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>'+Object.keys(deckName).map(base).join('')+'</defs></svg>'+
  '<header class="mast"><div class="frame bar"><a class="brand" href="index.html"><img src="mark.svg" alt="" width="38" height="38">Field guide</a>'+
  '<nav><a href="index.html#plans">Deck plans</a><a href="gallery.html">Gallery</a><a href="service.html" aria-current="page">Service index</a></nav><a class="entry" href="../index.html#serviceDeck">3D viewer ↗</a></div></header>'+
- '<main class="frame register"><div class="introduction"><div><p class="folio"><span></span>Vigilant R13 <i></i> Survey Command</p><h1>Service index</h1>'+
+ '<main class="frame register"><div class="introduction"><div><p class="folio"><span></span>Vigilant R14 <i></i> Survey Command</p><h1>Service index</h1>'+
  '<div class="counts"><b>'+spec.compartments.length+'</b> spaces &nbsp; / &nbsp; <b>'+spec.access.length+'</b> equipment stops</div></div>'+
  '<div><p>Choose a stop to inspect it in 3D or follow the gold line from the nearest ladder. Press <strong>I</strong> to operate a door and <strong>J</strong> for ship access. Stations run aft from the bow. Hull heights refer to the muzzle axis. Routes assume the doors can open and the boarding lift is aboard.</p>'+
  '<div class="key"><span>← Bow</span><span><i></i>Ladder</span><span><i class="end"></i>Stop</span><span>Port above</span></div></div></div>'+

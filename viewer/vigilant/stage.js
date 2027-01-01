@@ -1,3 +1,4 @@
+import {makeCollection} from './collection.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
@@ -34,25 +35,6 @@ async function load(index){
  }
  await MeshoptDecoder.ready
  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'')).scene
-}
-function tracks(scene){
- const position=new T.BufferAttribute(new Float32Array(960*3),3),geom=new T.BufferGeometry()
- geom.setAttribute('position',position)
- const seeds=Array.from({length:960},()=>[Math.random(),Math.random()-.5,Math.random()-.5])
- const sprite=document.createElement('canvas');sprite.width=sprite.height=32
- const ctx=sprite.getContext('2d'),gradient=ctx.createRadialGradient(16,16,0,16,16,16)
- gradient.addColorStop(0,'#fff');gradient.addColorStop(.23,'#ffffff90');gradient.addColorStop(1,'#ffffff00')
- ctx.fillStyle=gradient;ctx.fillRect(0,0,32,32)
- const mist=new T.Points(geom,new T.PointsMaterial({map:new T.CanvasTexture(sprite),size:.094,transparent:true,opacity:.64,depthWrite:false,color:0xffdfaa,blending:T.AdditiveBlending}))
- mist.frustumCulled=false;scene.add(mist)
- return (active,t)=>{
-   mist.visible=active
-   if(active)seeds.forEach(([q,a,b],i)=>{
-     const d=(q*22+22-(t*15)%22)%22
-     position.setXYZ(i,(i%2?1:-1)*10.38+a*(2+d*.44),-4.47+b*(.52+d*.195),36.6-d)
-   })
-   if(active)position.needsUpdate=true
- }
 }
 const serviceSystems=new Set(['serviceDeck','stations','tubes','harness'])
 const networkSystems=new Set([...serviceSystems,'ordnance','distribution','ladders'])
@@ -106,7 +88,7 @@ export async function stage(canvas,state,camera,progress){
    yard=apron;scene.add(apron);prev=''
  }
  const fog=new T.FogExp2(0x17283c,.00365)
- const bed=tracks(scene),cutPlane=new T.Plane(v(0,-1,0),0)
+ const collect=makeCollection(scene,grain,spec),cutPlane=new T.Plane(v(0,-1,0),0)
  const lamp=new T.PointLight(0xd4e8ff,5,9,1.6);scene.add(lamp)
  const feedCamera=new T.PerspectiveCamera(68,3.529,.1,2200);feedCamera.layers.set(1)
  const feeds=new Map(),desks=[],parts=[],clickable=[],tanks=[]
@@ -115,6 +97,19 @@ export async function stage(canvas,state,camera,progress){
  const hull=await load(0)
  progress(75)
  scene.add(hull)
+ // Temporary shore equipment belongs to the berth. Show the connector only after full travel.
+ const hose=new T.Group(),scaleBar=new T.Group()
+ scene.add(hose,scaleBar)
+ const trim=(parent,geo,xyz,c)=>{const x=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.54,metalness:.3}))
+   x.position.set(...xyz);parent.add(x);x.castShadow=x.receiveShadow=true;return x}
+ for(const [y,r,h,c] of [[-4.19,.222,.168,0xc9cbd0],[-4.32,.191,.131,0xd99237],[-4.52,.173,.279,0x354154],[-4.68,.169,.06,0xdf9b33]]){
+   trim(hose,new T.CylinderGeometry(r,r,h,36),[6.5,y,43.37],c)
+ }
+ const curve=new T.CatmullRomCurve3([[6.5,-4.65,43.37],[6.5,-5.58,43.37],[6.64,-7.77,43.61],[7,-8.57,44.05],[7.93,-8.86,44.92],[12,-8.86,47.55],[25,-8.86,46]].map(p=>new T.Vector3(...p)))
+ trim(hose,new T.TubeGeometry(curve,160,.132,16,false),[0,0,0],0x254c69)
+ for(let i=0;i<8;i++)trim(hose,new T.CylinderGeometry(.145,.145,.039,32),[6.5,-4.78-i*.079,43.37],i===6?0xdda751:0x778693)
+ for(let i=0;i<10;i++)trim(scaleBar,new T.BoxGeometry(.099,.056,.066),[-6.37+i*.1,1.44,31.14],i%2?0xfed681:0x15232c)
+
  const updateFinish=fitMaterials(hull,scene,spec,grain)
  const context=mountNetworkContext(canvas,hull,spec)
  for(const obj of [...hull.children]){
@@ -273,6 +268,8 @@ export async function stage(canvas,state,camera,progress){
    const sink=state.landing?-(1-smooth(state.pose.gear))*10:0
    floor.position.y=spec.apron+sink
    if(yard?.isObject3D)yard.position.y=spec.apron+5+sink
+   hose.visible=state.id==='transferLine'&&state.landed&&state.pose.fuelS===1
+   scaleBar.visible=state.id==='breech'&&cut
    const {axis,only}=state.view
    if(axis==='x')cutPlane.normal.set(1,0,0)
    else if(axis==='s')cutPlane.normal.set(0,0,1)
@@ -281,7 +278,7 @@ export async function stage(canvas,state,camera,progress){
    const bankOpen=state.pose.forward>0||state.pose.aft>0||state.pose.strike>0
    for(const {obj,tags,origin,plug} of parts){
      const g=tags.gate
-     obj.visible=(!tags.shell||!cut&&!walk||state.zone==='apron')&&
+     obj.visible=!(g==='sled'&&state.order.lost)&&(!tags.shell||!cut&&!walk||state.zone==='apron')&&
        (tags.layer!=='inside'||walk||cut||state.landed||state.environment==='dock'||
          (bankOpen&&(tags.system==='cells'||tags.system==='ordnance')))&&
        (g!=='station'||state.environment==='dock')&&(g!=='apron'||state.landed)
@@ -335,7 +332,7 @@ export async function stage(canvas,state,camera,progress){
    else axes.identity()
    if(place==='belt'&&!belt)belt=makeBelt(scene,grain,sun,axes)
    belt?.update(place==='belt'&&!cut,clock)
-   bed(place==='jovian'&&state.id!=='scoops'&&state.pose.scoops===1&&!cut,clock)
+   collect(state,clock)
    if((inside||cut)&&clock-lastWatch>=.10){
      lastWatch=clock
      for(const desk of desks)desk.updateWatch(state)

@@ -148,7 +148,8 @@ export function createPicker({ picker, presets, chart, on, select, keys = defaul
   function filter() {
     const query = normalize(search.value)
     const words = query.split(/\s+/).filter(Boolean)
-    visible = words.length ? views.filter(view => words.every(word => view.terms.includes(word))) : views
+    const ordinal = /^#?0*([1-9][0-9]*)$/.exec(search.value.trim())
+    visible = ordinal ? views.filter(view => view.index + 1 === Number(ordinal[1])) : words.length ? views.filter(view => words.every(word => view.terms.includes(word))) : views
     const included = new Set(visible)
     const sections = new Set(visible.map(view => view.group))
     for (const view of views) view.button.hidden = !included.has(view)

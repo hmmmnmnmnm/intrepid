@@ -90,9 +90,9 @@ shot('fixedS','Starboard rail stop',[-2.77,3.28,-4.47],[0,.1,.88],43,
 // Magazine banks. Two eyes are down among the rows. The oblique sections
 // show how the mixed and strike sleeves occupy the hull below the lids.
 shot('forwardP','Forward row hinges',[4.37,4.38,-2.7],[1.1,0,-.65],45,
- 'Look across the port mixed bank at the narrow gaps between six rows of independently fitted closures.',bay('forward'))
-shot('forwardS','Forward cell field',[-2.55,9.12,-6.53],[-.22,.02,-.49],48,
- 'Seen from the bow side, each row on the starboard bank contains six mixed cells.',{...bay('forward'),...moon})
+ 'Look across the port mixed bank at the last row of six independently fitted closures.',bay('forward'))
+shot('forwardS','Short forward bank',[-2.55,9.12,-6.53],[-.22,.02,-.49],48,
+ 'Seen from the bow side, six cells remain aft of the two protected B6 liners.',{...bay('forward'),...moon})
 shot('aftP','Aft sleeve depth',[7.47,3.05,4.74],[.7,-1.61,.18],44,
  'This section removes the skin around the port bank. Compare the height of a cell with the row pitch.',cut(4.25,'cells ordnance'))
 shot('aftS','Aft bank coaming',[5.65,7.53,9.65],[0,0,-.84],44,

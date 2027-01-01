@@ -11,12 +11,12 @@ const sheets={
  service:['D2 · Service deck','Midships detail. Follow D2 across the beds to the galleries or out through the tube doors. The lower strip shows D3 above the same stations. See the service index for routes beyond the galleries.','galleryP'],
  upper:['D3 · Upper rooms','The ladders rise from D1 through D2 behind the sled receiver. Follow the broken lines to the mess on the port side or the machine shop to starboard. The two sliding doors separate the forward rooms.','mess'],
  rescue:['D1 · After stations','Bow up. Follow the locker galleries past the narrow beds to the two aft watch rooms. The lift, transfer trunk and field controls have separate thresholds.','resupplyP'],
- longitudinal:['Long sections','Two port cuts at a common scale. A passes through a fixed gun, the covered watch room and three rows of sleeves. B passes through the plant faces and torch. The outlines include stowed fittings.','breechP'],
- transverse:['Fore sections','Looking forward. C crosses both watch rooms. D cuts the first pair of beds below twelve mixed-load sleeves. The broken horizontal line marks muzzle height.','coreP'],
+ longitudinal:['Long sections','Two port cuts at a common scale. A passes through a fixed gun, the protected watch room, the relief cabin, the B6 liner and three banks of sleeves. B passes through the plant faces and torch. The outlines include stowed fittings.','breechP'],
+ transverse:['Fore sections','Looking forward. C crosses both watch rooms. D cuts the relief cabins over the first pair of beds. The broken horizontal line marks muzzle height.','coreP'],
  after:['Aft sections','Looking forward. E crosses the lift, rescue bays, locker galleries and stacked heat and pulse equipment. F crosses the jump plant between the two torches.','storeP'],
  battery:['Battery','Both faces projected. Solid circles locate upper twins and dashed circles locate lower twins. Diamonds mark tracking windows. Violet bars mark array faces. Symbols identify centres and do not show clearance.','breechP'],
- magazine:['Magazines','Numbering runs inboard to outboard, then aft. Select a sleeve for its location and depth. Each mixed bank has 36 positions. Each strike bank has 24.','ForwardP01'],
- tankage:['Tankage','The ten B liners share 1,120 tonnes of graphite and water. The W pair serves the crew. Select B2P for a cut through the screened bed.','B2P'],
+ magazine:['Magazines','Numbering runs inboard to outboard, then aft. Select a sleeve for its location and depth. Each forward strip has six positions. Each after bank has 36. Each strike bank has 24.','ForwardP31'],
+ tankage:['Tankage','The twelve B liners share 1,200 tonnes of graphite and water. The W pair serves the crew. Select B2P for a cut through the screened bed.','B2P'],
  systems:['Power & drive','Longitudinal buses pass above the centre passage. Follow a cross-tie out to a pair of converters. Each cold line enters a transverse manifold ahead of its torch.','gen1P'],
  heat:['Cooling','The upper pipe carries the return. The primary sits directly below it. The two side elevations between the banks separate the pipes at true height and station.','storeP'],
  access:['Dock & apron','Keel fittings projected from above. The pad symbols show contact footprints. The circular collar has a 1.556 m clear bore. Choose a supply port to inspect it with the cover open.','dock']
@@ -55,14 +55,14 @@ for(const side of ['P','S']){
  }
  const l=p?-3.8:1.2;
  add('crew','work'+side,p?'EVA & utility':'Workshop',['','crew',l,62.74,-2.86,l+2.6,70.80,-.30],p?'suits':'workshop',p?'Use the port space to prepare the surface party and inspect equipment before entering the lift.':'Stow loose tools and retain the centre aisle for passage to the after lock.',p?'EVA':'W/S');
- for(let i=1;i<=5;i++){
+ for(let i=1;i<=6;i++){
    const id='B'+i+side, box=read('Bed '+i);
-   const t=add('tankage',id,id+' · '+sideName+' bed',box,(id==='B2P'?'liner':'tankage')+'?tank='+id,'Screened graphite pellets and torch water share this bed. Match the opposite tank before proceeding aft.',id);
+   const t=add('tankage',id,id+' · '+sideName+' bed',box,(id==='B2P'?'liner':i===6?'fuelCrown':'tankage')+'?tank='+id,'Screened graphite pellets and torch water share this bed. Match the opposite tank before proceeding aft.',id);
    const net=(t.x2-t.x1-.16)*(t.b-t.a-.16)*(t.z2-t.z1-.16);
    t.net=net;t.cap=net*.95*.999118;
    tanks.push(t);
  }
- add('tankage','W'+side,word+' crew water',read('Crew water'),'water?tank=W'+side,'Isolated potable supply. The box marks the tank allocation. No part of this volume counts toward the 1,120 t torch order.','W'+side);
+ add('tankage','W'+side,word+' crew water',read('Crew water'),'water?tank=W'+side,'Isolated potable supply. The box marks the tank allocation. No part of this volume counts toward the 1,200 t torch order.','W'+side);
  for(const [id,name,stem,view,desc,code] of [
    ['gen1','forward converter','Forward converter','engineering','450 GW plant. Isolate its rod and prove the field down before exchange.','G1'],
    ['gen2','aft converter','After converter','plant','Second pair, each on its own 5.2 kg cartridge. The 15% heel stays under the clamps.','G2'],
@@ -85,7 +85,7 @@ for(const side of ['P','S']){
    const view=i===1?(p?'forwardport':'canisters'):(p?'aftercanisters':'afterstarboard');
    service(key,word+(i===1?' forward':' aft')+' rod','plant',dir*11,s,.854,.88,-4.12,view+'?open='+key,'One keyed crystal cartridge. Isolate the corresponding 450 GW machine, exchange one rod, seat and verify before moving on.');
  }
- service('intake'+side,word+' scoop','scoop',dir*10.38,36.57,1.875,.646,-4.463,'scoops','The mouth is 1.875 m wide and 0.646 m high. Both sets of six shutters share one methane processor.');
+ service('intake'+side,word+' scoop','scoop',dir*10.38,36.57,1.875,.646,-4.463,'scoops','The mouth is 1.875 m wide and 0.646 m high. Both sides share the same 2.5 t/h processing limit.');
  for(const [i,x,s] of [[1,3.05,31.68],[2,11.6,53.8],[3,6.3,75.75]]){
    service('gear'+i+side,word+' landing pad '+i,'gear',dir*x,s,2.1,2.8,-9,'gear','One of three mirrored pairs. Verify apron bearing capacity, extension and individual contact before unloading.',String(i));
  }
@@ -97,17 +97,17 @@ for(const [stem,id,desc] of [['Jump coil','jump','The 100 GW jump field holds 45
 }
 for(const [i,box] of D.boxes.entries())if(box[1]==='cell'){
  const [bank,_,index,side]=box[0].split(' ');
- add('magazine',bank+side+index,bank+' '+side+' · cell '+index,box,'magazine',bank==='Strike'?'Long-range sleeve in one of two 24-round banks. Verify the door and clearance before any launch.':'One mixed-load sleeve in a bank of 36. Keep covers seated in the berth and during jump.');
+ add('magazine',bank+side+index,bank+' '+side+' · cell '+index,box,'magazine',bank==='Strike'?'Long-range sleeve in one of two 24-round banks. Verify the door and clearance before any launch.':bank==='Forward'?'One of six surviving positions behind B6.': 'One mixed-load sleeve in a bank of 36. Keep covers seated in the berth and during jump.');
 }
 service('dock','Orbital collar','slot',0,68.61,2.372,2.372,-4.57,'docking','The 1.556 m clear bore matches the scout. The arm approaches from below. Confirm full capture before cycling the outer leaves.','','circle');
 service('lift','Boarding lift','slot',0,64.415,1.94,3.05,-2.86,'lift','The car descends to 0.20 m above the apron. Seal the shared aft gate and forward passage before moving.','L');
 const cap=tanks.reduce((sum,b)=>sum+b.cap,0);
 for(const b of tanks){
- b.load=1120*b.cap/cap;
+ b.load=b.id.startsWith('B6')?40:1120*b.cap/tanks.filter(t=>!t.id.startsWith('B6')).reduce((n,t)=>n+t.cap,0);
  b.graphite=b.load*.51/.999118;
  b.litres=(b.load-b.graphite)*1000/.9982;
 }
-if(Math.abs(cap-1150.11635)>.01||items.magazine.length!==192)throw Error('Review register geometry');
+if(Math.abs(cap-1251.42118)>.01||items.magazine.length!==132)throw Error('Review register geometry');
 
 // Each row retains its measured box in (X, station, Z), even on an elevation.
 // Seats use the footprint of the console and seat rails together.
@@ -182,8 +182,10 @@ add('rescue','drivewatch','Drive lock',base('access',-1,70.42,1,72.07),'drivewat
 function upper(id,label,x1,a,x2,b,view,desc,kind='crew'){
  return add('upper',id,label,base(kind,x1,a,x2,b,1.57,3.82),view,desc);
 }
+upper('reliefBerths','D3 · Port refuge',-8.19,40.72,-1,43.38,'reliefBerths','Berths 07 and 08, washroom 3, two suits and the port raft.');
+upper('dryStore','D3 · Starboard refuge',1,40.72,8.19,43.38,'dryStore','Berths 09 and 10, survival gear, dry stores and a casualty restraint. The starboard raft lies above the aisle.');
 upper('companion','D3 · Landing',-2.68,37.18,2.68,39.76,'companion','Both ladders rise from the forward junction. Turn aft of the trunk to cross into the mess or the shop. Keep the landing clear of stock.','access');
-upper('mess','D3 · Mess',-7.68,35.45,-2.68,39.76,'mess','Three places surround the table. Magnetic pieces hold the game in position during a change of thrust. A pantry backs onto the sports room. The small galley below serves the working watch.');
+upper('mess','D3 · Mess',-7.68,35.45,-2.68,39.76,'mess','Five places surround the table. Magnetic pieces hold the game in position during a change of thrust. A pantry backs onto the sports room. The small galley below serves the working watch.');
 upper('exercise','D3 · Recreation',-7.68,31.14,-2.68,35.45,'exercise','The cycle sits against the port wall. A crewmember can use the forward desk without blocking the passage to the mess.');
 upper('fabrication','D3 · Fabrication',2.68,35.45,7.68,39.76,'fabrication','Load stock from the after lockers. Print the blank at the forward wall and finish the mating surfaces at the outboard lathe. Carry the cleaned part forward for fitting.');
 upper('droneline','D3 · Drone assembly',2.68,31.14,7.68,35.45,'droneline','Inboard bins feed the D8 chassis, drive and link jigs from left to right. Test the assembled unit at the outboard stand before sending it below.');
@@ -228,7 +230,7 @@ passage('airPlant','D2 · Air plant',-8.36,61.19,-1,62.58,'airPlant','Five pairs
 passage('reclaim','D2 · Waste recovery',1,61.19,8.36,62.58,'reclaim','Waste treatment is on the opposite side from the air plant. Access is from the service passage just forward of the last pair of beds.');
 for(const id of ['ladderP','ladderS'])copyTo('service',lookup('upper',id),{view:'serviceFore'});
 copyTo('service',lookup('upper','companion'),{view:'upperForward',strip:true});
-passage('topside','D3 · Upper passage',-1,39.76,1,62.66,'topside','The two mixed banks flank this walk. Stay on the centreline to reach the strike watch and the after ladder.',true);
+passage('topside','D3 · Upper passage',-1,39.76,1,62.66,'topside','The two refuge cabins open off this walk before the beds and launch banks. Stay on the centreline to reach the strike watch and the after ladder.',true);
 passage('strikeWatch','D3 · Strike watch',-1,62.66,1,72,'strikeWatch','The deeper strike sleeves flank the last stretch of passage. The after ladder returns to the drive lock below.',true);
 const aftTrunk=add('service','ladderA','After ladder',base('access',-.48,70.69,.48,71.79,-2.86,1.57),'aftLadder','The single after trunk links the D1 drive lock, D2 service passage and the D3 strike watch. Forward there are two separate ladders.');
 copyTo('service',aftTrunk,{id:'ladderTop',strip:true,view:'upperdeck',label:'D3 · After descent'});
@@ -893,7 +895,7 @@ function draw(row){
  }
  const unit=w*(narrow?.022:.0171);
  const head=w*(narrow?.0305:.019),scale=w>65?10:w>26?5:w>12?2:1;
- let g='<svg xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="'+esc(sheets[sheet][0])+' drawing. Arrow keys select a part. Enter inspects." viewBox="'+[x,y,w,h].map(round).join(' ')+'"><title>Vigilant R13 · '+esc(sheets[sheet][0]+' · '+row.label)+'</title>';
+ let g='<svg xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="'+esc(sheets[sheet][0])+' drawing. Arrow keys select a part. Enter inspects." viewBox="'+[x,y,w,h].map(round).join(' ')+'"><title>Vigilant R14 · '+esc(sheets[sheet][0]+' · '+row.label)+'</title>';
  g+='<defs><pattern id="hatch" width=".43" height=".43" patternUnits="userSpaceOnUse">'+rect(0,0,.43,.43,'#102b3c','none',0,0)+seg(0,.43,.43,0,'#24465c',.049)+'</pattern>';
  g+='<pattern id="pellets" width=".43" height=".43" patternUnits="userSpaceOnUse">'+dot(.11,.11,.072,'#577e93','none')+dot(.32,.32,.066,'#577e93','none')+'</pattern>';
  g+='<pattern id="floor" width=".23" height=".23" patternUnits="userSpaceOnUse">'+seg(0,.23,.23,0,'#497586',.048)+'</pattern></defs>';
@@ -975,7 +977,7 @@ function show(key,id,write=true){
  if(changed){
    $('part').replaceChildren(...items[key].map(v=>{const option=new Option(v.label,v.id);option.dataset.view=v.view;option.dataset.stop=v.stop;return option}));
    for(const btn of $('sheets').children)btn.setAttribute('aria-pressed',String(key===btn.dataset.sheet));
-   $('sheetlabel').textContent='R13 / '+String(Object.keys(sheets).indexOf(key)+1).padStart(2,'0')+' · '+sheets[key][0];
+   $('sheetlabel').textContent='R14 / '+String(Object.keys(sheets).indexOf(key)+1).padStart(2,'0')+' · '+sheets[key][0];
    $('caption').textContent=sheets[key][1];
  }
  $('part').value=choice;
@@ -1010,14 +1012,18 @@ function save(data,type,name){
 $('vector').onclick=()=>{
  const clone=$('chart').firstElementChild.cloneNode(true);
  clone.removeAttribute('tabindex');clone.querySelectorAll('[data-id]').forEach(g=>{g.removeAttribute('style');g.removeAttribute('data-id')});
- save(new XMLSerializer().serializeToString(clone),'image/svg+xml','Vigilant-R13-'+sheet+'-'+choice+'.svg');
+ save(new XMLSerializer().serializeToString(clone),'image/svg+xml','Vigilant-R14-'+sheet+'-'+choice+'.svg');
 };
-$('manifest').onclick=()=>save(['code,station_m,starboard_m,net_liner_m3,working_m3,capacity_t,graphite_t,water_litres,loaded_t',...tanks.map(t=>[t.id,...[(t.a+t.b)/2,(t.x1+t.x2)/2,t.net,.95*t.net,t.cap,t.graphite,t.litres,t.load].map(v=>v.toFixed(6))].join(','))].join('\r\n'),'text/csv','Vigilant-R13-torch-beds.csv');
+$('manifest').onclick=()=>save(['code,station_m,starboard_m,net_liner_m3,working_m3,capacity_t,graphite_t,water_litres,loaded_t',...tanks.map(t=>[t.id,...[(t.a+t.b)/2,(t.x1+t.x2)/2,t.net,.95*t.net,t.cap,t.graphite,t.litres,t.load].map(v=>v.toFixed(6))].join(','))].join('\r\n'),'text/csv','Vigilant-R14-torch-beds.csv');
 function readHash(){
  const [page,query]=location.hash.slice(1).split('?');
  if(page!=='plans'&&sheet)return;
  const params=new URLSearchParams(query),tank=params.get('tank'),key=tank?'tankage':params.get('sheet')||'crew';
- zoom=false;show(key,tank||params.get('part'),false);
+ let part=tank||params.get('part');
+ const old=key==='magazine'&&/^Forward([PS])(0[1-9]|[12][0-9]|30)$/.exec(part);
+ if(old)part='Forward'+old[1]+(31+(Number(old[2])-1)%6);
+ zoom=false;show(key,part,!!old);
+ if(old)$('record').querySelector('p').prepend('This cell was removed. Showing the surviving position in its column. ');
  if(page==='plans'&&query)requestAnimationFrame(()=>$('plans').scrollIntoView());
 }
 window.addEventListener('hashchange',readHash);readHash();

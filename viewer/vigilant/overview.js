@@ -8,7 +8,7 @@ const stops=[
   ['With Intrepid','alongside','Compare hulls',
    'Intrepid maps the landing site and takes the survey team down. One of Vigilant’s pickets can relay their signals over a ridge. The other watches the route home while Vigilant covers the scout’s climb.'],
   ['Inside the armour','exploded','Separate decks',
-   'Both ships shelter their watch rooms deep inside the hull. Intrepid makes room for a surface vehicle and cargo. Vigilant’s three decks house four converters, ten propellant beds and six missile banks.'],
+   'Both ships shelter their watch rooms deep inside the hull. Intrepid makes room for a surface vehicle and cargo. Vigilant’s three decks house four converters, twelve propellant beds and ten permanent berths. Two reinforced drives let her sprint across the scout’s path.'],
   ['The bow shield','hammerfall','Hammerfall',
    'The gold-striped sled between the railguns is designed to intercept a salvo meant for Intrepid. Launching it leaves Vigilant without a bow shield until the crew recover and inspect the sled.']
 ]
@@ -30,7 +30,7 @@ export function createOverview(root,on,toggle){
       <div class="iv-scroll" tabindex="0" role="region" aria-label="Vigilant design and role">
         <figure>
           <img src="guide/stills/escort.jpg" alt="Vigilant in formation with Intrepid over Earth" width="1440" height="810" loading="lazy">
-          <figcaption><strong>Vigilant <small>R13</small></strong>Heavy picket destroyer</figcaption>
+          <figcaption><strong>Vigilant <small>R14</small></strong>Heavy picket destroyer</figcaption>
         </figure>
         <dl>
           <div><dt>Length</dt><dd>96 m</dd></div>

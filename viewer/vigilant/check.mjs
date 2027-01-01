@@ -1,6 +1,6 @@
 import {catalog,indexed} from './tour.js'
 import {outside} from './hardware.js'
-// Check the deployed R13 at a subpath, with no network or graphics driver.
+// Check the deployed R14 at a subpath, with no network or graphics driver.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync, statSync, existsSync} from 'node:fs'
@@ -23,7 +23,7 @@ const {Window} = createRequire(import.meta.url)('happy-dom')
 const dir = 'viewer/vigilant/'
 const local = path => 'docs/'+dir+path
 const text = path => readFileSync(local(path),'utf8')
-const beds = Array.from({length:5},(_,i)=>['B'+(i+1)+'P','B'+(i+1)+'S']).flat()
+const beds = Array.from({length:6},(_,i)=>['B'+(i+1)+'P','B'+(i+1)+'S']).flat()
 const tankIds = new Set([...beds,'WP','WS'])
 const near = (actual,expected,tolerance=.0001) =>
   assert(Math.abs(actual-expected)<tolerance,actual+' should be close to '+expected)
@@ -66,7 +66,7 @@ function model(bytes,escort) {
   }
   const groups={}, counts={}, gates=new Set(), tanks=[]
   for(const {name,mesh,extras} of data.nodes) {
-    assert(!Object.hasOwn(groups,name),'Duplicate R13 group '+name)
+    assert(!Object.hasOwn(groups,name),'Duplicate R14 group '+name)
     groups[name]=extras
     const {gate,move,layer,tank}=extras
     if(gate==='apron')assert.deepEqual(move,[])
@@ -218,7 +218,7 @@ function testSystems(){
 
 function testRoute(fragment){
   const [id,params]=fragment.split('?')
-  assert(byId.has(id)||accessById.has(id)||Object.hasOwn(aliases,id),'Unknown R13 view '+fragment)
+  assert(byId.has(id)||accessById.has(id)||Object.hasOwn(aliases,id),'Unknown R14 view '+fragment)
   const view=route(id)
   assert.equal(view.id,aliases[id]||id)
   for(const [key,value] of new URLSearchParams(params)){
@@ -380,7 +380,7 @@ function guide(files,verify){
   const {STUDY}=window
   const mission=STUDY.flight('r11')
   assert(mission.pass && STUDY.flight('intrepid').pass)
-  near(mission.wet,3160)
+  near(mission.wet,3262)
   near(mission.ledger.reduce((sum,p)=>sum+p.days,0),90)
   near(mission.energy-STUDY.flight('r11',{top:false}).energy,14400)
   for(const selector of ['#budget','#pickup','#ledger','#loss']){
@@ -425,8 +425,13 @@ function guide(files,verify){
     plans.set(btn.dataset.sheet,parts)
   }
   assert.deepEqual(Object.fromEntries([...plans].map(([k,set])=>[k,set.size])),{
-    crew:59,watch:34,service:21,upper:19,rescue:29,longitudinal:47,transverse:42,after:41,
-    battery:40,magazine:192,tankage:12,systems:26,heat:8,access:16})
+    crew:59,watch:34,service:21,upper:21,rescue:29,longitudinal:44,transverse:32,after:41,
+    battery:40,magazine:132,tankage:14,systems:26,heat:8,access:16})
+  for(const side of ['P','S']){
+    assert(plans.get('tankage').has('B6'+side))
+    assert.deepEqual([...plans.get('magazine')].filter(k=>k.startsWith('Forward'+side)).sort(),Array.from({length:6},(_,i)=>'Forward'+side+(31+i)))
+  }
+  for(const room of ['reliefBerths','dryStore'])for(const sheet of ['upper','transverse'])assert(plans.get(sheet).has(room),sheet+' '+room)
   // The after bypass seals now open on the rescue landing.
   for(const side of ['P','S'])assert(plans.get('rescue').has('south'+side+'Door'))
   assert.deepEqual(plans.get('tankage'),tankIds)
@@ -460,6 +465,17 @@ function guide(files,verify){
     const chapter=new Window({url:base+'guide/'+name+'.html',settings})
     const doc=chapter.document
     doc.write(text('guide/'+name+'.html'))
+    if(name==='duty'){
+      assert(doc.querySelector('script[src="sprint.js"]'))
+      const chapterContext={...context,document:doc,STUDY}
+      runInNewContext(text('guide/sprint.js'),chapterContext)
+      assert.equal(doc.querySelectorAll('#numbers tr').length,7)
+      assert(doc.querySelector('#numbers').textContent.includes('12.94 km/s'))
+      const boost=doc.querySelector('#boost')
+      boost.checked=false
+      boost.onchange()
+      assert(doc.querySelector('#numbers').textContent.includes('11.77 km/s'))
+    }
     if(name==='weapons'){
       assert.equal(text('guide/weapons.html'),weaponBook())
       assert.equal(new Set(weapons.map(w=>w.id)).size,weapons.length)
@@ -592,7 +608,7 @@ function checkViewControls(){
 }
 
 export function checkVigilant(verify){
-  assert.equal(spec.revision,'R13')
+  assert.equal(spec.revision,'R14')
   assert.equal(spec.name,'Vigilant')
   assert.equal(spec.length,96)
   assert.equal(spec.beam,44)
@@ -601,7 +617,7 @@ export function checkVigilant(verify){
   assert.equal(spec.feet.length,3)
   const files=new Set(['index.html','Vigilant.glb','Formation.glb',
     ...['index.html','flight.css','field.css','escort.css','duty.css','duty.html','watchbook.css','watchbook.html','escort.webp','mark.svg','plans.js',
-       'projection.js','ratings.js','watch.js','fonts/OFL.txt','fonts/barlow-Barlow-Bold.ttf',
+       'projection.js','ratings.js','sprint.js','watch.js','fonts/OFL.txt','fonts/barlow-Barlow-Bold.ttf',
        'fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf'].map(f=>'guide/'+f)])
   files.add('guide/gallery.html')
   files.add('guide/weapons.html')
@@ -631,7 +647,7 @@ export function checkVigilant(verify){
   const page=text('index.html')
   const raw=['Vigilant.glb','Formation.glb'].map(file=>readFileSync(local(file)))
   const revision=createHash('sha256').update(raw[0]).update(raw[1]).digest('hex').slice(0,16)
-  for(const str of ['Vigilant R13','id="scene"','guide/index.html','Vigilant.glb','Formation',revision])
+  for(const str of ['Vigilant R14','id="scene"','guide/index.html','Vigilant.glb','Formation',revision])
     assert(page.includes(str),'Rebuild the viewer, missing '+str)
   if(files.has('local.js')){
     const encoded=text('local.js')

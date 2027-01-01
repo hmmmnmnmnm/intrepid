@@ -52,7 +52,7 @@ test('deep links preserve the original camera and use its visible neighbour cont
     if(anchor==='orbit')assert.equal(id,'orbit')
   }
   assert.equal(catalog.length,145)
-  for(const [mode,count] of Object.entries({orbit:52,walk:73,cutaway:20}))
+  for(const [mode,count] of Object.entries({orbit:46,walk:73,cutaway:26}))
     assert.equal(catalog.filter(v=>v.mode===mode).length,count,mode)
   for(const id of accessById.keys()){
     const study=[...byId.values()].find(v=>v.panelId===id)
