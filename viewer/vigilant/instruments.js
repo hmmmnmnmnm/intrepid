@@ -150,9 +150,16 @@ export function instrument(id,system){
   const feed=/^FEED ([1-7])$/.exec(key)
   const bridge=Object.hasOwn(stations,key)&&key===key.toLowerCase()
   const W=bridge?1350:1110, H=500
+  // A smaller Bridge pane doubles the sampling density per metre.
+  // Keep the plate coordinates and the Relief bridge glass unchanged.
+  const density=bridge&&!local?1.6:1
   const canvas=document.createElement('canvas')
-  canvas.width=W;canvas.height=H
-  const paint=data=>draw(canvas,key,feed,data,local)
+  canvas.width=W*density;canvas.height=H*density
+  const ctx=canvas.getContext('2d')
+  const paint=data=>{
+    ctx.setTransform(density,0,0,density,0,0)
+    draw(ctx,key,feed,data,local,W,H)
+  }
   const initial=reading(source)
   let signature=JSON.stringify(initial)
   paint(initial)
@@ -170,13 +177,11 @@ export function instrument(id,system){
   return texture
 }
 
-function draw(canvas,key,feed,data,local){
-  const {width:W,height:H}=canvas
+function draw(ctx,key,feed,data,local,W,H){
   const [slot,name,group,defaultStatus]=feed?[two(+feed[1]),'BED FEED','FLOODED LINER','SEALED']:
     local&&key==='operations'?['08','CLOSE DEFENCE','LOCAL CONTROL']:
     local&&key==='navigation'?['07','NAVIGATION','LOCAL COURSE']:
     local&&key==='sensor'?['08','SENSORS','LOCAL TRACKS']:stations[key]
-  const ctx=canvas.getContext('2d')
   const box=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
   function stroke(points,c=trace,r=3,fill='',dash=[]){
     ctx.beginPath()

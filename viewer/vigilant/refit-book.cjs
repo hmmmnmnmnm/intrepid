@@ -279,15 +279,15 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  'Starboard is above the centreline. Follow the dashed circulation line through the white sliding leaves. The amber outline marks the bridge. Faint machinery shows adjacent spaces.',
  'deckplan|The crew deck|The cabins lie forward. Follow the port passage around the bridge to the converter crossing at station 51.',
  'ring|Damage control circuit|The passages around beds 3 and 4 give Varga a route to the far side of an isolated section.');
- plan('watch','D1   /   Bridge','Two rows of three','Navigation, Helm and Sensors face the 7.12 × 2.00 m panorama. Engineering and Defence flank the captain. The after bulkhead carries a view astern.',
- 'Bow up. Seats 01 to 06 share one room. The broken line continues round the port side to the converter aisle. Follow it to the Relief bridge at the port end.',
- 'watchPlan|Flight and combat control|Helm and Navigation turn 12° inboard. The rear wings rise 150 mm and the command chair 280 mm.',
+ plan('watch','D1   /   Bridge','Three pairs','The 7.12 × 2.00 m forward display acts as a window. Each observer sees the approach from their own position. The after bulkhead carries a view astern.',
+ 'Bow up. An 800 mm aisle runs along each side of the centre platform. The chairs swivel towards the after aisle. Follow the broken line to the Relief bridge.',
+ 'watchPlan|Flight and combat control|Command and Navigation share a 280 mm platform. Each desk has a high-resolution touchscreen and a dedicated touch strip.',
  'quarters|Both cabins|The port table seats two. Across the junction a patient can lie beneath the starboard scanner.');
  const crewIds=['seatPilot','seatSensor','seatCaptain','seatSystems','seatNavigation','seatOperations'];
- add('Six seats on the bridge','crew',crew.map((p,i)=>'<figure>'+photo(crewIds[i])+'<div class="small">'+esc(p.seat)+'<span class="gold">'+esc(p.team)+'</span></div><h3>'+esc(p.name)+'</h3><p>'+esc(p.bio)+'</p></figure>').join(''),'Action stations   /   Three pairs');
+ add('Six seats on the bridge','crew',crew.map((p,i)=>'<figure>'+photo(crewIds[i])+'<div class="small">'+esc(p.seat)+'<span class="gold">'+esc(p.team)+'</span></div><h3>'+esc(p.name)+'</h3><p>'+esc(p.bio)+'</p></figure>').join(''),'Action stations   /   Duty teams');
  photos('From a quiet watch to quarters',
- 'command|Bridge|Navigation sits to port of the helm. Bell can hold the course while Okoro works out the next burn.',
- 'watch|Bridge · Tactical overview|Sen and Varga sit on either side of Tan. Costa keeps the picket reports in front of Varga.',
+ 'command|Bridge|Bell steers with a stick and throttle. Tan has voice and tactical controls on the arms of the command chair.',
+ 'watch|Bridge · Tactical overview|Sen and Costa take the port wing. Tan and Okoro share the centre platform. Bell and Varga sit to starboard.',
  'flightHall|Port cabin passage|Follow this passage forward to the isolation panel on B1P. The galley opens behind the bunks.',
  'watchHall|Starboard cabin passage|Keep the turn into the medical bay clear. The B1S panel lies farther forward.');
  photos('A protected watch',

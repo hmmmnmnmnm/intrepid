@@ -650,7 +650,17 @@ export function checkVigilant(verify){
     const [x,,z]=station.eye
     assert(x>a&&x<c&&z>b&&z<d,station.id+' outside '+id)
   }
-  assert.equal(spec.seats.find(s=>s.id==='captain').eye[0],0)
+  // Check the actual exported seat positions and bearings, including
+  // the extra 67 mm of eye height at the captain's head restraint.
+  for(const [port,starboard] of [['captain','navigation'],['sensor','pilot'],['systems','operations']]){
+    const left=spec.seats.find(s=>s.id===port),right=spec.seats.find(s=>s.id===starboard)
+    for(const field of ['eye','target']){
+      const [x,y,z]=left[field],[a,b,c]=right[field]
+      assert(x<0&&a>0&&Math.abs(x+a)<1e-5,port+' and '+starboard+' lateral spacing')
+      assert(Math.abs(y-b-(port==='captain'?.067:0))<1e-5,port+' and '+starboard+' height')
+      assert(Math.abs(z-c)<1e-5,port+' and '+starboard+' station')
+    }
+  }
   const files=new Set(['index.html','Vigilant.glb','Formation.glb',
     ...['index.html','flight.css','field.css','escort.css','duty.css','duty.html','watchbook.css','watchbook.html','escort.webp','mark.svg','plans.js',
        'projection.js','ratings.js','sprint.js','watch.js','fonts/OFL.txt','fonts/barlow-Barlow-Bold.ttf',

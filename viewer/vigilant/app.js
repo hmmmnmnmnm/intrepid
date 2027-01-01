@@ -1,5 +1,6 @@
 import {outside,projectFitting} from './hardware.js'
 import {portrait} from './framing.js'
+import {chairs} from './stations.js'
 import {PerspectiveCamera,Vector3,MathUtils} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {controls} from './interface.js'
@@ -73,16 +74,30 @@ function scaleDistance(){
  return ['junctions','lids'].includes(s.id)||camera.position.distanceTo(orbit.target)>22
 }
 function narrow(){
- if(camera.aspect>=1||s.start||s.seat||s.chase||s.id==='escort'&&s.order.station!=='starboard')return
+ if(camera.aspect>=1||s.start||s.chase||s.id==='escort'&&s.order.station!=='starboard')return
+ if(s.seat)return s.id==='plot'?undefined:s.seat.portrait
  return s.outside?s.view.portrait:portrait[s.id]
 }
 function fitLens(){
  // Portrait close-ups need the full working face in frame. Keep the eye
  // inside the same tube or chair and widen the lens only on narrow screens.
- const base=s.id==='plot'&&!s.chase?(camera.aspect<1?87:56):s.seat?76:narrow()?.fov??s.view.fov
- const closeUp=(s.seat&&!s.chase)||(s.view.access&&!s.start)
- camera.fov=closeUp&&camera.aspect<1?
-   2*MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(base/2))/camera.aspect)):base
+ const plot=s.id==='plot'&&!s.chase
+ const seated=s.seat&&!s.chase
+ let base=narrow()?.fov??s.view.fov
+ if(s.seat)base=s.chase?76:s.seat.fov
+ if(plot)base=s.view.fov
+ const closeUp=seated||(s.view.access&&!s.start)
+ // In landscape, keep both ends of the bow window in view. On a phone
+ // frame the touch glass and the view ahead of each station, limiting
+ // the vertical angle so that the ceiling and floor stay in proportion.
+ const bridge=seated&&!plot&&s.seat.portrait
+ const horizontal=bridge?(camera.aspect<1?79:104):plot?87:base
+ camera.fov=base
+ if(closeUp){
+   const slope=Math.tan(MathUtils.degToRad(horizontal/2))/camera.aspect
+   camera.fov=Math.max(base,2*MathUtils.radToDeg(Math.atan(slope)))
+   if(bridge)camera.fov=Math.min(121,camera.fov)
+ }
  if(s.outside&&camera.aspect<1&&!narrow())camera.fov=Math.min(84,base*1.5)
  camera.updateProjectionMatrix()
 }
@@ -130,7 +145,7 @@ function choose(id,options={}){
  Object.assign(s,{start,view:v,id:v.id,mode:v.mode,seat:null,chase:false,ghost:false,zone:start?.zone||v.zone||'deck',
    climbing:null,descent:0,down:false,inTube:false,tank:validTank.has(options.tank)?options.tank:'',section:v.section??1.05,
    focus:v.focus||({dock:'dock',dockshaft:'dock',jovian:'scoops',scoops:'scoops',gear:'gear',collar:'station'}[v.id])||v.open?.[0]||''})
- if(v.seat||['command','watch','backuphelm'].includes(v.id))s.seat=spec.seats.find(a=>a.id===(v.seat||options.seat))||null
+ if(v.seat||['command','watch','backuphelm'].includes(v.id))s.seat=chairs.find(a=>a.id===(v.seat||options.seat))||null
  s.chase=!!(s.seat&&options.chase&&!moored(env))
  frameView(options.keepPanel);sync()
  const open=(options.open??(start?start.open:v.open)??[]).filter(id=>!options.shut?.includes(id))

@@ -114,8 +114,10 @@ test('relief flight study pairs actual attitude with the ordered shift, return s
 
 test('all exported displays paint and update, including shared panel names on the relief system',()=>{
   const original=globalThis.document
-  const labels=[]
+  const labels=[],transforms=[]
+  const desks=['pilot','navigation','captain','systems','sensor','operations']
   const ctx=new Proxy({
+    setTransform(...args){transforms.push(args)},
     fillText(s){labels.push(String(s))},measureText(s){return {width:String(s).length*16}},
     createLinearGradient(){return {addColorStop(){}}}
   },{get:(target,k)=>target[k]??(()=>{})})
@@ -125,14 +127,19 @@ test('all exported displays paint and update, including shared panel names on th
     for(const key of ['navigation','sensor','operations','RELIEF HELM','LOOP P'])panels.push({screen:'panel/'+key,system:'relief'})
     for(const key of ['BRIDGE DC','COMMAND NET'])panels.push({screen:'panel/'+key,system:'deck'})
     for(const {screen,system} of panels){
-      labels.length=0
-      const tex=instrument(screen.slice(6),system)
+      labels.length=transforms.length=0
+      const id=screen.slice(6)
+      const tex=instrument(id,system)
+      const wide=desks.includes(id)
+      const main=wide&&system!=='relief'
+      assert.deepEqual([tex.image.width,tex.image.height],main?[2160,800]:[wide?1350:1110,500],screen)
       const state={order:{...readOrder(),posture:'intercept',station:'trail',load:'full',outage:true},
         pose:{picketP:1,forward:1,battery:.43},instruments:{heading:359,pitch:12,bank:-17}}
       tex.updateWatch?.(state)
       const stamp=tex.version
       tex.updateWatch?.(state)
       assert.equal(tex.version,stamp,screen)
+      if(main)assert.deepEqual(transforms,[[1.6,0,0,1.6,0,0],[1.6,0,0,1.6,0,0]],screen)
       assert.ok(labels.length>2&&!labels.some(s=>/NaN|undefined/.test(s)),screen)
       if(screen==='panel/captain'){
         for(const label of ['PROP FLOOR','ROD FLOOR','25 m / DIV','100 m / DIV'])assert.ok(labels.includes(label),label)

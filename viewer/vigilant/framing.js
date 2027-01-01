@@ -5,8 +5,8 @@ import {equipmentPortrait} from './equipment.js'
 const shot=(eye,target,fov,extra)=>({eye,target,fov,...extra})
 const room=(x,z,target,fov,extra)=>shot([x,-1.24,z],target,fov,extra)
 export const cameras={
- command:shot([-1.25,-1.22,49.21],[.1,-1.50,46.01],77),
- watch:shot([1.25,-1.21,46.04],[-.75,-1.59,47.88],79),
+ command:shot([-1.46,-1.22,49.08],[0,-1.62,44.35],76),
+ watch:shot([0,-1.21,44.52],[0,-1.74,47.70],87),
  b1Port:room(-2.98,32.93,[-3.92,-1.40,33.93],78),
  b1Starboard:room(2.98,32.93,[3.92,-1.40,33.93],78),
  relayS:room(7.58,72.32,[8.87,-1.54,74.46],67),
@@ -133,9 +133,9 @@ export const cameras={
 // Narrow frames use a deliberate composition instead of pushing every
 // standing eye backwards through the nearest wall.
 export const portrait={
- command:{target:[.1,-1.53,46.05],fov:96},
- watch:{target:[0,-1.50,47.65],fov:92},
- watchPlan:shot([-.54,18.5,46.28],[-.54,-1.83,46.27],64),
+ command:{target:[-.25,-1.58,46.15],fov:96},
+ watch:{target:[0,-1.72,47.70],fov:102},
+ watchPlan:shot([0,16.8,46.66],[0,-1.83,46.65],60),
  bridgeSlice:shot([-.62,-.3,23.5],[-.56,-.55,47.8],59),
  wellSlice:shot([0,.15,12],[0,0,41.1],70),
  rackSlice:shot([-22,.39,35.57],[-5.75,.1,35.57],69),
@@ -155,7 +155,7 @@ export const portrait={
  ring:shot([-.52,30.5,56.24],[-.48,-2,56.24],62),
  press:{fov:65},separation:{fov:70},afterPlan:shot([-.03,24,69.5],[0,-1.8,69.5],74),repairPlan:shot([-7.75,12.5,69.54],[-7.75,-1.74,69.52],62),
  watchService:shot([.48,-17.4,52.15],[0,-2.66,46.48],70),
- throne:{target:[0,-1.66,47.96],fov:86},reliefBerths:{fov:88},dryStore:{target:[4.01,2.81,42.76],fov:80},raft:{target:[3.32,2.81,41.32],fov:101},
+ throne:{target:[-.54,-1.75,47.91],fov:97},reliefBerths:{fov:88},dryStore:{target:[4.01,2.81,42.76],fov:80},raft:{target:[3.32,2.81,41.32],fov:101},
  citadel:shot([-.41,16,52.92],[-.5,-1.74,46.85],66),
  fuelCrown:shot([-.04,25.5,45.83],[0,2.62,45.83],63),
  transferLine:{fov:71},sledCheck:{fov:71},converter:{target:[11.16,0,47.22],fov:92},

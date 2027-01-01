@@ -1,3 +1,4 @@
+import {bowWindow} from './window.js'
 import {makeCollection} from './collection.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -90,9 +91,10 @@ export async function stage(canvas,state,camera,progress){
  const fog=new T.FogExp2(0x17283c,.00365)
  const collect=makeCollection(scene,grain,spec),cutPlane=new T.Plane(v(0,-1,0),0)
  const lamp=new T.PointLight(0xd4e8ff,5,9,1.6);scene.add(lamp)
- const feedCamera=new T.PerspectiveCamera(47,1920/544,.1,2200);feedCamera.layers.set(1)
+ const feedCamera=new T.PerspectiveCamera(47,1296/368,.1,2200);feedCamera.layers.set(1)
  const feeds=new Map(),desks=[],parts=[],clickable=[],tanks=[]
  const earthDetail={value:false}
+ let bow
  let scout,belt,retired=false,clock=0,prev='',lastFeed=-1,size=new T.Vector2()
  progress(28)
  const hull=await load(0)
@@ -169,21 +171,32 @@ export async function stage(canvas,state,camera,progress){
        }
        child.material=new T.MeshBasicMaterial({map:rt.texture,side:T.DoubleSide,toneMapped:false})
        if(tags.screen==='forward'){
+         bow=bowWindow(child)
          // Recover fine cloud and coastline contrast lost to the two stages
          // of minification. One coarser sample uses the existing light mips.
          // Bound the luminance gain at the limb and preserve chromaticity.
          child.material.customProgramCacheKey=()=>'vigilant-bow-array'
          child.material.onBeforeCompile=shader=>{
            shader.uniforms.earthDetail=earthDetail
-           shader.fragmentShader='uniform bool earthDetail;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+           // Project the actual eye-to-glass ray, not the authored UV.
+           // Divide after interpolation so the curved edges stay straight
+           // in perspective, even when seen obliquely from a wing seat.
+           shader.uniforms.bowProjection=bow.projection
+           shader.vertexShader='uniform mat4 bowProjection; varying vec3 bowRay;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+             #include <project_vertex>
+             vec3 ray=(modelMatrix*vec4(transformed,1.)).xyz-cameraPosition;
+             bowRay=(bowProjection*vec4(ray,1.)).xyw;
+           `)
+           shader.fragmentShader='uniform bool earthDetail; varying vec3 bowRay;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+             vec2 uv=.5+.5*bowRay.xy/bowRay.z;
              if(earthDetail){
-               vec3 fine=texture2D(map,vMapUv,-.36).rgb;
-               vec3 soft=texture2D(map,vMapUv,1.55).rgb;
+               vec3 fine=texture2D(map,uv,-.36).rgb;
+               vec3 soft=texture2D(map,uv,1.55).rgb;
                vec3 luma=vec3(.2126,.7152,.0722);
                float detail=dot(fine-soft,luma)/(.065+dot(soft,luma));
                diffuseColor.rgb*=fine*(1.+clamp(.64*detail,-.12,.16));
              }else{
-               #include <map_fragment>
+               diffuseColor.rgb*=texture2D(map,uv).rgb;
              }
            `)
          }
@@ -369,32 +382,31 @@ export async function stage(canvas,state,camera,progress){
    // Keep them active through open pressure doors and on the bridge plan.
    const live=bridgeFeedsActive(state,room)
    if(!live)lastFeed=-1
-   if(live&&clock-lastFeed>=(cut?.2:state.turnLoad?1/24:.076)){
-     lastFeed=clock
+   const due=clock-lastFeed>=(cut?.2:state.turnLoad?1/24:.076)
+   if(live&&(due||bow.moved(camera))){
+     if(due)lastFeed=clock
      const target=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate
      renderer.shadowMap.needsUpdate=false
      try{
-      for(const [direction,rt] of feeds){
-       const aft=direction==='aft'
-       feedCamera.position.set(0,2,aft?97:-1)
-       const nadir=!aft&&place==='earth'&&!state.landed
-       // The bow array surveys the approach corridor slightly below the
-       // ship axis. Lock the optical axis to the hull throughout a turn.
-       feedCamera.fov=nadir?30:aft?47:38
-       feedCamera.aspect=rt.width/rt.height
-       feedCamera.updateProjectionMatrix()
-       const line=v(0,nadir?-.137:0,aft?1:-1)
-       // The aft array surveys the limb to starboard in Earth orbit. The
-       // gimbal stays fixed relative to the ship when the pilot manoeuvres.
-       if(aft&&place==='earth'&&!state.landed){
+      if(due){
+       feedCamera.position.set(0,2,97)
+       // The aft array surveys the limb to starboard in Earth orbit.
+       const line=v(0,0,1)
+       if(place==='earth'&&!state.landed){
          line.set(.89,-.68,.79).applyMatrix4(course(place).clone().invert())
        }
        if(!flying)line.applyMatrix4(course(place))
        feedCamera.lookAt(line.add(feedCamera.position))
-       sky.update(feedCamera.position,false,state.landed,place,clock,state.high,true,!aft)
-       renderer.setRenderTarget(rt);renderer.render(scene,feedCamera)
+       sky.update(feedCamera.position,false,state.landed,place,clock,state.high,true,false)
+       renderer.setRenderTarget(feeds.get('aft'));renderer.render(scene,feedCamera)
       }
+      bow.aim(camera)
+      // Keep the same hull bearing when standing or taking the conn.
+      if(!flying&&!state.landed)axes.setFromMatrix4(course(place))
+      sky.update(bow.camera.position,false,state.landed,place,clock,state.high,true,true)
+      renderer.setRenderTarget(feeds.get('forward'));renderer.render(scene,bow.camera)
      }finally{
+       if(!flying)axes.identity()
        renderer.setRenderTarget(target)
        renderer.shadowMap.needsUpdate=shadow
      }
