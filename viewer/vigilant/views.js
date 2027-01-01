@@ -6,7 +6,7 @@ const ship=(id,title,eye,target,text,extra={})=>({id,title,eye,target,text,group
 const bank=(id,title,eye,target,text,focus)=>ship(id,title,eye,target,text,{group:'Mission',focus})
 export const aliases={bridge:'command',docking:'dock',crew:'berth',jump:'drive',power:'plant',surface:'landed',bays:'payload',intake:'scoops',hold:'workshop',lounge:'galley'}
 const list=[
- ship('orbit','Vigilant in orbit',[-65,38,-35],[0,0,42],'Follow the rolled shoulder from the two recessed bores to the gold stripe at the engine fairing. Drag to orbit and scroll to approach.'),
+ ship('orbit','Vigilant in orbit',[-65,38,-35],[0,0,42],'Look for the oxide-red bands and fin tips of Vigilant’s Red Watch livery. Drag to orbit and scroll to approach.'),
  ship('stern','Twin torch housings',[58,23,161],[0,1,66],'The two low torch housings sit under the stabilizers. The four converters feed a common power bus.'),
  ship('bow','Cold Bore bow',[-14,10,-56],[0,0,24],'The parallel bores and narrow gold line frame the shield sled.'),
  ship('flank','Long Shoulder',[-105,6,34],[0,0,48],'The silver shoulder follows the armor seam above the blue electronic arrays.'),

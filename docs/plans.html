@@ -71,7 +71,7 @@ summary{cursor:pointer;color:var(--mint);font-size:13px}
 </style><link rel="icon" href="mark.svg"></head>
 <body>
 <header><div class="brand"><svg class="logo" width="29" height="32" viewBox="0 0 32 32"><path d="M3 25 16 3 29 25 16 19Z M16 9V19M10 26L16 23 22 26" stroke="currentColor" stroke-width="1.7" fill="none"/></svg><b id="title">Intrepid · Scout</b><span class="tag">DECK PLANS</span></div>
-<div class="links row"><a id="openModel" href="viewer/?v=e182e8010db0#deckplan" title="Open this area in the published 3D model">3D viewer</a><a href="./#gallery">Gallery</a><a href="./#plans">Briefing</a></div></header>
+<div class="links row"><a id="openModel" href="viewer/?v=9b980d35a13d#deckplan" title="Open this area in the published 3D model">3D viewer</a><a href="./#gallery">Gallery</a><a href="./#plans">Briefing</a></div></header>
 <main>
 <nav id="views" aria-label="Drawing index"></nav>
 <section id="drawing" aria-label="Interactive deck drawing">
@@ -100,7 +100,7 @@ summary{cursor:pointer;color:var(--mint);font-size:13px}
 </div>
 <p id="gateMessage"></p>
 <p id="partFacts" role="status"></p>
-<a id="partLink" href="viewer/?v=e182e8010db0#deckplan">View selection in 3D ↗</a>
+<a id="partLink" href="viewer/?v=9b980d35a13d#deckplan">View selection in 3D ↗</a>
 </details>
 <p id="planKeys" hidden>Use the arrow keys to move between parts, then press Enter or Space to select a compartment or operate a door. The index above the drawing lists each part by name.</p>
 <svg id="plan" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 1352" role="group" aria-describedby="planKeys" aria-label="Deck plan with bow up"></svg>
@@ -4246,7 +4246,7 @@ function modelView(view,room){
   const keys=[...changedDoors].filter(([,v])=>v===open).map(([k])=>k)
   if(keys.length)options.set(open?'open':'shut',keys.join(','))
  }
- return 'viewer/?v=e182e8010db0#'+id+(options.size?'?'+options.toString().replaceAll('%2C',','):'')
+ return 'viewer/?v=9b980d35a13d#'+id+(options.size?'?'+options.toString().replaceAll('%2C',','):'')
 }
 function draw(message){
  if($('openModel'))$('openModel').href=modelView(detail,sel)

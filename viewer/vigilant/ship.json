@@ -59242,6 +59242,15 @@
       ]
     }
   ],
+  "livery": {
+    "name": "Red Watch",
+    "colors": {
+      "hull": "#23374D",
+      "battery": "#111F2C",
+      "shoulder": "#81909C",
+      "recognition": "#AD4037"
+    }
+  },
   "triangles": {
     "skin": 598806,
     "service": 464472,

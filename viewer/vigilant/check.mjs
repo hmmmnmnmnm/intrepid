@@ -46,7 +46,23 @@ function model(bytes,escort) {
   }
   assert(data.scenes[data.scene].nodes.length>0)
   assert(data.meshes.length>0 && data.materials.length>0)
-  if(!escort)return
+  const paint=spec.livery
+  const prefix=paint.name+' | '
+  const coats=data.materials.filter(m=>m.name?.startsWith(prefix))
+  if(!escort){
+    assert.equal(coats.length,0,'Intrepid must retain its own finishes')
+    return
+  }
+  // Compare the packed linear glTF colors with the sRGB design swatches.
+  const roles={hull:'Hull',battery:'Battery',shoulder:'Shoulder',recognition:'Oxide red'}
+  for(const [key,label] of Object.entries(roles)){
+    const coat=coats.find(m=>m.name===prefix+label)
+    assert(coat,'Missing '+prefix+label)
+    const rgb=coat.pbrMetallicRoughness.baseColorFactor
+    const bytes=Buffer.from(rgb.slice(0,3).map(v=>
+      Math.round(255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055))))
+    assert.equal('#'+bytes.toString('hex').toUpperCase(),paint.colors[key],label)
+  }
   const groups={}, counts={}, gates=new Set(), tanks=[]
   for(const {name,mesh,extras} of data.nodes) {
     assert(!Object.hasOwn(groups,name),'Duplicate R13 group '+name)
@@ -60,6 +76,8 @@ function model(bytes,escort) {
     }
     if(tank)tanks.push(tank)
     for(const p of data.meshes[mesh].primitives) {
+      if(data.materials[p.material]?.name?.startsWith(prefix))
+        assert.equal(layer,'skin','Exterior livery on '+name)
       assert.equal(p.mode??4,4)
       const n=data.accessors[p.indices??p.attributes.POSITION].count
       assert(n>0 && n%3===0)

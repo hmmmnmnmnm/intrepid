@@ -10,6 +10,12 @@ A fresh visit starts at Caldera 09. Follow the 18 stops with the arrows, the bra
 
 Try **#286**. **See outside** takes you from the S3 controls to the two struts and their shared foot. **Back to panel** restores your inspection. For a walk from a ladder, use **J**. The marker indicates the surveyed fitting. For internal equipment the directory shows its location and the exterior camera shows the connected hardware.
 
+## Red Watch
+
+Vigilant wears a navy hull (`#23374D`), dark batteries (`#111F2C`), grey shoulder stripes (`#81909C`) and oxide-red recognition marks (`#AD4037`). Compare the [two ships in formation](../../docs/viewer/vigilant/index.html#escort). The Hammerfall sled keeps its gold centreline.
+
+The [Blender paint pass](../../model/vigilant/red_watch.py) runs on the R13 assembly after the clearance work and before export and section cuts. Assign its return value to `meta['livery']`. For object-linked slots, export the object's assigned material in place of the shared mesh default. The Red Watch materials store linear RGB, metallic and roughness on the material and the Panel shader group. The viewer check compares the packed colors with the manifest and checks that the paint stays on Vigilant’s exterior.
+
 ## Ship Overview
 
 Open [Ship Overview](../../docs/viewer/vigilant/index.html#orbit?panel=overview) from **Guide** or the shortcut above the view name in orbit, formation or the separated deck view. Compare the two hulls at the same scale, visit the picket bays, separate the decks and inspect Hammerfall. The panel stays beside exterior views on wide displays. Closing it keeps the selected view.
