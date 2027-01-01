@@ -86,7 +86,7 @@ for(const side of ['P','S']){
    service(key,word+(i===1?' forward':' aft')+' rod','plant',dir*11,s,.854,.88,-4.12,view+'?open='+key,'One keyed crystal cartridge. Isolate the corresponding 450 GW machine, exchange one rod, seat and verify before moving on.');
  }
  service('intake'+side,word+' scoop','scoop',dir*10.38,36.57,1.875,.646,-4.463,'scoops','The mouth is 1.875 m wide and 0.646 m high. Both sets of six shutters share one methane processor.');
- for(const [i,x,s] of [[1,3.05,31.68],[2,12,59.7],[3,10.7,73.4]]){
+ for(const [i,x,s] of [[1,3.05,31.68],[2,11.6,53.8],[3,6.3,75.75]]){
    service('gear'+i+side,word+' landing pad '+i,'gear',dir*x,s,2.1,2.8,-9,'gear','One of three mirrored pairs. Verify apron bearing capacity, extension and individual contact before unloading.',String(i));
  }
 }
@@ -863,7 +863,7 @@ function lettering(row,f){
  }else if(sheet==='access'){
     for(const d of [-1,1]){
       key(33.35,d*7,'PAD 1',31.68,d*3.05);key(50.75,d*14,'RODS',47.2,d*11);
-      key(59.7,d*8.88,'PAD 2',59.7,d*12);key(73.4,d*14.37,'PAD 3',73.4,d*10.7);
+      key(53.8,d*8.88,'PAD 2',53.8,d*11.6);key(75.75,d*14.37,'PAD 3',75.75,d*6.3);
       key(36,d*13.38,'SCOOP',36.57,d*10.38);
       key(44,d*3.07,d>0?'CARBON':'WATER',43.37,d*6.5);
     }

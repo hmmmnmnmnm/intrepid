@@ -1,3 +1,5 @@
+import {tour,validList} from './tour.js'
+import {outside} from './hardware.js'
 // Check the deployed R13 at a subpath, with no network or graphics driver.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
@@ -96,6 +98,27 @@ function testSystems(){
   near(height(1),spec.lift.deck-spec.lift.ground)
   near((liftRect[1]+liftRect[3])/2,spec.lift.s)
   assert(!canWalk(0,spec.lift.s))
+  // Match the apron to the actual wells, including the relocated pairs.
+  const zoneBeforeApron=state.zone
+  state.zone='apron'
+  for(const [i,[x,z]] of spec.feet.entries())for(const d of [-1,1]){
+    const side=d<0?'P':'S'
+    const well=spec.hull.find(f=>f.id==='gear'+(i+1)+side)
+    assert.deepEqual(well.p,[d*x,-3.108,z])
+    assert(!canWalk(d*x,z))
+    assert(!canWalk(d*(x+.99),z+1.36))
+    assert(canWalk(d*(x+1.4),z))
+    if(i===1){
+      assert.equal(z,53.8)
+      assert(canWalk(d*12,59.7))
+    }
+    if(i===2){
+      assert.equal(z,75.75)
+      assert(canWalk(d*10.7,73.4))
+    }
+  }
+  state.zone=zoneBeforeApron
+  assert(!request('battery',true))
   configure('dock',true)
   assert(!g.gear.open && !g.lift.open && !g.fuelP.open)
   assert(!request('dock',true))
@@ -180,7 +203,10 @@ function testRoute(fragment){
   const view=route(id)
   assert.equal(view.id,aliases[id]||id)
   for(const [key,value] of new URLSearchParams(params)){
-    if(key==='room')assert(roomPosition(value,view),fragment)
+    if(key==='list')assert(validList(value,id),fragment)
+    else if(key==='outside')assert.equal(outside(value)?.id,id,fragment)
+    else if(key==='env')assert(value==='dock'||environments.some(e=>e.id===value),fragment)
+    else if(key==='room')assert(roomPosition(value,view),fragment)
     else if(key==='from')assert.equal(entries.get(value)?.view,id,fragment)
     else if(key==='seat')assert(spec.seats.some(s=>s.id===value),fragment)
     else if(key==='tank')assert(tankIds.has(value),fragment)
@@ -205,6 +231,8 @@ function cameras(){
     for(const [x,z] of spec.ladders)assert(sys.canWalk(x,z),zone+' ladder '+x)
   }
   for(const id of [...Object.keys(aliases),'orbit','escort','scoops','dock','lift','landed','command','section','deckplan'])testRoute(id)
+  for(const id of tour)testRoute(id+'?list=tour')
+  for(const {id} of spec.access)testRoute(outside(id).id+'?outside='+id)
   for(const v of allViews){
     assert(v.title && v.group && v.text,v.id)
     assert(!v.open||Array.isArray(v.open),v.id)
@@ -534,10 +562,10 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   assert.equal(picker.querySelector('summary').textContent.trim(),'Choose ship')
   assert.deepEqual([...picker.querySelectorAll('strong')].map(el=>el.textContent),['Intrepid','Vigilant'])
   assert.deepEqual(links.map(a=>a.getAttribute('href')),
-    [viewerUrl+'orbit',escort+'orbit',escort+'escort'])
+    [viewerUrl+'orbit',escort+'landed?list=tour',escort+'escort'])
   const scout=text('viewer/index.html'), escortPage=text('viewer/vigilant/index.html')
   assert.deepEqual([...document.querySelectorAll('.hero .fleet-links a')].map(a=>a.getAttribute('href')),
-    [escort+'orbit',guide+'#orders',escort+'escort'])
+    [escort+'landed?list=tour',guide+'#orders',escort+'escort'])
   assert.equal($('#trailer .next-reel').getAttribute('href'),guide+'#guardian')
   assert(!scout.includes('Vigilant.glb'))
   const menu='viewer/vigilant/ships.js', style='viewer/vigilant/ships.css'
@@ -578,7 +606,7 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   assert(!find('.fleet-menu').open)
   port.location.hash='orbitalpair?shut=lab'
   find('.fleet-choose').click()
-  assert.equal(find('.fleet-row:not([aria-current])').getAttribute('href'),'vigilant/#orbit')
+  assert.equal(find('.fleet-row:not([aria-current])').getAttribute('href'),'vigilant/#landed?list=tour')
   port.close()
   assert(escortPage.includes('fleet-choose') && escortPage.includes('Choose a ship'))
   assert(escortPage.includes('guide/index.html#orders'))

@@ -29,7 +29,7 @@ try{
     if(!requested.has(id)&&(existsSync(output)||process.env.PROOF_ONLY))continue
     await page.evaluate(id=>location.hash=id,view.fragment||id)
     await page.waitForFunction(([id,title])=>document.querySelector('.iv-title').textContent===title&&document.querySelector('#iv-picker button[aria-current=true]')?.dataset.id===id,[view.preset||id,title],{timeout:35000}).catch(async e=>{console.error('Failed to frame',id,await page.title(),await page.locator('.iv-title').textContent(),errors);throw e})
-    await page.waitForTimeout(view.formation?1750:['refuel','landed','jovian'].includes(id)?1400:view.mode==='walk'?90:190)
+    await page.waitForTimeout(view.formation?1750:['refuel','landed','jovian'].includes(id)?1400:view.mode==='walk'?290:190)
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
     if(!await page.locator('.iv').isHidden())throw Error('Controls visible')
     await page.screenshot({path:output,quality:93})

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import {makeEnvironment,makeGrain} from '../stage/textures.js'
+import {makeOptics} from '../stage/optics.js'
 import {makeSky} from '../stage/sky.js'
 import {makeBelt} from '../stage/belt.js'
 import {sunlight,lighting} from '../stage/worlds.js'
@@ -11,6 +12,7 @@ import outpost from '../payload/Berth.glb'
 import concrete from '../payload/concrete.jpg'
 import {instrument} from './instruments.js'
 import {fitMaterials} from './finish.js'
+import {mountNetworkContext} from './network-context.js'
 import {smooth} from './systems.js'
 import {stations} from './orders.js'
 import spec from './ship.json' with {type:'json'}
@@ -75,6 +77,10 @@ export async function stage(canvas,state,camera,progress){
  const scene=new T.Scene(),grain=makeGrain(),axes=new T.Matrix3(),sun=sunlight.clone()
  const sky=makeSky(scene,grain,sun,axes);planet(sky)
  const hdr=!!renderer.extensions.has('EXT_color_buffer_float')
+ // Only walk uses the HDR contact and diffusion pass. The section camera,
+ // navigation feeds and low-memory path render straight to their targets.
+ let optics
+ const useOptics=()=>hdr&&(state.high||(!matchMedia('(pointer: coarse)').matches&&size.x*size.y<=2600000))
  if(hdr)scene.environment=makeEnvironment()
  const key=new T.DirectionalLight(0xffefd9,4),fill=new T.HemisphereLight(0xe7f0ff,0xb0cbee,1),rim=new T.DirectionalLight(0xc4ddff,2)
  key.target.position.set(0,0,48);rim.target=key.target
@@ -90,8 +96,8 @@ export async function stage(canvas,state,camera,progress){
  async function addYard(){
    const apron=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(outpost.buffer,'')).scene
    if(retired)return
-   // Place the existing outpost on R12's ground datum. Hull-specific pieces stay with SC-07.
-   apron.position.y=spec.apron+5
+   // Spot Vigilant 2.4 m forward so neither aft stencil falls on a drain.
+   apron.position.set(0,spec.apron+5,2.4)
    for(const part of apron.children){
      if(part.name.includes('_08_Hull'))part.visible=false
      if(part.name.includes('_07_Surface_party'))part.position.x-=11
@@ -110,6 +116,7 @@ export async function stage(canvas,state,camera,progress){
  progress(75)
  scene.add(hull)
  const updateFinish=fitMaterials(hull,scene,spec,grain)
+ const context=mountNetworkContext(canvas,hull,spec)
  for(const obj of [...hull.children]){
    const tags=spec.groups[obj.name]||obj.userData
    if(!tags.layer)throw Error('Untagged group '+obj.name)
@@ -167,6 +174,8 @@ export async function stage(canvas,state,camera,progress){
    renderer.setPixelRatio(Math.min(devicePixelRatio,state.high?2:1.35))
    renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
    renderer.getDrawingBufferSize(size);sky.resize(size.y)
+   if(optics&&!useOptics()){optics.dispose();optics=null}
+   optics?.resize(size.x,size.y,state.high)
  }
  // In the exploded study each deck has its own cutting plane, measured
  // above its own sole. Material copies are only needed during that study.
@@ -189,7 +198,7 @@ export async function stage(canvas,state,camera,progress){
  function adjust(){
    const cut=state.mode==='cutaway',walk=state.mode==='walk'&&!state.chase
    const inside=walk&&state.zone!=='apron'&&(state.zone!=='car'||state.pose.lift<.68)
-   updateFinish(camera,inside)
+   const room=updateFinish(camera,inside,state)
    const place=state.environment==='dock'?'earth':state.environment
    const profile=!cut&&!inside&&lighting[place]
    const exploded=state.id==='exploded'
@@ -197,15 +206,15 @@ export async function stage(canvas,state,camera,progress){
    if(sig!==prev){
      prev=sig;renderer.shadowMap.needsUpdate=true
      key.castShadow=!(inside||cut)
-     key.intensity=inside?.34:cut?2.23:profile?.power||(state.landed?3.2:4.42)
+     key.intensity=inside?.19:cut?2.23:profile?.power||(state.landed?3.2:4.42)
      key.color.fromArray(profile?.key||[1,.89,.79])
      key.position.copy(key.target.position).addScaledVector(profile?.sun||v(-.63,.69,.55).normalize(),97)
      rim.position.copy(key.target.position).add(v(62,35,54))
-     rim.intensity=inside?.21:cut?1.1:profile?.bounce||2.35
-     fill.intensity=inside?.46:cut?1.39:state.landed?1.95:profile?.fill||1.32
-     lamp.intensity=state.seat?.19:inside?.36:state.landed?5.2:0
-     scene.environmentIntensity=inside?.19:profile?.probe||(cut?.61:state.landed?.73:.42)
-     renderer.toneMappingExposure=inside?1.03:profile?.exposure||(cut?.99:state.landed?1.01:.86)
+     rim.intensity=inside?.17:cut?1.1:profile?.bounce||2.35
+     fill.intensity=inside?.32:cut?1.39:state.landed?1.95:profile?.fill||1.32
+     lamp.intensity=inside?.12:state.landed?5.2:0
+     scene.environmentIntensity=inside?.195:profile?.probe||(cut?.61:state.landed?.73:.42)
+     renderer.toneMappingExposure=inside?1.01:profile?.exposure||(cut?.99:state.landed?1.01:.86)
      renderer.localClippingEnabled=exploded
      renderer.clippingPlanes=cut&&!exploded?[cutPlane]:[]
      floor.visible=state.landed&&!cut
@@ -236,6 +245,14 @@ export async function stage(canvas,state,camera,progress){
        }
      }
    }
+   // Move the existing blue rim below the chine as the camera comes
+   // under the keel. Leave the sun, reflected sky and ground views intact.
+   if(!cut&&!inside&&!state.landed){
+     const below=smooth((-camera.position.y-1)/3.2)
+     rim.position.set(62-98*below,35-90*below,54-13*below).add(key.target.position)
+     fill.intensity=(profile?.fill||1.32)+.66*below
+     rim.intensity=(profile?.bounce||2.35)*(1+.30*below)
+   }
    const sink=state.landing?-(1-smooth(state.pose.gear))*10:0
    floor.position.y=spec.apron+sink
    if(yard?.isObject3D)yard.position.y=spec.apron+5+sink
@@ -244,10 +261,12 @@ export async function stage(canvas,state,camera,progress){
    else if(axis==='s')cutPlane.normal.set(0,0,1)
    else cutPlane.normal.set(0,-1,0)
    cutPlane.constant=axis?-state.section:state.section
+   const bankOpen=state.pose.forward>0||state.pose.aft>0||state.pose.strike>0
    for(const {obj,tags,origin,plug} of parts){
      const g=tags.gate
      obj.visible=(!tags.shell||!cut&&!walk||state.zone==='apron')&&
-       (tags.layer!=='inside'||walk||cut||state.landed||state.environment==='dock')&&
+       (tags.layer!=='inside'||walk||cut||state.landed||state.environment==='dock'||
+         (bankOpen&&(tags.system==='cells'||tags.system==='ordnance')))&&
        (g!=='station'||state.environment==='dock')&&(g!=='apron'||state.landed)
      if(cut&&state.view.network){
        if(!networkSystems.has(tags.system)&&!(state.view.cells&&['upper','cells'].includes(tags.system)))obj.visible=false
@@ -286,6 +305,12 @@ export async function stage(canvas,state,camera,progress){
      }
    }
    if(exploded)for(const [offset,plane] of sections)plane.constant=offset+state.section
+   // Preserve a small inspection fill in narrow tubes and on the ladder.
+   if(inside){
+     if(state.seat)lamp.intensity=.15
+     else if(state.zone==='service')lamp.intensity=state.view.access&&!state.start ? .34 : .24
+     else lamp.intensity=room==='01-P10' ? .12 : .28
+   }
    lamp.position.copy(camera.position)
    const flying=!state.landed&&!cut&&state.environment!=='dock'&&(state.seat||state.manoeuvred)
    sun.copy(lighting[place]?.sun||sunlight)
@@ -320,13 +345,27 @@ export async function stage(canvas,state,camera,progress){
    }
    sky.update(camera.position,cut,state.landed&&!cut,place,clock,state.high)
    if(!inside)sky.prepareWeather(renderer,camera,size,state.high,hdr)
+   return inside
  }
- function render(dt){clock+=dt;adjust();renderer.render(scene,camera)}
+ function render(dt){
+   clock+=dt
+   const inside=adjust()
+   if(inside&&(optics||useOptics())){
+     if(!optics){
+       optics=makeOptics(renderer,{tint:'vec3(.79,.82,.86)'})
+       optics.resize(size.x,size.y,state.high)
+     }
+     optics.render(scene,camera,1,updateFinish)
+   }else renderer.render(scene,camera)
+   context.draw(state,camera)
+ }
  function dispose(){
    for(const variants of isolated.values())for(const mat of variants.values())mat.dispose()
    retired=true;sky.dispose();belt?.dispose()
    for(const rt of feeds.values())rt.dispose()
    scene.traverse(x=>{x.geometry?.dispose();x.material?.map?.dispose();x.material?.dispose?.()})
+   optics?.dispose()
+   context.dispose()
    updateFinish.dispose();grain.dispose();scene.environment?.dispose();key.dispose();renderer.dispose()
  }
  resize()

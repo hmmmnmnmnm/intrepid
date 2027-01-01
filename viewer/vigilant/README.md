@@ -1,6 +1,14 @@
 # Vigilant R13
 
-[Open the viewer](../../docs/viewer/vigilant/index.html#orbit) · [Find a service route](../../docs/viewer/vigilant/guide/service.html) · [Browse 289 cameras](../../docs/viewer/vigilant/guide/gallery.html) · [Open the mission briefing](../../docs/viewer/vigilant/guide/index.html)
+[Open the viewer](../../docs/viewer/vigilant/index.html#landed?list=tour) · [Find a service route](../../docs/viewer/vigilant/guide/service.html) · [Browse 289 cameras](../../docs/viewer/vigilant/guide/gallery.html) · [Open the mission briefing](../../docs/viewer/vigilant/guide/index.html)
+
+## Take the tour
+
+A fresh visit starts at Caldera 09. Follow the 18 stops with the arrows, the bracket keys, or a swipe across the view name. **V** opens the photo index. Choose **Exit tour** to return to your previous setup. **Resume tour** returns to the same stop. A direct link such as `#suits` keeps the full gallery active. Use `#suits?list=tour` for stop 9.
+
+**Explore** has 78 alternate angles and details. **Plans** has 50 drawings and sections. **Access** has 143 inspection and transit views. **All views** restores all 289 positions and their original numbering. Search across collections with **/** by number, room or task. Related views at the suit bay lead to No. 05’s purge check and the oxygen supply. The same menu on a service panel switches between fittings in its family.
+
+Try **#286**. **See outside** takes you from the S3 controls to the two struts and their shared foot. **Back to panel** restores your inspection. For a walk from a ladder, use **J**. The marker indicates the surveyed fitting. For internal equipment the directory shows its location and the exterior camera shows the connected hardware.
 
 ## Ship Overview
 
@@ -48,7 +56,7 @@ The [mission briefing](../../docs/viewer/vigilant/guide/index.html) links an ind
 
 The briefing, duty book and watchbook are authored in `docs/viewer/vigilant/guide/`. Edit `watch.js` for the film cues, sampled geometry and exercises, and `ratings.js` for the reference calculations. The panoramas, helm, relief repeater and navigation desk follow flight. Command plots the planned station. Engineering shows the selected load and initial heat. Sensors and defence follow the pickets, mounts and covers. The navigation diagram, service gauges and workshop diagrams remain references.
 
-The walk renderer hides the outer shell. Separate tests on the assembled Blender model check the service tubes and aisles with the shell present. The dock panel moved to station 65.85 m, forward of the port strike panel. Both D1 bypasses clear an 840 mm wide, 2 m high probe on the straight run. The route checks cover one suited crew member with a 660 × 390 × 800 mm pack, 1.10 m turns and both spine seals closed. Open the crossing and bypass doors fully before transit. Their hold-open sensors include the rear corners of the pack. Each D2 Torch and Field corner has independent overhead shutters. The gear and lower R2 mounts share space, so keep the landing interlock enabled. These model checks address geometry only.
+The walk renderer hides the outer shell. Separate tests on the assembled Blender model check the service tubes and aisles with the shell present. The dock panel moved to station 65.85 m, forward of the port strike panel. Both D1 bypasses clear an 840 mm wide, 2 m high probe on the straight run. The route checks cover one suited crew member with a 660 × 390 × 800 mm pack, 1.10 m turns and both spine seals closed. Open the crossing and bypass doors fully before transit. Their hold-open sensors include the rear corners of the pack. Each D2 Torch and Field corner has independent overhead shutters. The midship and aft feet land at stations 53.80 m and 75.75 m, clear of the lower R2 mounts even at unrestricted rotation. Their D2 controls remain at 62.00 m and 73.40 m respectively. The landing interlock still parks the mounts before the legs extend. These model checks address geometry only.
 
 ## Run locally
 
@@ -61,7 +69,7 @@ node site/check.mjs
 python3 -m http.server --bind 127.0.0.1 --directory docs 8786
 ```
 
-[Open R13](http://127.0.0.1:8786/viewer/vigilant/index.html#orbit) · [Compare the hulls](http://127.0.0.1:8786/viewer/vigilant/index.html#alongside) · [Separate the decks](http://127.0.0.1:8786/viewer/vigilant/index.html#exploded)
+[Open R13](http://127.0.0.1:8786/viewer/vigilant/index.html#landed?list=tour) · [Compare the hulls](http://127.0.0.1:8786/viewer/vigilant/index.html#alongside) · [Separate the decks](http://127.0.0.1:8786/viewer/vigilant/index.html#exploded)
 
 For a copy that opens directly from disk, build the site first, then run `node viewer/vigilant/build.mjs --portable=/absolute/path/to/new-folder`. Keep the resulting directory together. Open `viewer/vigilant/index.html` in that copy. The portable build includes both models as local scripts for browsers with file access restrictions. The hosted edition uses binary glTF.
 
@@ -73,4 +81,6 @@ For a copy that opens directly from disk, build the site first, then run `node v
 - `mission.js` binds Operations, Endurance and Support to the viewer. `orders.js` holds the presets, station offsets and exercise state. `endurance.js` uses the guide’s ratings. `coverage.js` draws the sampled Guardian beam sectors.
 - `views.js` combines the ship cameras, the studies in `stations.js` and the exported crew and equipment views. The build generates the gallery and service index from `gallery.mjs` and `service.mjs`.
 - With the server running on port 8786 and Playwright installed, `node viewer/vigilant/plates.mjs` renders missing stills for the 289 gallery views and two room details. To refresh specific frames append the stills directory and camera IDs. The two detail IDs are `room01-C04` and `room01-C05`. Set `PLAYWRIGHT_PATH`, `CHROME_PATH` or `FLEET_URL` to override local defaults.
+- `tour.js` defines the sequence, collections and related views. `framing.js` contains camera retakes and narrow-screen variants. `lighting.js` ranks compartment fixtures and accounts for door positions. `hardware.js` frames fittings from surveyed points. After changing views, regenerate the affected stills, run `node viewer/vigilant/thumbnails.mjs` with FFmpeg and cwebp installed, then rebuild the site.
+- `gear-clearance.test.mjs` checks the packed mesh independently of the controller. It requires 100 mm of horizontal clearance between the full reach of each lower R2 and B6 mount and every moving gear triangle at any extension.
 - `check.mjs` checks the models, cameras, fittings, operating interlocks and guide links. It replays every indexed route with only the listed thresholds open and checks both ends of each tube run. It does not calculate structural loads or fluid flow.

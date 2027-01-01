@@ -1,3 +1,5 @@
+import {cameras} from './framing.js'
+import {panelName} from './panel-name.js'
 import {stations} from './stations.js'
 import spec from './ship.json' with {type:'json'}
 const ship=(id,title,eye,target,text,extra={})=>({id,title,eye,target,text,group:'Flight',mode:'orbit',fov:38,...extra})
@@ -26,12 +28,12 @@ const list=[
  ...spec.views.map(v=>({mode:'orbit',fov:v.mode==='walk'?76:43,...v}))
 ]
 const used=new Set()
-export const presets=list.filter(v=>!used.has(v.id)&&used.add(v.id))
+export const presets=list.filter(v=>!used.has(v.id)&&used.add(v.id)).map(v=>({...v,...cameras[v.id]}))
 export const byId=new Map(presets.map(v=>[v.id,v]))
 // Keep a separate lookup for inspection stops. Both indexes and the plate
 // renderer use allViews so every stop has a stable, illustrated destination.
 export const accessById=new Map((spec.access||[]).map(a=>[a.id,{
- id:a.id,title:a.title,group:a.kind,mode:'walk',zone:a.zone||'service',
+ id:a.id,title:panelName(a),group:a.kind,mode:'walk',zone:a.zone||'service',
  eye:a.eye,target:a.target,fov:a.fov||78,open:a.open,
  text:[a.task,a.route,a.feeds?.join(' · ')].filter(Boolean).join(' '),
  access:true

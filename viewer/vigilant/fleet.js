@@ -63,7 +63,8 @@ export function fleet(root,index,otherPage) {
    const sharedEnv=env && env!=='dock'?'?env='+encodeURIComponent(env):''
    rows[index].href=location.href
    const target=id==='landed'?'surface':id==='surface'?'landed':shared.has(id)?id:'orbit'
-   rows[1-index].href=otherPage+'#'+target+sharedEnv
+   const startTour=!index&&target==='orbit'&&!sharedEnv
+   rows[1-index].href=otherPage+'#'+(startTour?'landed?list=tour':target+sharedEnv)
    trigger.setAttribute('aria-expanded','true');panel.showModal();rows[index].focus()
  }
  trigger.onclick=show

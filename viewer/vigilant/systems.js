@@ -119,7 +119,7 @@ export function systems(state){
    if(state.zone==='apron'){
      if(Math.abs(x)>70||z< -33||z>140)return false
      if(inside(liftRect,x,z,.04)&&lift<1)return false
-     for(const [u,v] of [[3.05,31.68],[12,59.7],[10.7,73.4]])if(Math.abs(Math.abs(x)-u)<1.2&&Math.abs(z-v)<1.6)return false
+     for(const [u,v] of spec.feet)if(Math.abs(Math.abs(x)-u)<1.2&&Math.abs(z-v)<1.6)return false
      return true
    }
    const level=spec.levels[state.zone]

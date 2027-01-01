@@ -1,17 +1,18 @@
 import spec from './ship.json' with {type:'json'}
+import {panelName,panelAddress} from './panel-name.js'
 import {deckRoute,eyeHeight} from './routes.js'
 
 export const deckName={deck:'D1',service:'D2',upper:'D3'}
 export const ladderName=['Port ladder','Starboard ladder','After ladder']
-const fittings=new Map((spec.hull||[]).map(f=>[f.station,f]))
+export const fittings=new Map((spec.hull||[]).map(f=>[f.station,f]))
 export function hullReference(a){
  const p=fittings.get(a.id)?.p
  if(!p)return ''
  const [x,h,s]=p
- return 'S '+s.toFixed(2)+' m · '+(Math.abs(x)<.005?'Centreline':Math.abs(x).toFixed(2)+' m '+(x<0?'port':'starboard'))+' · '+(h<0?'−':'+')+Math.abs(h).toFixed(2)+' m'
+ return 'S '+s.toFixed(2)+' m · '+(Math.abs(x)<.005?'Centreline':Math.abs(x).toFixed(2)+' m '+(x<0?'port':'starboard'))+' · '+(Math.abs(h)<.005?'':h<0?'−':'+')+Math.abs(h).toFixed(2)+' m'
 }
 export const directory=[
- ...(spec.access||[]).map(a=>({...a,view:a.id,zone:a.zone||'service',point:[a.eye[0],a.eye[2]]})),
+ ...(spec.access||[]).map(a=>({...a,title:panelName(a),hardwareTitle:a.title,address:panelAddress(a),view:a.id,zone:a.zone||'service',point:[a.eye[0],a.eye[2]]})),
  ...(spec.compartments||[]).map(c=>({...c,kind:deckName[c.zone]+' · Compartments'}))
 ]
 export const entries=new Map(directory.map(a=>[a.id,a]))

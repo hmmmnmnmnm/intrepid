@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {lightLayout,deckField} from './lighting.js'
 import {makeWear} from '../stage/wear.js'
 
 // The same two filtered, seeded fields as Intrepid. Map in metres in the
@@ -45,24 +46,121 @@ const surface=`
  #endif
 `
 
+// Strip reflection, using the closest point on the long axis to the reflected
+// view ray. Keep this in the physical material pass, ahead of tone mapping.
+// Four lamps are sufficient because distant rooms retain their diffuse field.
+const lampPars=`
+uniform highp sampler3D roomFlux;
+uniform vec3 fieldOrigin, fieldScale;
+uniform int stripCount;
+uniform float interiorWeight;
+uniform vec4 stripPoint[4], stripAxis[4], stripAim[4], stripColor[4];
+`
+const lampLight=`
+if (interiorWeight>0.) {
+  vec3 P=cameraPosition-vViewPosition*mat3(viewMatrix);
+  vec3 N=normal*mat3(viewMatrix);
+  vec3 V=geometryViewDir*mat3(viewMatrix);
+  vec3 R=reflect(-V,N);
+  vec3 uvw=clamp((P+N*.09-fieldOrigin)*fieldScale,vec3(.0001),vec3(.9999));
+  vec3 probe=texture(roomFlux,uvw).rgb;
+  vec3 bounce=2.*probe/max(vec3(.105),1.-probe);
+  irradiance+=bounce*(.15+.39*max(0.,N.y)+.08*abs(N.x));
+  ivec3 cell=ivec3(uvw*vec3(textureSize(roomFlux,0)));
+  float receiver=round(texelFetch(roomFlux,cell,0).a*255.);
+  for(int j=0;j<stripCount;j++) {
+    vec3 offset=stripPoint[j].xyz-P;
+    float d2=dot(offset,offset);
+    float fall=max(0.,1.-d2*stripColor[j].w);
+    if(fall<=0.)continue;
+    vec3 axis=stripAxis[j].xyz;
+    float halfWidth=stripAxis[j].w;
+    vec3 L=offset*inversesqrt(max(.0001,d2));
+    float cone=max(0.,-dot(stripAim[j].xyz,L));
+    bool task=stripAim[j].w<0.;
+    float emitter=task?smoothstep(.40,.89,cone):.19+.81*cone;
+    // A selected lamp on the far side of an open door is attenuated on
+    // selection. Keep its pool local to the receiving compartment.
+    float reach=receiver==abs(stripAim[j].w)?1.:.12;
+    vec3 power=stripColor[j].rgb*fall*fall*emitter*reach/(d2+stripPoint[j].w);
+    irradiance+=power*(.11+.96*max(0.,dot(N,L)));
+    vec3 projected=axis-R*dot(R,axis);
+    float slide=-dot(offset,projected)/max(.001,dot(projected,projected));
+    vec3 source=offset+axis*clamp(slide,-halfWidth,halfWidth);
+    vec3 specL=source*inversesqrt(max(.0001,dot(source,source)));
+    float spread=1./(1.+.56*halfWidth/max(.08,material.roughness*sqrt(d2)));
+    reflectedLight.directSpecular+=power*spread*max(0.,dot(specL,N))
+      *BRDF_GGX(mat3(viewMatrix)*specL,geometryViewDir,geometryNormal,material);
+  }
+  float peak=max3(reflectedLight.directSpecular);
+  reflectedLight.directSpecular/=1.+.28*max(0.,peak-1.);
+}
+`
+
+// The original exterior uses several solid plates below the hinged lids.
+// Open only the holes above the real collars from access.bank. The mixed
+// banks have unequal row and column intervals, so use the exported centres.
+function coamings(spec){
+ const delta=(members,i,coord)=>[...new Set(members.map(m=>m.p[i]))]
+   .map(t=>'abs('+coord+'-'+t.toFixed(5)+')').reduce((a,b)=>'min('+a+','+b+')')
+ const banks=['forward','aft','strike'].map((k,i)=>{
+   const {members}=spec.hull.find(h=>h.id===k+'S')
+   const r=k==='strike'?.47:.434
+   return `
+   if (bankOpen[${i}]>0. && abs(bay.z-${((members[0].p[2]+members.at(-1).p[2])/2).toFixed(5)})<4.5) {
+     float d=length(vec2(${delta(members,0,'abs(bay.x)')},${delta(members,2,'bay.z')}))-${r};
+     if(d<-.012)discard;
+     if(d<.048)diffuseColor.rgb=d<.007?vec3(.086,.111,.138):vec3(.49,.57,.63);
+   }
+   `
+ })
+ return `
+ vec3 bay=cameraPosition-vViewPosition*mat3(viewMatrix);
+ if (bay.y>3.6&&bay.y<4.69&&abs(bay.x)<8.4) {
+   ${banks.join('')}
+ }
+ `
+}
+
 export function fitMaterials(hull,scene,spec,grain){
- const marks=makeWear()
+ const marks=makeWear(),rig=lightLayout(spec),field=deckField(rig)
  marks.anisotropy=4
- const seen=new Set()
+ const flux=new T.Data3DTexture(field.data,field.nx,field.ny,field.nz)
+ flux.magFilter=flux.minFilter=T.LinearFilter
+ flux.needsUpdate=true
+ const slots=()=>({value:Array.from({length:4},()=>new T.Vector4())})
+ const uniforms={
+   roomFlux:{value:flux},fieldOrigin:{value:new T.Vector3(...field.origin)},fieldScale:{value:new T.Vector3(...field.scale)},
+   stripCount:{value:0},interiorWeight:{value:0},stripPoint:slots(),stripAxis:slots(),stripAim:slots(),stripColor:slots()
+ }
+ const seen=new Set(),plates=new Map(),holes=coamings(spec),opened={value:new T.Vector3()}
  hull.traverse(child=>{
-   const m=child.material
-   if(!m?.isMeshStandardMaterial||seen.has(m)||m.emissive.getHex())return
+   let m=child.material
+   if(!m?.isMeshStandardMaterial||m.emissive.getHex())return
+   const tags=spec.groups[child.name]||spec.groups[child.parent.name]
+   const plate=tags?.layer==='skin'&&!tags.gate
+   if(plate){
+     if(!plates.has(m))plates.set(m,m.clone())
+     child.material=m=plates.get(m)
+   }
+   if(seen.has(m))return
    seen.add(m)
    const key=m.name.replace(/^Deck *\| */,'').split('.')[0]
-   if(/visor|glass|ink|display/i.test(key))return
+   // Keep packed surface maps, metal visors and glass free of hull wear.
+   const worn=!/visor|glass|ink|display|surfaceSuit/i.test(key)&&!m.normalMap
    const textile=/^(webbing|blanket|linen|leather|cot)$/.test(key)
-   // Leave legible paint on narrow fittings. Keep the stronger weave
-   // and grain on textiles and wood, and preserve the exterior finish.
    const grainStrength=textile||key==='wood' ? .95 : .74
    const flags=new T.Vector4(+textile,+(key==='wood'),+['floor','tile','rubber'].includes(key),
                               m.name.startsWith('Deck')?grainStrength:.63)
-   m.customProgramCacheKey=()=> 'watch-metres-1'
+   m.customProgramCacheKey=()=>'escort-strip'+(worn?'-wear':'')+(plate?'-plate':'')
    m.onBeforeCompile=shader=>{
+     Object.assign(shader.uniforms,uniforms)
+     if(plate){
+       shader.uniforms.bankOpen=opened
+       shader.fragmentShader='uniform vec3 bankOpen;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+holes)
+     }
+     shader.fragmentShader=lampPars+shader.fragmentShader.replace('#include <lights_fragment_end>',lampLight+'\n#include <lights_fragment_end>')
+     if(!worn)return
      Object.assign(shader.uniforms,{coatType:{value:flags},wearMarks:{value:marks},baseGrain:{value:grain}})
      const declarations='varying vec3 vFinishPoint; flat varying mat3 vFinishAxes;\n'
      shader.vertexShader=declarations+shader.vertexShader.replace('#include <project_vertex>',`
@@ -74,31 +172,30 @@ export function fitMaterials(hull,scene,spec,grain){
        shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+surface)
    }
  })
- // Only four light uniforms, even when all the decks and tubes are in view.
- // Fade out at the fifth fixture's distance to avoid popping at crossings.
- const fittings=spec.fixtures.map(([x,y,s,p,warm])=>({
-   v:new T.Vector3(x,y,s),p,c:new T.Color(warm?0xffc284:0xd9ecff)
- }))
- const nearby=Array.from({length:4},()=>{
-   const l=new T.PointLight(0xffffff,0,4.8,1.6);scene.add(l);return l
- })
- const update=(camera,inside)=>{
-   const pos=camera.position
-   if(!inside){for(const l of nearby)l.intensity=0;return}
-   for(const f of fittings){
-     const off=f.v.y-pos.y
-     f.d=f.v.distanceToSquared(pos)+(off<-.1||off>1.98?42:0)
-   }
-   fittings.sort((a,b)=>a.d-b.d)
-   const stop=Math.min(28,fittings[4]?.d??28)
-   nearby.forEach((l,i)=>{
-     const f=fittings[i]
-     if(!f){l.intensity=0;return}
-     l.position.copy(f.v);l.position.y-=.119;l.color.copy(f.c)
-     l.intensity=Math.min(1,Math.max(0,(stop-f.d)/2.4))*Math.min(5.32,f.p*.124)
-     l.distance=f.p<12?1.97:4.62
+ const forward=new T.Vector3()
+ const update=(camera,inside,state)=>{
+   opened.value.set(state.pose.forward||0,state.pose.aft||0,state.pose.strike||0)
+   if(state.mode==='cutaway'||inside)opened.value.set(0,0,0)
+   uniforms.interiorWeight.value=Number(inside)
+   uniforms.stripCount.value=0
+   if(!inside)return
+   const {near,room}=rig.select(camera.position,camera.getWorldDirection(forward),state.zone,state.pose)
+   uniforms.stripCount.value=near.length
+   near.forEach(({light:f,weight},i)=>{
+     const [r,g,b]=f.flux
+     uniforms.stripPoint.value[i].set(...f.position,f.soft)
+     uniforms.stripAxis.value[i].set(...f.axis,.5*f.size[0])
+     uniforms.stripAim.value[i].set(...f.aim,(f.task?-1:1)*field.ids.get(f.room))
+     uniforms.stripColor.value[i].set(r*weight,g*weight,b*weight,1/(f.radius*f.radius))
    })
+   return room
  }
- update.dispose=()=>marks.dispose()
+ // The shared optics pass accepts a direction field. Use its constant case
+ // for short screen-space contact rays under overhead strips. A single texel
+ // is independent of the scout's probe bounds and deck packing.
+ const overhead=new T.Data3DTexture(new Uint8Array([128,255,128,255]),1,1,1)
+ overhead.needsUpdate=true
+ update.uniforms={cabinDirection:{value:overhead}}
+ update.dispose=()=>{marks.dispose();flux.dispose();overhead.dispose()}
  return update
 }

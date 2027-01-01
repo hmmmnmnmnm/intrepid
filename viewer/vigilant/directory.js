@@ -1,18 +1,33 @@
 import {icon} from '../interface/markup.js'
 import {normalize,nextRow,reveal} from '../interface/navigation.js'
-import {deckName,ladderName,directory,entries,trail,thresholds,hullReference,inspectLink} from './inspection.js'
+import './hardware.css'
+import {mountFitting} from './hardware.js'
+import {fittings,deckName,ladderName,directory,entries,trail,thresholds,hullReference,inspectLink} from './inspection.js'
 import {byId as views} from './views.js'
 import spec from './ship.json' with {type:'json'}
 
 const gates=a=>(a.gates||[]).map(id=>spec.gates[id]?.title||id)
-const station=a=>deckName[a.zone]+' · S '+a.point[1].toFixed(1)
+const station=a=>a.address?'D2 · '+a.address.split('station ').at(-1):deckName[a.zone]+' · S '+a.point[1].toFixed(1)
+const peer=a=>{
+ const side=a.id.at(-1)
+ return side==='P'||side==='S'?entries.get(a.id.slice(0,-1)+(side==='P'?'S':'P')):null
+}
+function markers(a,r){
+ const f=fittings.get(a.id)
+ if(!f)return ''
+ const [x,,s]=f.p,[u,,t]=a.target
+ const d=r*.96
+ return '<g stroke-linejoin="round" stroke-linecap="round">'+
+   '<path d="M'+u+' '+t+' L'+x+' '+s+'" stroke="#86f1e3" stroke-width="'+r*.33+'" stroke-dasharray=".6 .55" fill="none"/>'+
+   '<path transform="translate('+x+' '+s+')" d="M0 '+(-d)+' L'+d+' 0 0 '+d+' '+(-d)+' 0Z" fill="#83efe3" stroke="#091823" stroke-width="'+r*.29+'"/></g>'
+}
 const chart=(a,wide=false)=>{
  const route=trail(a),[x,s]=a.point,r=wide?1.28:.58
  const line=route?'<polyline points="'+route.path.map(p=>p.join(',')).join(' ')+'" fill="none" stroke-linejoin="round" stroke-linecap="round"/>':''
  return '<g stroke="#061222" stroke-width="'+(r*1.35)+'">'+line+'</g>'+
    '<g stroke="#ffc451" stroke-width="'+(r*.76)+'">'+line+'</g>'+
    '<circle cx="'+x+'" cy="'+s+'" r="'+r+'" fill="#ffc451" stroke="#101a24" stroke-width="'+r*.42+'"/>'+
-   '<circle cx="'+x+'" cy="'+s+'" r="'+r*1.95+'" fill="none" stroke="#ffc451" stroke-width="'+r*.32+'"/>'
+   '<circle cx="'+x+'" cy="'+s+'" r="'+r*1.95+'" fill="none" stroke="#ffc451" stroke-width="'+r*.32+'"/>'+markers(a,r)
 }
 const make=(parent,tag,text)=>{
  const el=document.createElement(tag)
@@ -33,6 +48,31 @@ function viewGroup(pane,title,ids){
 }
 export function createDirectory(root,state,on,act,locator){
  const $=sel=>root.querySelector(sel)
+ mountFitting(root,state)
+ const hud=make($('.iv-surface'),'aside')
+ hud.className='iv-bar r-hardware';hud.hidden=true
+ hud.setAttribute('aria-label','Linked inspection')
+ const hudLabel=make(hud,'span'),hudTitle=make(hudLabel,'b'),hudAddress=make(hudLabel,'small')
+ const jump=make(hud,'button')
+ on(jump,'click',()=>{
+   if(state.outside)act('backPanel')
+   else if(state.id==='gear')act('inspect',entries.get('svcgear3S'))
+   else act('outside',state.id)
+ })
+ function hardware(){
+   const returning=!!state.outside,gear=!returning&&state.id==='gear'
+   const key=state.outside||(gear?'svcgear3S':state.id)
+   const item=entries.get(key),f=fittings.get(key)
+   hud.hidden=!f||!!state.start
+   if(hud.hidden)return
+   const name=returning?'Back to panel':gear?'Open panel':'See outside'
+   jump.innerHTML=icon(returning?'back':gear?'walk':'orbit')+'<span>'+name+'</span>'
+   jump.title=(returning||gear?item.title:item.hardwareTitle)
+   hudTitle.textContent=gear?item.title:returning?item.hardwareTitle:item.title
+   const [deck,side,passage,distance]=item.address.split(' · ')
+   hudAddress.textContent=returning?hullReference(item):[deck,distance,side,passage].join(' · ')
+   hud.title=hudTitle.textContent+' · '+hudAddress.textContent
+ }
  const trigger=document.createElement('button')
  trigger.className='r-access'
  trigger.setAttribute('aria-controls','r-directory')
@@ -62,7 +102,7 @@ export function createDirectory(root,state,on,act,locator){
    '<div class="r-location"></div><h3></h3><p class="r-purpose"></p>'+
    '<figure><svg viewBox="-2 -23 100 46" role="img" aria-label="Route from nearest ladder, bow to the left">'+
    '<g transform="matrix(0 1 1 0 0 0)"><g class="r-base"></g><g class="r-ink"></g></g></svg>'+
-   '<figcaption></figcaption></figure><div class="r-notes"></div></div>'+
+   '<figcaption></figcaption></figure><div class="r-fitting" hidden><div><h4></h4><p></p></div><button class="r-outside">'+icon('orbit')+'See outside</button></div><div class="r-notes"></div></div>'+
    '<div class="r-actions"><button class="r-inspect">'+icon('walk')+'Inspect</button>'+
    '<button class="r-depart">'+icon('map')+'Start at ladder</button></div></section></div>'
  const q=sel=>panel.querySelector(sel)
@@ -113,20 +153,34 @@ export function createDirectory(root,state,on,act,locator){
    selected?.button.removeAttribute('aria-current')
    selected=row;row.button.setAttribute('aria-current','true')
    const a=row.item,route=trail(a)
-   q('.r-location').textContent=station(a)+' · '+(a.task?'Observer · ':'')+a.id
+   const fitting=fittings.get(a.id)
+   q('.r-location').textContent=a.address||station(a)+' · '+a.id
    q('.r-card h3').textContent=a.title
    q('.r-purpose').textContent=a.task||a.purpose
    for(const layer of deck.querySelectorAll('[data-deck]'))layer.style.display=layer.dataset.deck===a.zone?'':'none'
    q('.r-ink').innerHTML=chart(a,true)
-   q('figcaption').textContent=route?ladderName[route.slot]+' · '+route.distance.toFixed(1)+' m to stop':'Inspection point'
+   const caption=q('figcaption'),link=q('.r-fitting')
+   caption.textContent=route?ladderName[route.slot]+' · '+route.distance.toFixed(1)+' m to stop':'Inspection point'
+   link.hidden=!fitting
+   if(fitting){
+     const key=make(caption,'span','◇ Hull fitting')
+     key.className='r-marker-key'
+     q('.r-fitting h4').textContent=fitting.name
+     q('.r-fitting p').textContent=hullReference(a)
+   }
    q('.r-depart').hidden=!route?.distance
    const body=q('.r-notes');body.replaceChildren()
    function note(caption,text){
      if(!text)return
      make(body,'h4',caption);make(body,'p',text)
    }
-   note('Approach',a.route)
-   note('Hull reference',hullReference(a))
+   if(fitting){
+     const opposite=peer(a)
+     if(opposite){
+       make(body,'h4','Opposite station')
+       make(body,'button',opposite.title+' ›').dataset.goto=opposite.id
+     }
+   }else note('Approach',a.route)
    note('Services',a.feeds?.join(' · '))
    note('Equipment',a.equipment?.join(' · '))
    const doors=thresholds(a).map(g=>g.title)
@@ -155,6 +209,7 @@ export function createDirectory(root,state,on,act,locator){
  }
  on(q('.r-back'),'click',returnToList)
  on(q('.r-inspect'),'click',inspect)
+ on(q('.r-outside'),'click',()=>act('outside',selected.item.id))
  on(q('.r-depart'),'click',()=>act('depart',selected.item))
  for(const [group,items] of types){
    const heading=make(list,'h3',group)
@@ -165,7 +220,7 @@ export function createDirectory(root,state,on,act,locator){
      make(button,'small',station(item))
      const crossed=thresholds(item)
      const tube=crossed.some(g=>g.id.startsWith('jt'))?'jefferies jeffries maintenance crawlspace':''
-     const terms=normalize([group,item.id,item.title,station(item),hullReference(item),tube,item.purpose,item.task,item.route,...item.feeds||[],...item.equipment||[],...gates(item),...crossed.map(g=>g.title)].join(' '))
+     const terms=normalize([group,item.id,item.title,item.address,item.hardwareTitle,station(item),hullReference(item),tube,item.purpose,item.task,item.route,...item.feeds||[],...item.equipment||[],...gates(item),...crossed.map(g=>g.title)].join(' '))
      const row={group,heading,button,terms,item}
      rows.push(row);byItem.set(item.id,row)
      if(inspectLink(item)===item.view)itemsByView.set(item.view,row)
@@ -227,12 +282,13 @@ export function createDirectory(root,state,on,act,locator){
  return {
    open(term=''){
      switchTool('directory')
-     const closest=state.start?byItem.get(state.start.entry.id):itemsByView.get(state.id)
+     const closest=state.start?byItem.get(state.start.entry.id):byItem.get(state.outside)||itemsByView.get(state.id)
      search.value=term;filter.value='';refresh(closest||selected)
      if(matchMedia('(pointer:fine)').matches){search.focus({preventScroll:true});search.select()}
      else q('.iv-close').focus({preventScroll:true})
    },
    locate(){
+     hardware()
      const start=state.start
      const dest=start?.entry||itemsByView.get(state.id)?.item
      const entry=dest?.zone===state.zone?dest:null

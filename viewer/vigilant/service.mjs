@@ -1,3 +1,4 @@
+import {outside} from './hardware.js'
 // Build route cards and printable deck diagrams from the same walk planes,
 // doors, equipment stations and compartment records used by the live viewer.
 import spec from './ship.json' with {type:'json'}
@@ -31,6 +32,8 @@ function card(a){
  const r=trail(a)
  if(!r||route(a.view).id!==a.view)throw Error('Missing access route or camera for '+a.id)
  const [x,s]=a.point,view='../index.html#'+inspectLink(a),via=a.via?.map(id=>'<a href="#'+id+'">'+esc(entries.get(id).title)+'</a>').join(' · ')
+ const linked=outside(a.id)
+ const hardware=linked?'<a href="../index.html#'+linked.id+'?outside='+a.id+'">See outside ↗</a>':''
  const passed=thresholds(a)
  const nearby=a.gates?.filter(id=>!passed.some(g=>g.id===id)).map(id=>esc(spec.gates[id].title)).join(' · ')
  const doors=passed.map(g=>esc(g.title)).join(' → ')
@@ -43,7 +46,7 @@ function card(a){
  '<h2>'+title+'</h2><p>'+esc(a.task||a.purpose)+'</p><dl>'+
  row('Approach',a.route&&esc(a.route))+row('Hull reference',hullReference(a))+row('Thresholds',doors)+row('Services',a.feeds?.map(esc).join(' · '))+
  row('Equipment',a.equipment?.map(esc).join(' · '))+row('Local doors',nearby)+row('Connections',via)+
- '</dl><div class="go"><a href="'+view+'">Inspect in 3D ↗</a>'+(r.distance?'<a href="../index.html#'+a.view+'?from='+a.id+'">Start at ladder ↗</a>':'')+'</div></section>'+
+ '</dl><div class="go"><a href="'+view+'">Inspect in 3D ↗</a>'+hardware+(r.distance?'<a href="../index.html#'+a.view+'?from='+a.id+'">Start at ladder ↗</a>':'')+'</div></section>'+
  '<button class="schematic" type="button" aria-label="Enlarge '+title+' route">'+map(a,r)+'<span>'+caption+'</span></button></article>'
 }
 const style=`

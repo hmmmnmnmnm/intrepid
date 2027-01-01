@@ -1,6 +1,8 @@
 import '../interface/interface.css'
 import {template,icon} from '../interface/markup.js'
-import {createPicker} from '../interface/picker.js'
+import {createPicker} from './view-picker.js'
+import {lists,labels,nextId} from './tour.js'
+import './tour.css'
 import {createGates} from '../interface/gates.js'
 import {attachViewSwipe,attachStick} from '../interface/stick.js'
 import {fleet} from './fleet.js'
@@ -13,7 +15,6 @@ import {createOverview} from './overview.js'
 import './overview.css'
 import {createMission} from './mission.js'
 import {hullPlan,entries} from './inspection.js'
-import {normalize} from '../interface/navigation.js'
 import './vigilant.css'
 export const places=[...environments,{id:'dock',title:'Orbital docking'}]
 const symbol=id=>icon(id==='dock'?'bulkhead':id)
@@ -36,10 +37,10 @@ export function controls(root,canvas,state,on,act){
  }
  locator.innerHTML='<g class="escort-chart"><path fill="#273b4c" stroke="#93a6ba" stroke-width=".4" d="'+hullPlan+'"/>'+['deck','service','upper'].map(plan).join('')+'</g><path class="escort-you" d="M0-1.2 .85.9 0 .56 -.85.9Z" fill="#ffc04c" stroke="#080e15" stroke-width=".16"/>'
  const showPlan=zone=>locator.querySelectorAll('[data-deck]').forEach(g=>g.style.display=g.dataset.deck===(spec.levels[zone]?zone:'deck')?'':'none')
- const views=createPicker({picker:$('#iv-picker'),presets,chart:$('.escort-chart'),on,select:v=>{
+ const views=createPicker({picker:$('#iv-picker'),chart:$('.escort-chart'),on,state,act,select:(v,list)=>{
    const entry=entries.get($('#iv-picker input').value.trim().toUpperCase())
    if(entry?.view===v.id)act('inspect',entry)
-   else act('view',v.id)
+   else act('browse',{id:v.id,list})
  }})
  showPlan('deck')
  const registry=createDirectory(root,state,on,act,locator)
@@ -47,11 +48,6 @@ export function controls(root,canvas,state,on,act){
    const deck=view.network||view.id==='serviceDeck'?'service':view.id.startsWith('upper')?'upper':view.zone
    view.button.dataset.level=deck||'deck'
    if(view.group==='Tube doors')view.terms+=' jefferies jeffries access maintenance crawlspace'
- }
- for(const a of spec.access||[])views.byId.get(a.id).terms+=' '+normalize([a.task,a.route,...a.feeds||[]].join(' '))
- for(const a of spec.compartments||[]){
-   const camera=views.byId.get(a.view)
-   if(camera)camera.terms+=' '+normalize([a.id,a.title,a.purpose,...a.equipment].join(' '))
  }
  $('.iv-preview svg').setAttribute('viewBox','-5 -25 106 50')
  const gates=createGates({panel:$('#iv-doors'),near:$('.iv-near'),canvas,on,read:()=>state,action:act})
@@ -73,7 +69,7 @@ export function controls(root,canvas,state,on,act){
  guide.insertAdjacentHTML('beforebegin','<nav class="r-guide-topics" aria-label="Ship guides"></nav>')
  const tips=guide.querySelector('.iv-tips')
  for(const c of [...guide.children])if(!c.classList.contains('iv-intro')&&!c.classList.contains('iv-quality')&&c!==tips&&!c.classList.contains('iv-credit'))c.remove()
- tips.outerHTML='<nav class="iv-links" aria-label="Ship files"><a href="guide/service.html">Service index '+icon('link')+'</a><a href="guide/gallery.html">Ship gallery '+icon('link')+'</a>'+'<a id="r-plan">Plans'+icon('link')+'</a>'+link('charter','Command and charter')+link('guardian','Escort film · 00:20')+'<a download href="guide/Vigilant-refit.pdf">A3 guide '+icon('download')+'</a><a download href="Vigilant.glb">3D model '+icon('download')+'</a></nav><div class="r-help"><p><kbd>Shift V</kbd> Switch ships &nbsp; <kbd>V</kbd> Views &nbsp; <kbd>/</kbd> Search</p><p><kbd>J</kbd> Access opens the directory, decks and inspection views. Choose Inspect for a close view or Start at ladder to follow the gold route on the map. The camera crouches as you enter a tube.</p><p><kbd>O</kbd> Doors &nbsp; <kbd>M</kbd> Mission &nbsp; <kbd>I</kbd> Nearby control</p><p>Mission sets formation, pickets, cover groups and battery training. Endurance previews load and reserves. Support opens flight, docking and landing views.</p><p><kbd>B</kbd> Cycle magazine covers &nbsp; <kbd>L</kbd> Lift</p><p><kbd>Q</kbd> Descend ladder &nbsp; <kbd>E</kbd> Ascend</p><p>Drag to look around. Scroll to zoom. Walk to the forward junction or drive lock to change decks. Click a service cover to operate it or select a bed in cutaway.</p><p><kbd>W A S D</kbd> Walk &nbsp; <kbd>Shift</kbd> Hurry &nbsp; <kbd>G</kbd> Fly</p><p><kbd>P</kbd> Pilot &nbsp; <kbd>X</kbd> Sit or stand &nbsp; <kbd>Y</kbd> Chase</p><p>In a chair use W/S for pitch, A/D to turn and Q/E to bank. In free flight use E/Q to rise or descend.</p><p><kbd>R</kbd> Reset &nbsp; <kbd>F</kbd> Full screen &nbsp; <kbd>H</kbd> Hide controls</p></div>'
+ tips.outerHTML='<nav class="iv-links" aria-label="Ship files"><a href="guide/service.html">Service index '+icon('link')+'</a><a href="guide/gallery.html">Ship gallery '+icon('link')+'</a>'+'<a id="r-plan">Plans'+icon('link')+'</a>'+link('charter','Command and charter')+link('guardian','Escort film · 00:20')+'<a download href="guide/Vigilant-refit.pdf">A3 guide '+icon('download')+'</a><a download href="Vigilant.glb">3D model '+icon('download')+'</a></nav><div class="r-help"><p><kbd>Shift V</kbd> Switch ships &nbsp; <kbd>V</kbd> Views &nbsp; <kbd>/</kbd> Search</p><p>Use [ and ] or swipe the view title to step through your selection. Open Views to choose a collection or resume the tour. The tour sets the location and equipment for each scene.</p><p><kbd>J</kbd> Access opens the directory, decks and inspection views. Choose Inspect for a close view or Start at ladder to follow the gold route on the map. The camera crouches as you enter a tube.</p><p><kbd>O</kbd> Doors &nbsp; <kbd>M</kbd> Mission &nbsp; <kbd>I</kbd> Nearby control</p><p>Mission sets formation, pickets, cover groups and battery training. Endurance previews load and reserves. Support opens flight, docking and landing views.</p><p><kbd>B</kbd> Cycle magazine covers &nbsp; <kbd>L</kbd> Lift</p><p><kbd>Q</kbd> Descend ladder &nbsp; <kbd>E</kbd> Ascend</p><p>Drag to look around. Scroll to zoom. Walk to the forward junction or drive lock to change decks. Click a service cover to operate it or select a bed in cutaway.</p><p><kbd>W A S D</kbd> Walk &nbsp; <kbd>Shift</kbd> Hurry &nbsp; <kbd>G</kbd> Fly</p><p><kbd>P</kbd> Pilot &nbsp; <kbd>X</kbd> Sit or stand &nbsp; <kbd>Y</kbd> Chase</p><p>In a chair use W/S for pitch, A/D to turn and Q/E to bank. In free flight use E/Q to rise or descend.</p><p><kbd>R</kbd> Reset &nbsp; <kbd>F</kbd> Full screen &nbsp; <kbd>H</kbd> Hide controls</p></div>'
  const overview=createOverview(root,on,toggle)
  const weapons=createWeaponPanel(root,on,toggle)
  const locations=$('#iv-locations .iv-scroll')
@@ -94,6 +90,9 @@ export function controls(root,canvas,state,on,act){
  function notify(message){toast.textContent=message;toast.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.hidden=true,3300)}
  function close(focus=false){
    if(!panel)return
+   // Move keyboard focus before the hidden search field can consume
+   // the next shortcut, including when a room resolves to the same view.
+   if(panel.id==='iv-picker'&&panel.contains(document.activeElement))focus=true
    panel.hidden=true;trigger?.setAttribute('aria-expanded','false')
    if(focus){
      const parent=trigger?.closest('.iv-panel')
@@ -116,7 +115,7 @@ export function controls(root,canvas,state,on,act){
    else if(id==='iv-mission')mission.open()
    else {panel.querySelector('.iv-scroll').scrollTop=0;(panel.querySelector('[aria-current=true]')||panel.querySelector('.iv-close')).focus({preventScroll:true})}
  }
- const step=n=>act('view',views.views[(active.index+n+views.views.length)%views.views.length].id)
+ const step=n=>act('browse',{list:state.list,id:nextId(state.list,active.id,n)})
  const release=attachStick($('.iv-stick'),on,p=>act('stick',p))
  const swipe=attachViewSwipe($('.iv-choose'),on,()=>toggle('iv-picker'),step)
  const click=(q,fn)=>on($(q),'click',fn)
@@ -182,9 +181,13 @@ export function controls(root,canvas,state,on,act){
    overview.current(active)
    weapons.current(active)
    if(registry.locate())map=true
-   write('.iv-category>b',state.start?.room?'Compartment':state.start?'Walk route':active.group);write('.iv-category>span',String(active.index+1).padStart(2,'0')+' / '+views.views.length)
-   write('.iv-title',state.start?.entry.title||active.title)
-   write('#iv-guide .iv-intro h3',state.start?.entry.title||active.title);write('#iv-guide .iv-intro p',state.start?.entry.purpose||active.text)
+   const sequence=lists[state.list]
+   const title=state.start?.entry.title||state.view.title
+   write('.iv-category>b',state.start?.room?'Compartment':state.start?'Walk route':state.list==='all'?active.group:labels[state.list])
+   write('.iv-category>span',String(sequence.indexOf(active.id)+1).padStart(2,'0')+' / '+sequence.length)
+   write('.iv-title',title)
+   $('.iv-choose').title=title+' · Choose a view (V)'
+   write('#iv-guide .iv-intro h3',title);write('#iv-guide .iv-intro p',state.start?.entry.purpose||state.view.text)
    for(const b of all('[data-mode]'))pressed(b,b.dataset.mode===state.mode&&!state.seat)
    pressed($('.iv-pilot'),state.seat)
    for(const b of all('[data-in]'))b.hidden=!b.dataset.in.split(' ').includes(state.mode)

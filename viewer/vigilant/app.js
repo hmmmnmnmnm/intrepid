@@ -1,3 +1,6 @@
+import {tour,validList,collection} from './tour.js'
+import {outside,projectFitting} from './hardware.js'
+import {portrait} from './framing.js'
 import {PerspectiveCamera,Vector3,MathUtils} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {controls,places} from './interface.js'
@@ -26,11 +29,16 @@ const validTank=new Set(Object.values(spec.groups).map(t=>t.tank).filter(Boolean
 const validEnv=id=>places.some(e=>e.id===id)
 let rig,frame,stick=[0,0],pointer,previous=0,refresh=0,ready=false
 let handledHash=location.hash
+let previousTrip=history.state?.trip,previousPanel=history.state?.panel,adjusted=false
+s.resume=history.state?.resume
+orbit.addEventListener('start',()=>{adjusted=true})
 function updateHash(){
  // A browser navigation can arrive just before a frame. Leave the incoming
  // fragment alone until hashchange has handled it.
  if(location.hash!==handledHash)return
  const q=new URLSearchParams()
+ if(s.list!=='all'&&validList(s.list,s.id))q.set('list',s.list)
+ if(s.outside)q.set('outside',s.outside)
  if(s.environment!=='earth')q.set('env',s.environment)
  if(s.start)q.set(s.start.room?'room':'from',s.start.entry.id)
  if(s.tank)q.set('tank',s.tank)
@@ -42,7 +50,9 @@ function updateHash(){
  if(active.length)q.set('open',active.join(','))
  else if(s.view.open)q.set('open','')
  const hash='#'+s.id+(q.size?'?'+q.toString().replaceAll('%2C',','):'')
- if(hash!==location.hash)history.replaceState(null,'',hash)
+ if(hash!==location.hash||history.state?.resume!==s.resume){
+   history.replaceState({trip:s.list==='tour'?previousTrip:null,panel:s.outside?previousPanel:null,resume:s.resume},'',hash)
+ }
  handledHash=location.hash
 }
 function sync(){
@@ -59,15 +69,23 @@ function refreshUI(keepPanel=false){
  sync();sys.tick(0);ui.current(keepPanel);updateHash()
 }
 function widthRatio(view){
- return ['serviceDeck','exploded'].includes(view.id)?1.8:view.formation?1.56:1.29
+ return ({ring:1.65,aidPlan:1.65,junctions:1.02,lids:.86,serviceDeck:1.8,exploded:1.8})[view.id]??(view.formation?1.56:1.29)
+}
+function scaleDistance(){
+ return ['junctions','lids'].includes(s.id)||camera.position.distanceTo(orbit.target)>22
+}
+function narrow(){
+ if(camera.aspect>=1||s.start||s.seat||s.chase||s.outside&&s.id!=='gear'||s.id==='escort'&&s.order.station!=='starboard')return
+ return s.outside?s.view.portrait:portrait[s.id]
 }
 function fitLens(){
  // Portrait close-ups need the full working face in frame. Keep the eye
  // inside the same tube or chair and widen the lens only on narrow screens.
- const base=s.seat?76:s.view.fov
+ const base=s.seat?76:narrow()?.fov??s.view.fov
  const closeUp=(s.seat&&!s.chase)||(s.view.access&&!s.start)
  camera.fov=closeUp&&camera.aspect<1?
    2*MathUtils.radToDeg(Math.atan(Math.tan(MathUtils.degToRad(base/2))/camera.aspect)):base
+ if(s.outside&&camera.aspect<1&&!narrow())camera.fov=Math.min(84,base*1.5)
  camera.updateProjectionMatrix()
 }
 function frameView(mission=false){
@@ -80,11 +98,14 @@ function frameView(mission=false){
    if(s.order.station==='trail')v={eye:[306,193,36],target:[-39,17,151]}
  }
  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
+ adjusted=false
+ const override=narrow()
+ if(override)v={...v,...override}
  camera.position.fromArray(s.chase?[12,15,129]:v.eye)
  orbit.target.fromArray(s.chase?[0,2,65]:v.target)
  if(!live()){
-   const factor=Math.max(1,widthRatio(s.view)/camera.aspect)
-   if(camera.position.distanceTo(orbit.target)>22)camera.position.sub(orbit.target).multiplyScalar(factor).add(orbit.target)
+   const factor=override?.eye?1:Math.max(1,widthRatio(s.view)/camera.aspect)
+   if(scaleDistance())camera.position.sub(orbit.target).multiplyScalar(factor).add(orbit.target)
  }
  camera.lookAt(orbit.target)
  orbit.maxDistance=Math.max(980,camera.position.distanceTo(orbit.target))
@@ -94,7 +115,13 @@ function frameView(mission=false){
  s.spin=false
 }
 function choose(id,options={}){
- const v=route(id),start=departure(options.from,v)||roomPosition(options.room,v)
+ const link=options.outside&&outside(options.outside)
+ const external=link?.id===id?link:null
+ const v=external||route(id),start=departure(options.from,v)||roomPosition(options.room,v)
+ const list=!start&&!external&&validList(options.list,v.id)?options.list:'all'
+ if(list==='tour')s.resume=v.id
+ s.list=list
+ s.outside=external?options.outside:''
  let env=v.env||options.env||s.environment
  if(!validEnv(env))env='earth'
  if(v.id==='escort'&&s.order.station==='solo')s.order.station='starboard'
@@ -121,12 +148,28 @@ function choose(id,options={}){
  if(env==='berth'||env==='dock')flight.reset()
  refreshUI(options.keepPanel)
 }
-function restore(){
+// Each tour stop has its own equipment state. Restore the visitor's orders,
+// environment and mechanisms when they leave it, including on panel lookup.
+function browse(id,list,options={}){
+ if(list==='tour'&&tour.includes(id)){
+   if(s.list!=='tour')previousTrip=handledHash
+   s.order=readOrder()
+   return choose(id,{list,reset:true,env:'earth'})
+ }
+ if(s.list==='tour'){
+   const q=new URLSearchParams(previousTrip?.split('?')[1])
+   s.order=readOrder(q)
+   const open=options.from||options.room?undefined:route(id).open||q.get('open')?.split(',')
+   return choose(id,{list,reset:true,env:q.get('env')||'earth',open,...options})
+ }
+ return choose(id,{list,...options})
+}
+function restore(hash=location.hash){
  handledHash=location.hash
- const [id,q]=location.hash.slice(1).split('?')
+ const [id,q]=hash.slice(1).split('?')
  const p=new URLSearchParams(q)
  s.order=readOrder(p)
- choose(id,{reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
+ choose(id||(!p.size?tour[0]:'orbit'),{list:collection(id,p),outside:p.get('outside'),reset:true,room:p.get('room'),from:p.get('from'),env:p.get('env')||'earth',tank:p.get('tank'),shut:(p.get('shut')||'').split(','),open:p.has('open')?p.get('open').split(','):undefined,seat:p.get('seat'),chase:p.get('chase')==='1'})
  if(p.get('panel')==='overview'){ui.openOverview();updateHash()}
 }
 function gate(id){
@@ -138,7 +181,23 @@ function act(type,value){
  if(type==='stick'){stick=value;return}
  if(!ready)return
  switch(type){
-   case 'view':return choose(value)
+   case 'view':return browse(value,'all')
+   case 'browse':return browse(value.id,value.list)
+   case 'resume':return browse(s.resume||tour[0],'tour')
+   case 'leaveTour':
+     if(previousTrip)return restore(previousTrip)
+     s.list='all';return refreshUI()
+   case 'outside':{
+     const hardware=outside(value)
+     if(!hardware)return
+     const origin=s.list==='tour'?previousTrip:handledHash
+     const q=new URLSearchParams(origin?.split('?')[1])
+     for(const key of ['list','room','from','seat','outside','panel','tank','chase'])q.delete(key)
+     previousPanel=s.id===value&&!s.start?handledHash:'#'+value+(q.size?'?'+q:'')
+     s.order=readOrder()
+     return choose(hardware.id,{outside:value,reset:true,env:'earth'})
+   }
+   case 'backPanel':return restore(previousPanel?.split('?')[0]==='#'+s.outside?previousPanel:'#'+s.outside)
    case 'missionView':return choose(value,{keepPanel:canvas.clientWidth>=940&&route(value).mode==='orbit'})
    case 'equipment':
      if(value==='sled'&&!g.sled.open&&!g.sled.blocked&&['orbit','hammerfall'].includes(s.id)){
@@ -160,8 +219,8 @@ function act(type,value){
      sys.resetMission()
      if(s.view.formation)return choose('orbit',{keepPanel:true})
      break
-   case 'inspect':return choose(value.view,{room:value.id})
-   case 'depart':return choose(value.view,{from:value.id})
+   case 'inspect':return browse(value.view,'all',{room:value.id})
+   case 'depart':return browse(value.view,'all',{from:value.id})
    case 'env':{
      if(value==='warp'&&readiness(g).active){
        ui.close();return ui.notify('Recover the pickets and sled and stow the battery and covers before warp.')
@@ -173,7 +232,7 @@ function act(type,value){
      if(value==='jovian'&&id==='orbit')id='jovian'
      return choose(id,{env:value,seat:s.seat?.id})
    }
-   case 'reset':flight.reset();return choose(s.id,{reset:true,[s.start?.room?'room':'from']:s.start?.entry.id,seat:s.seat?.id})
+   case 'reset':flight.reset();return choose(s.id,{reset:true,list:s.list,outside:s.outside,[s.start?.room?'room':'from']:s.start?.entry.id,seat:s.seat?.id})
    case 'seat':return choose(['systems','sensor','operations'].includes(value)?'watch':'command',{seat:value})
    case 'pilot':return choose('command',{seat:'captain'})
    case 'sit':
@@ -258,7 +317,7 @@ function move(dt){
      // Turn away from the rungs to face the newly reached passage.
      camera.rotation.set(-.1,c.z>70?0:Math.PI,0)
      s.view=route(({deck:c.z>70?'drivewatch':'junction',upper:c.z>70?'escapeTop':'companion',service:c.z>70?'aftLadder':'serviceFore'})[c.to])
-     s.id=s.view.id
+     s.id=s.view.id;s.list='all'
      s.message=({deck:'D1 · Main deck',service:'D2 · Service deck · low overhead',upper:'D3 · Upper deck'})[c.to]
      refreshUI()
    }
@@ -277,6 +336,7 @@ function move(dt){
  const forward=held('KeyW')+held('ArrowUp')-held('KeyS')-held('ArrowDown')-stick[1]
  const hurry=keys.has('ShiftLeft')||keys.has('ShiftRight')
  const speed=dt*(s.crouched?(hurry?1.2:.76):(hurry?4.4:1.67)*(s.ghost?2.8:s.zone==='apron'?1.65:1))
+ if(side||forward)adjusted=true
  if(s.ghost){
    camera.translateZ(-speed*forward);camera.translateX(speed*side);camera.position.y+=speed*(held('KeyE')-held('KeyQ'));return
  }
@@ -289,6 +349,7 @@ function move(dt){
  camera.position.y=level?eyeHeight(level,camera.position.x,camera.position.z):1.62+(s.zone==='apron'?spec.apron:s.zone==='car'?spec.deck-height(g.lift.progress):spec.deck)
 }
 function turn(dx,dy){
+ adjusted=true
  camera.rotation.y-=dx*.0036
  camera.rotation.x=MathUtils.clamp(camera.rotation.x-dy*.0036,-1.54,1.54)
 }
@@ -322,13 +383,19 @@ on(window,'keydown',e=>{
 })
 on(window,'keyup',e=>keys.delete(e.code))
 on(window,'blur',()=>{keys.clear();flight.release();pointer=null})
-on(window,'hashchange',()=>{if(ready)restore()})
+on(window,'hashchange',()=>{
+ if(!ready)return
+ previousTrip=history.state?.trip
+ previousPanel=history.state?.panel
+ restore()
+})
 on(window,'resize',()=>{
  if(!rig)return
  rig.resize()
  lastMargin=-1
  const aspect=canvas.clientWidth/canvas.clientHeight
- if(!live()&&camera.position.distanceTo(orbit.target)>22){
+ if(!adjusted&&!s.spin&&!s.climbing&&!s.inTube&&(aspect<1)!==(camera.aspect<1))return frameView()
+ if(!live()&&!narrow()?.eye&&scaleDistance()){
    const limit=widthRatio(s.view)
    const resizeFactor=Math.max(1,limit/aspect)/Math.max(1,limit/camera.aspect)
    camera.position.sub(orbit.target).multiplyScalar(resizeFactor).add(orbit.target)
@@ -358,7 +425,7 @@ function loop(time){
  if(s.mode==='walk')move(dt)
  sync();sys.tick(dt);sound.update()
  if(time-refresh>95){ui.update();updateHash();refresh=time}
- rig.render(dt)
+ rig.render(dt);projectFitting(camera,s)
  frame=requestAnimationFrame(loop)
 }
 on(window,'pagehide',e=>{
