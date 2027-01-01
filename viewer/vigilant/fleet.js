@@ -36,13 +36,25 @@ export function fleet(root,index,otherPage) {
    panel.lastElementChild.append(row)
    return row
  })
- const home=index?'':'vigilant/'
- const local=location.protocol==='file:'?'index.html':''
- const more=document.createElement('nav')
- more.className='fleet-more'
- more.innerHTML='<a href="'+(index?'':home+local)+'#escort">See both ships</a><a href="'+home+'guide/'+local+'">Vigilant briefing</a>'
- more.addEventListener('click',e=>{if(e.target.closest('a'))panel.close()})
- panel.lastElementChild.append(more)
+ const formation=document.createElement('a')
+ formation.className='fleet-formation'
+ formation.href=(index?'':otherPage)+'#escort'
+ formation.textContent='See both ships in formation'
+ formation.onclick=()=>panel.close()
+ panel.lastElementChild.append(formation)
+ const choices=[...rows,formation]
+
+ // Both viewers start with the scout template. Keep its new-tab link with
+ // the view description, before Vigilant replaces the other ship files.
+ const briefing=root.querySelector('#iv-guide a[href$="#briefing"]')
+ if(briefing){
+   briefing.className='fleet-briefing'
+   if(index)briefing.href='guide/index.html#orders'
+   else if(location.protocol==='file:')briefing.href='../index.html#briefing'
+   briefing.innerHTML=ships[index][0]+' briefing'+icon('link')
+   root.querySelector('#iv-guide .iv-intro').append(briefing)
+ }
+
  function show(){
    if(trigger.closest('[hidden]')||panel.open)return
    document.exitPointerLock?.()
@@ -61,7 +73,12 @@ export function fleet(root,index,otherPage) {
  const key=e=>{
    if(panel.open){
      e.stopImmediatePropagation()
-     if(e.key.startsWith('Arrow')){e.preventDefault();rows[document.activeElement===rows[0]?1:0].focus()}
+     if(e.key.startsWith('Arrow')){
+       e.preventDefault()
+       const step=e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:1
+       const current=choices.indexOf(document.activeElement)
+       choices[current<0?index:(current+step+choices.length)%choices.length].focus()
+     }
      if(e.key==='Escape'){e.preventDefault();panel.close()}
    }else if(e.shiftKey&&e.code==='KeyV'&&!e.isComposing&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.('input,textarea,select,[contenteditable]')){
      e.stopImmediatePropagation();e.preventDefault()

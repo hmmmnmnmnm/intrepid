@@ -14,6 +14,7 @@ import {systems, height, liftRect, eyeHeight} from './systems.js'
 import {vigilantSound} from './sound.js'
 import {compartment} from './acoustics.js'
 import {environments} from '../environments.js'
+import {template} from '../interface/markup.js'
 
 const {Window} = createRequire(import.meta.url)('happy-dom')
 const dir = 'viewer/vigilant/'
@@ -486,10 +487,10 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   assert.equal(picker.querySelector('summary').textContent.trim(),'Choose ship')
   assert.deepEqual([...picker.querySelectorAll('strong')].map(el=>el.textContent),['Intrepid','Vigilant'])
   assert.deepEqual(links.map(a=>a.getAttribute('href')),
-    [viewerUrl+'orbit',escort+'orbit',escort+'escort',guide,guide+'#guardian'])
+    [viewerUrl+'orbit',escort+'orbit',escort+'escort'])
   const scout=text('viewer/index.html'), escortPage=text('viewer/vigilant/index.html')
   assert.deepEqual([...document.querySelectorAll('.hero .fleet-links a')].map(a=>a.getAttribute('href')),
-    [escort+'orbit',guide,escort+'escort'])
+    [escort+'orbit',guide+'#orders',escort+'escort'])
   assert.equal($('#trailer .next-reel').getAttribute('href'),guide+'#guardian')
   assert(!scout.includes('Vigilant.glb'))
   const menu='viewer/vigilant/ships.js', style='viewer/vigilant/ships.css'
@@ -501,7 +502,7 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   // Exercise the actual published addon against the scout's UI mount. A link
   // to a closed-up scout must not apply those door settings to the escort.
   const port=new Window({url:'https://example.invalid/ships/viewer/#command?env=rocky&shut=med,lab'})
-  port.document.body.innerHTML='<div id="ui"><div class="iv"><button class="iv-brand">Intrepid</button></div></div>'
+  port.document.body.innerHTML='<div id="ui"><div class="iv">'+template+'</div></div>'
   runInNewContext(text(menu),{window:port,document:port.document,location:port.location,btoa,atob,URLSearchParams})
   const find=s=>port.document.querySelector(s)
   assert.equal(find('.fleet-choose').textContent,'Ships')
@@ -513,8 +514,19 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   assert(find('.fleet-menu').open)
   assert.equal(find('.fleet-row[aria-current] strong').textContent,'Intrepid')
   assert.equal(find('.fleet-row:not([aria-current])').getAttribute('href'),'vigilant/#command?env=rocky')
-  assert.equal(find('.fleet-more a').getAttribute('href'),'vigilant/#escort')
-  assert.equal(find('.fleet-more a:last-child').getAttribute('href'),'vigilant/guide/')
+  const choices=[...find('.fleet-menu').querySelectorAll('a')]
+  assert.equal(choices.length,3)
+  assert.equal(choices[2].getAttribute('href'),'vigilant/#escort')
+  assert.equal(choices[2].textContent,links[2].textContent.trim())
+  send('ArrowUp','ArrowUp')
+  assert.equal(port.document.activeElement,choices[2])
+  send('ArrowDown','ArrowDown')
+  assert.equal(port.document.activeElement,choices[0])
+  const briefing=find('#iv-guide .iv-intro a')
+  assert.equal(briefing.textContent,'Intrepid briefing')
+  assert.equal(briefing.getAttribute('href'),'../#briefing')
+  assert.equal(briefing.target,'_blank')
+  assert.equal(port.document.querySelectorAll('a[href$="#briefing"]').length,1)
   send('Escape','Escape')
   assert(!find('.fleet-menu').open)
   port.location.hash='orbitalpair?shut=lab'
@@ -522,6 +534,7 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   assert.equal(find('.fleet-row:not([aria-current])').getAttribute('href'),'vigilant/#orbit')
   port.close()
   assert(escortPage.includes('fleet-choose') && escortPage.includes('Choose a ship'))
+  assert(escortPage.includes('guide/index.html#orders'))
   assert(escortPage.includes(version('viewer/index.html')))
   assert(escortPage.includes('vigilant.sound.v1'))
   const scoutPreferences=JSON.stringify({enabled:false,volume:.32})

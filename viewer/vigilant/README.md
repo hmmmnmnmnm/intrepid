@@ -32,7 +32,7 @@ Edit the R13 entries in `weapons.js`. The viewer panel and the chapter generated
 - Drag to look. Use **W A S D** to walk, **I** at a door and **E / Q** to ascend or descend at a ladder. The camera crouches automatically in a tube. **R** returns to the start of the current view or route.
 - In Access, **Decks** groups the three levels, sections and off-watch spaces. **Inspection** groups the service circuits, service index and procedures. **V · Views** still includes all working positions and sections.
 - On the [briefing page](../../docs/index.html), use **Choose ship** or **Shift + V** to board either ship. The original **3D viewer** link still opens Intrepid SC-07.
-- In either web viewer, use **Ships** or **Shift + V** to change vessels at a corresponding view when available. The same menu links to formation and the Vigilant briefing. Each ship keeps its own sound preferences.
+- In either web viewer, use **Ships** or **Shift + V** to change vessels at a corresponding view when available. Choose **See both ships in formation** for the joint view. Open **Guide** or press **?** for the current ship’s briefing. It opens in a new tab so you keep your place in 3D. Each ship keeps its own sound preferences.
 
 Station distances increase aft from the bow. The observer is the working position inside the ship. The hull reference locates the fitting itself, with height measured from the muzzle axis. Example links for B1P lead to the [route card](../../docs/viewer/vigilant/guide/service.html#svcB1P), [inspection point](../../docs/viewer/vigilant/index.html#svcB1P) and [start of the walk](../../docs/viewer/vigilant/index.html#svcB1P?from=svcB1P).
 

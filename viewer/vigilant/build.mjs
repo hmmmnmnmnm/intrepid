@@ -36,6 +36,11 @@ if(portable){
   if(root.startsWith(resolve('docs'))||!portable.slice(11).trim())throw Error('Choose a new directory outside docs')
   cpSync('docs',root,{recursive:true})
   process.chdir(root)
+  // Local files have no web server to resolve the picker and briefing URLs.
+  let home=read('index.html','utf8')
+  for(const path of ['viewer/','viewer/vigilant/','viewer/vigilant/guide/'])
+    home=home.replaceAll('"'+path+'?v=','"'+path+'index.html?v=')
+  put('index.html',home)
   put('viewer/vigilant/local.js','globalThis.R12_FILES='+JSON.stringify(blobs.map(b=>b.toString('base64'))))
   put('viewer/payload/scout.js','globalThis.SC07_DATA="'+read('viewer/payload/Intrepid.glb').toString('base64')+'"')
 }
