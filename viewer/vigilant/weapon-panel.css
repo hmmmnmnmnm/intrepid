@@ -2,6 +2,12 @@
   position:absolute;left:0;bottom:calc(100% + var(--gap));height:46px;
   color:var(--gold);font-size:13px;padding:2px
 }
+/* The shared mobile layout puts the 60px section controls above the view bar. */
+@media(max-width:560px) {
+  .iv-bottom:has(.iv-section:not([hidden])) :is(.r-weapon-shortcut,.r-overview-shortcut) {
+    bottom:calc(100% + 60px + 2 * var(--gap))
+  }
+}
 #iv-mission [aria-controls="r-weapons"] {width:100%;color:var(--gold);gap:6px}
 #iv-mission [aria-controls="r-weapons"] svg {width:16px}
 .iv #iv-guide .iv-links {grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
