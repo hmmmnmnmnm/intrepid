@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+# The repository's hooks directory is shared by all linked worktrees.
+if git ls-files --error-unmatch -- viewer/vigilant/guard.mjs >/dev/null 2>&1; then
+    exec node viewer/vigilant/guard.mjs --cached
+fi
+
+# A checkout predating the guard may still work on Vigilant independently.
+if git cat-file -e HEAD:viewer/vigilant/guard.mjs 2>/dev/null ||
+   ! git diff --cached --quiet --no-renames HEAD -- . \
+       ':(exclude)viewer/vigilant/**' ':(exclude)docs/viewer/vigilant/**' \
+       ':(exclude)model/vigilant/**' ':(exclude)docs/films/Guardian-Onward*' \
+       ':(exclude)AGENTS.md'; then
+    echo "Intrepid is read-only. Integrate the protected branch before committing shared files." >&2
+    exit 1
+fi

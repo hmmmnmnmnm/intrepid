@@ -1,6 +1,6 @@
-/* Keep the ship selector visible when the section navigation wraps. */
-.fleet-actions{display:flex;align-items:center;gap:12px}
-#ship-picker{position:relative;border:0}
+/* Leave the original header and its direct 3D viewer link intact. */
+#ship-picker{position:absolute;top:16px;right:max(var(--edge),50% - 780px);z-index:1;border:0}
+@media print{#ship-picker{display:none}}
 #ship-picker summary{
   min-height:44px;gap:15px;padding:0 17px;white-space:nowrap;justify-content:center;
   font:700 16px/1 var(--sans);background:var(--amber);color:#111920
@@ -13,7 +13,7 @@
 #ship-picker[open] summary,#ship-picker summary:hover{background:#ffd383}
 .fleet-panel{
   position:absolute;z-index:1;right:0;top:calc(100% + 7px);width:min(406px,100vw - 2 * var(--edge));
-  max-height:calc(100vh - 80px);max-height:calc(100dvh - 80px);overflow-y:auto;overscroll-behavior:contain;
+  max-height:min(380px,100vh - var(--header) - 80px);max-height:min(380px,100dvh - var(--header) - 80px);overflow-y:auto;overscroll-behavior:contain;
   border:1px solid var(--bright);background:var(--bg);box-shadow:0 15px 44px #0009;padding:0 12px
 }
 .fleet-label,.fleet-pair{display:flex;align-items:center;gap:9px}
@@ -30,9 +30,6 @@
 .fleet-pair{justify-content:space-between;padding:0 6px;min-height:50px;border-top:1px solid var(--line);font:700 15px var(--sans)}
 .fleet-panel a:is(:hover,:focus-visible){background:var(--inset);color:var(--paper)}
 .fleet-panel a:focus-visible{outline-offset:-2px}
-@media(max-width:519px),(min-width:761px) and (max-width:849px){
-  .fleet-actions .entry{display:none}
-}
 @media(max-width:460px){
   #ship-picker summary{font-size:15px;gap:11px;padding-inline:13px}
   .fleet-panel{padding-inline:8px}
@@ -44,12 +41,11 @@
   #ship-picker summary{font-size:14px;gap:9px;padding-inline:10px}
   .fleet-ship{font-size:12px}
 }
-
-.fleet-links{gap:0 20px}
-.fleet-links a:first-child{color:var(--amber)}
-.next-reel{display:flex;gap:14px;align-items:center;margin-top:20px;padding-top:18px;border-top:1px solid var(--line);font:700 18px/1.25 var(--sans)}
-.next-reel img{width:min(34%,140px);border:1px solid var(--line)}
-.next-reel small{display:block;margin-bottom:4px;color:var(--quiet);font:11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.07em}
-.next-reel .ico{color:var(--amber);margin-left:auto}
-.next-reel:is(:hover,:focus-visible){color:var(--amber)}
-@media(min-width:851px) and (max-width:1150px){.fleet-links{max-width:360px}}
+/* In landscape the mast scrolls with the page and still takes up space. */
+@media(max-height:530px){
+  .fleet-label{height:30px}
+  .fleet-ship{padding-block:5px}
+  .fleet-ship img{max-height:58px;object-fit:cover}
+  .fleet-ship strong{font-size:21px}
+  .fleet-pair{min-height:44px}
+}

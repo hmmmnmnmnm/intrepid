@@ -589,6 +589,7 @@ function checkViewControls(){
     const input=find('#iv-picker input')
     assert.equal(document.activeElement,input)
     const search=q=>{input.value=q;input.dispatchEvent(new window.Event('input'))}
+    search('#00002');assert.deepEqual(rows.filter(b=>!b.hidden),[rows[1]])
     search('svcB1P');assert(!rows.some(b=>!b.hidden))
     search('EVA');key('Enter');assert.equal(active(),'suits')
     assert.equal(document.activeElement,find('canvas'))
@@ -678,9 +679,10 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   assert.deepEqual(links.map(a=>a.getAttribute('href')),
     [viewerUrl+'orbit',escort+'orbit',escort+'escort'])
   const scout=text('viewer/index.html'), escortPage=text('viewer/vigilant/index.html')
-  assert.deepEqual([...document.querySelectorAll('.hero .fleet-links a')].map(a=>a.getAttribute('href')),
-    [escort+'orbit',guide+'#orders',escort+'escort'])
-  assert.equal($('#trailer .next-reel').getAttribute('href'),guide+'#guardian')
+  assert.equal($('.mast .bar > .entry').getAttribute('href'),viewerUrl+'orbit')
+  const role=$('#briefing .references a[href*="vigilant/guide/"]')
+  assert.equal(role.getAttribute('href'),guide+'#orders')
+  assert.match(role.textContent,/Vigilant · Taskforce escort/)
   assert(!scout.includes('Vigilant.glb'))
   const menu='viewer/vigilant/ships.js', style='viewer/vigilant/ships.css'
   const addition='<link rel="stylesheet" href="vigilant/ships.css?v='+version(style)+'">\n'+
@@ -692,6 +694,7 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   // to a closed-up scout must not apply those door settings to the escort.
   const port=new Window({url:'https://example.invalid/ships/viewer/#command?env=rocky&shut=med,lab'})
   port.document.body.innerHTML='<div id="ui"><div class="iv">'+template+'</div></div>'
+  const original=port.document.querySelector('#ui').innerHTML
   runInNewContext(text(menu),{window:port,document:port.document,location:port.location,btoa,atob,URLSearchParams})
   const find=s=>port.document.querySelector(s)
   assert.equal(find('.fleet-choose').textContent,'Ships')
@@ -711,11 +714,10 @@ export function checkShipPicker({window,document,viewerUrl,version,text}){
   assert.equal(port.document.activeElement,choices[2])
   send('ArrowDown','ArrowDown')
   assert.equal(port.document.activeElement,choices[0])
-  const briefing=find('#iv-guide .iv-intro a')
-  assert.equal(briefing.textContent,'Intrepid briefing')
-  assert.equal(briefing.getAttribute('href'),'../#briefing')
-  assert.equal(briefing.target,'_blank')
-  assert.equal(port.document.querySelectorAll('a[href$="#briefing"]').length,1)
+  const clean=find('#ui').cloneNode(true)
+  clean.querySelector('.fleet-choose').remove()
+  clean.querySelector('.fleet-menu').remove()
+  assert.equal(clean.innerHTML,original,'Ships must leave the original Intrepid controls and Guide intact')
   send('Escape','Escape')
   assert(!find('.fleet-menu').open)
   port.location.hash='orbitalpair?shut=lab'

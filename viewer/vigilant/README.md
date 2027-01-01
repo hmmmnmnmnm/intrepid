@@ -4,7 +4,7 @@
 
 ## Choosing a view
 
-A fresh visit opens in orbit. Both ships use the same grouped picker. The category and position in the lower left follow the active view. Use the arrows, bracket keys or a swipe across the name to step through the gallery. **V** opens the index. **/** searches by number, room or task.
+A fresh visit opens in orbit. Vigilant has its own copy of Intrepid’s grouped view list with escort shortcuts, search terms and numbered views. The category and position in the lower left follow the active view. Use the arrows, bracket keys or a swipe across the name to step through the gallery. **V** opens the index. **/** searches by number, room or task.
 
 **J** opens Access. Search for the S3 landing pad to inspect its brake and downlock. **See outside** shows both struts and their shared foot. **Back to panel** restores the inspection. Service positions, alternate camera angles and transfer routes retain their direct links. When you arrive by one of these links, the arrows continue at the related gallery view.
 

@@ -2,8 +2,8 @@ import { icon } from './markup.js'
 import { createPreview } from './deck.js'
 import { nextRow, normalize, reveal as revealButton } from './navigation.js'
 
-const defaultKeys = ['orbit', 'stern', 'deckplan', 'bridge', 'lounge', 'hold', 'magazine']
-const defaultAliases = new Map([
+const keys = ['orbit', 'stern', 'deckplan', 'bridge', 'lounge', 'hold', 'magazine']
+const aliases = new Map([
   ['captain', 'captain cabin port'],
   ['guest', 'office guest cabin port bunks folding berths'],
   ['crew', 'crew1 cabin starboard single berth'],
@@ -72,7 +72,7 @@ function bestMatch(visible, query, words) {
   return best
 }
 
-export function createPicker({ picker, presets, chart, on, select, keys = defaultKeys, aliases = defaultAliases }) {
+export function createPicker({ picker, presets, chart, on, select }) {
   const doc = picker.ownerDocument
   const list = picker.querySelector('.iv-scroll')
   const search = picker.querySelector('input')
@@ -148,8 +148,7 @@ export function createPicker({ picker, presets, chart, on, select, keys = defaul
   function filter() {
     const query = normalize(search.value)
     const words = query.split(/\s+/).filter(Boolean)
-    const ordinal = /^#?0*([1-9][0-9]*)$/.exec(search.value.trim())
-    visible = ordinal ? views.filter(view => view.index + 1 === Number(ordinal[1])) : words.length ? views.filter(view => words.every(word => view.terms.includes(word))) : views
+    visible = words.length ? views.filter(view => words.every(word => view.terms.includes(word))) : views
     const included = new Set(visible)
     const sections = new Set(visible.map(view => view.group))
     for (const view of views) view.button.hidden = !included.has(view)

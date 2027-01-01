@@ -1,11 +1,12 @@
 import '../interface/interface.css'
 import {template,icon} from '../interface/markup.js'
-import {createPicker} from '../interface/picker.js'
+import {createPicker} from './camera-picker.js'
 import {shortcuts,searchAliases} from './view-picker.js'
 import {catalog,indexed} from './tour.js'
 import {createGates} from '../interface/gates.js'
 import {attachViewSwipe,attachStick} from '../interface/stick.js'
 import {fleet} from './fleet.js'
+import './escort-toolbar.css'
 import {environments} from '../environments.js'
 import spec from './ship.json' with {type:'json'}
 import {presets,byId} from './views.js'
@@ -75,6 +76,11 @@ export function controls(root,canvas,state,on,act){
  const mission=createMission($('#iv-mission'),state,on,act)
  const guide=$('#iv-guide .iv-scroll')
  guide.insertAdjacentHTML('beforebegin','<nav class="r-guide-topics" aria-label="Ship guides"></nav>')
+ const briefing=guide.querySelector('a[href$="#briefing"]')
+ briefing.className='fleet-briefing'
+ briefing.href='guide/index.html#orders'
+ briefing.innerHTML='Vigilant briefing'+icon('link')
+ guide.querySelector('.iv-intro').append(briefing)
  const tips=guide.querySelector('.iv-tips')
  for(const c of [...guide.children])if(!c.classList.contains('iv-intro')&&!c.classList.contains('iv-quality')&&c!==tips&&!c.classList.contains('iv-credit'))c.remove()
  tips.outerHTML='<nav class="iv-links" aria-label="Ship files"><a href="guide/service.html">Service index '+icon('link')+'</a><a href="guide/gallery.html">Ship gallery '+icon('link')+'</a>'+'<a id="r-plan">Plans'+icon('link')+'</a>'+link('charter','Command and charter')+link('guardian','Escort film · 00:20')+'<a download href="guide/Vigilant-refit.pdf">A3 guide '+icon('download')+'</a><a download href="Vigilant.glb">3D model '+icon('download')+'</a></nav><div class="r-help"><p><kbd>Shift V</kbd> Switch ships &nbsp; <kbd>V</kbd> Views &nbsp; <kbd>/</kbd> Search</p><p>Use [ and ] or swipe the view title to step through the views. Open Views to search by name or choose a group with Page Up and Page Down.</p><p><kbd>J</kbd> Access opens the directory, decks and inspection views. Choose Inspect for a close view or Start at ladder to follow the gold route on the map. The camera crouches as you enter a tube.</p><p><kbd>O</kbd> Doors &nbsp; <kbd>M</kbd> Mission &nbsp; <kbd>I</kbd> Nearby control</p><p>Mission sets formation, pickets, cover groups and battery training. Endurance previews load and reserves. Support opens flight, docking and landing views.</p><p><kbd>B</kbd> Cycle magazine covers &nbsp; <kbd>L</kbd> Lift</p><p><kbd>Q</kbd> Descend ladder &nbsp; <kbd>E</kbd> Ascend</p><p>Drag to look around. Scroll to zoom. Walk to the forward junction or drive lock to change decks. Click a service cover to operate it or select a bed in cutaway.</p><p><kbd>W A S D</kbd> Walk &nbsp; <kbd>Shift</kbd> Hurry &nbsp; <kbd>G</kbd> Fly</p><p><kbd>P</kbd> Pilot &nbsp; <kbd>X</kbd> Sit or stand &nbsp; <kbd>Y</kbd> Chase</p><p>In a chair use W/S for pitch, A/D to turn and Q/E to bank. In free flight use E/Q to rise or descend.</p><p><kbd>R</kbd> Reset &nbsp; <kbd>F</kbd> Full screen &nbsp; <kbd>H</kbd> Hide controls</p></div>'

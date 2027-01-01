@@ -4,11 +4,11 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {dirname} from 'node:path'
+import {verifyIntrepid} from '../viewer/vigilant/guard.mjs'
 import {fmt} from '../docs/field.mjs'
 import {chart} from './chart.mjs'
 import {drawings} from './drawings.mjs'
 import {inspectionStations} from './stations.mjs'
-import {checkExport, meshRecord} from './check-model.mjs'
 import {flightRatings} from '../web/flight.mjs'
 
 process.chdir(fileURLToPath(new URL('..',import.meta.url)))
@@ -28,51 +28,25 @@ function put(path,data) {
 
 const mesh = 'viewer/payload/Intrepid.glb'
 const docs = 'docs/'
+// Intrepid is a released input. Only add the ship selector and refresh its
+// dependent link revisions. Never export the scout, game or drawings here.
+assert(!flags.has('--new-mesh'), 'Intrepid is read-only. Merge the upstream release instead.')
+verifyIntrepid({inputsOnly:true})
 if(!flags.has('--briefing-only')){
-  if(flags.has('--new-mesh')) {
-    const record=meshRecord()
-    checkExport(record,read(mesh))
-    put('site/mesh.json',JSON.stringify(record,null,2)+'\n')
-  }
-  run('build.mjs','--vectors')
-  // These files have just one tracked copy, in the web edition.
-  if(!flags.has('--new-mesh')) {
-    if(existsSync(mesh))assert.equal(stamp(mesh),stamp(docs+mesh),
-      'A different mesh is present. Use --new-mesh after testing the export.')
-    else put(mesh,read(docs+mesh))
-  }
-  for(const feed of ['horizon','panorama']){
-    const file='films/Intrepid-'+feed+'-loop.mp4'
-    if(!existsSync(file))put(file,read(docs+file))
-  }
-  run('viewer/build.mjs','--served')
-  run('web/test-plans.mjs')
-  // Only the published page gets fleet navigation. Preserve the standalone scout.
   run('viewer/vigilant/selector.mjs')
-  const selector = ['<link rel="stylesheet" href="vigilant/ships.css?v='+stamp(docs+'viewer/vigilant/ships.css')+'">',
-    '<script defer src="vigilant/ships.js?v='+stamp(docs+'viewer/vigilant/ships.js')+'"></script>'].join('\n')
-  const scout = read('viewer/index.html','utf8')
-  assert(scout.includes('</head>'))
-  put(docs+'viewer/index.html',scout.replace('</head>',selector+'\n</head>'))
-  put(docs+'plans.html',read('index.html','utf8').replaceAll('viewer/index.html#',
-    'viewer/?v='+stamp(docs+'viewer/index.html')+'#'))
-  put(docs+'viewer/LICENSES.txt',read('viewer/LICENSES.txt'))
-  put(docs+mesh,read(mesh))
-  run('game/build.mjs')
+  const {scoutPages} = await import('../viewer/vigilant/intrepid.mjs')
+  const {viewer,plans} = scoutPages(path => read(path))
+  put(docs+'viewer/index.html',viewer)
+  put(docs+'plans.html',plans)
   run('viewer/vigilant/build.mjs')
-  for(const font of ['barlow-Barlow-Bold.ttf','barlowcondensed-BarlowCondensed-SemiBold.ttf'])
-    put(docs+'fonts/'+font,read('model/assets/'+font))
-  put(docs+'fonts/OFL.txt',read('model/assets/barlow-OFL.txt'))
 }
 
-// Routes and guide figures read the generated picking table. Load them only
-// after the vector build has refreshed it, even when it exists from a prior fit.
+// Read the published picking table and tank ledger.
 const {viewRoute}=await import('../viewer/routes.js')
 const {tankRegister}=await import('./tanks.mjs')
 const {publishGuides}=await import('./guides.mjs')
 const ledgerPath=docs+'diagrams/tankage.csv'
-const tanks=tankRegister(flags.has('--briefing-only')?ledgerPath:'renders/sheets/tankage.csv')
-put(ledgerPath,tanks.csv)
+const tanks=tankRegister(ledgerPath)
 
 const icons = {
   play:'M6 3 20 12 6 21Z',
@@ -128,14 +102,6 @@ let count = 0
 const register = Object.entries(drawings).map(([name,rows],g)=>{
   const plates = rows.map(([key,title,caption])=>{
     const url='diagrams/'+id(key)+'.svg'
-    if(!flags.has('--briefing-only')){
-      const vector=read('renders/sheets/'+key+'.svg','utf8')
-      assert(!/<(?:script|foreignObject|image)\b|\bon[a-z]+=|(?:href|src)="(?!#)|url\((?!#)/i.test(vector),'Unexpected SVG content '+key)
-      const accessible=vector.replace(/<title>.*?<\/title>/,()=>`<title>Intrepid · ${e(title)}</title><desc>${e(caption)}</desc>`)
-        .replace(/ (?:tabindex|aria-pressed)="[^"]*"/g,'').replaceAll('role="button"','role="group"')
-      assert(accessible.includes('<desc>'))
-      put(docs+url,accessible)
-    }
     const ref=pad(count++)
     return `<li><a class="plate" href="${url}" data-open="plate/${key}" data-title="${e(title)}" data-caption="${e(caption)}" data-visit="plans.html#${key}"><b>${ref}</b> ${e(title)} ${icon('expand')}</a>
        <a href="plans.html#${key}" aria-label="Interactive drawing of ${e(title)}">Plan ${icon('upRight')}</a></li>`
@@ -254,4 +220,5 @@ function publishPage(file, html) {
 }
 publishPage(docs+'index.html',page)
 publishGuides({put:publishPage,stamp,icon,e,byId,register:tanks})
+verifyIntrepid()
 console.log(`Built ${photos.length} photographs, ${count} sheets, ${stations.length} sections and two field guides.`)

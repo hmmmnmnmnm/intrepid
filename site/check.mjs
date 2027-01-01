@@ -6,6 +6,7 @@ import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 import {runInNewContext} from 'node:vm'
 import assert from 'node:assert/strict'
+import {verifyIntrepid} from '../viewer/vigilant/guard.mjs'
 import {checkVigilant, checkShipPicker} from '../viewer/vigilant/check.mjs'
 import {viewRoute} from '../viewer/routes.js'
 import {tankRegister} from './tanks.mjs'
@@ -15,6 +16,7 @@ import {checkExport, checkModel} from './check-model.mjs'
 import {drawings} from './drawings.mjs'
 import {environments} from '../viewer/environments.js'
 
+verifyIntrepid()
 const require=createRequire(new URL('../viewer/package.json',import.meta.url))
 const {Window}=require('happy-dom')
 const base='https://example.invalid/intrepid/'

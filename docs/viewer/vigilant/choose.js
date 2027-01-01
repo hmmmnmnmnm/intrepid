@@ -4,6 +4,10 @@
   const picker = document.querySelector('#ship-picker')
   const trigger = picker.querySelector('summary')
   const choices = Array.from(picker.querySelectorAll('a'))
+  picker.addEventListener('toggle',()=>{
+    if(picker.open && window.matchMedia('(max-height:530px)').matches)
+      picker.scrollIntoView({block:'start'})
+  })
   function dismissPicker(event){
     if(picker.open && !picker.contains(event.target))picker.open=false
   }
@@ -14,7 +18,8 @@
     if(event.shiftKey && event.code==='KeyV' && !event.repeat && !event.target.closest?.('input,textarea,select,[contenteditable]')){
       event.preventDefault()
       picker.open=true
-      choices[0].focus()
+      picker.scrollIntoView({block:'start'})
+      choices[0].focus({preventScroll:true})
     }else if(event.key==='Escape' && picker.open){
       picker.open=false
       trigger.focus({preventScroll:true})

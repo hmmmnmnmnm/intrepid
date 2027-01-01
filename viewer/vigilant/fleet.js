@@ -12,9 +12,15 @@ export function fleet(root,index,otherPage) {
  const bar=root.querySelector('.iv-brand')
  if(!bar)return ()=>{}
  const wrap=document.createElement('div'),trigger=document.createElement('button'),panel=document.createElement('dialog')
- wrap.className='fleet-toggle'
- bar.before(wrap);wrap.append(bar,trigger)
  trigger.className='fleet-choose'
+ if(index){
+   wrap.className='fleet-toggle'
+   bar.before(wrap);wrap.append(bar,trigger)
+ }else{
+   // Out of flow on Intrepid. Leave Gersham's toolbar and Guide intact.
+   trigger.classList.add('fleet-scout')
+   bar.after(trigger)
+ }
  trigger.setAttribute('aria-label','Ships, current ship '+ships[index][0])
  trigger.setAttribute('aria-keyshortcuts','Shift+V')
  trigger.setAttribute('aria-haspopup','dialog')
@@ -44,17 +50,6 @@ export function fleet(root,index,otherPage) {
  panel.lastElementChild.append(formation)
  const choices=[...rows,formation]
 
- // Both viewers start with the scout template. Keep its new-tab link with
- // the view description, before Vigilant replaces the other ship files.
- const briefing=root.querySelector('#iv-guide a[href$="#briefing"]')
- if(briefing){
-   briefing.className='fleet-briefing'
-   if(index)briefing.href='guide/index.html#orders'
-   else if(location.protocol==='file:')briefing.href='../index.html#briefing'
-   briefing.innerHTML=ships[index][0]+' briefing'+icon('link')
-   root.querySelector('#iv-guide .iv-intro').append(briefing)
- }
-
  function show(){
    if(trigger.closest('[hidden]')||panel.open)return
    document.exitPointerLock?.()
@@ -69,7 +64,9 @@ export function fleet(root,index,otherPage) {
  }
  trigger.onclick=show
  panel.querySelector('button').onclick=()=>panel.close()
- panel.onclose=()=>{trigger.setAttribute('aria-expanded','false');trigger.focus()}
+ // Native dialog close restores focus synchronously. A delayed focus() here
+ // would dismiss a scout panel opened immediately after the ship picker.
+ panel.onclose=()=>{if(!panel.open)trigger.setAttribute('aria-expanded','false')}
  panel.onclick=e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}}
  const key=e=>{
    if(panel.open){
@@ -89,5 +86,5 @@ export function fleet(root,index,otherPage) {
  const resume=e=>{if(e.persisted&&panel.open)panel.close()}
  window.addEventListener('pageshow',resume)
  window.addEventListener('keydown',key,true)
- return ()=>{window.removeEventListener('pageshow',resume);window.removeEventListener('keydown',key,true);panel.remove();wrap.replaceWith(bar)}
+ return ()=>{window.removeEventListener('pageshow',resume);window.removeEventListener('keydown',key,true);panel.remove();trigger.remove();if(index)wrap.replaceWith(bar)}
 }
