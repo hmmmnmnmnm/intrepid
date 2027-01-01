@@ -8,6 +8,9 @@ export function inTube(level,x,z){
 }
 export const height=t=>5.94*smooth((t-.23)/.77)
 export function smooth(t){t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)}
+// On the D1 detours the rear corner of a 660 mm pack can be 650 mm
+// from the walk camera during a turn. The gate rect includes track depth.
+const packRoute=new Set(['plantP','northP','southP','aftP','plantS','northS','southS','aftS'])
 const groups={door:'Pressure doors',fitting:'Crew fittings',ground:'Ground servicing',mission:'Mission equipment',dock:'Orbital transfer',station:'Orbital transfer',lift:'Boarding',scoops:'Collection',gear:'Landing'}
 export function systems(state){
  const g=state.gateIndex={}
@@ -20,7 +23,7 @@ export function systems(state){
  const active=id=>g[id]&&(g[id].open||g[id].progress>0||g[id].pending)
  const onDeck=a=>(a.zone||'deck')===(spec.levels[state.zone]?state.zone:'deck')
  function occupied(a){
-   return onDeck(a)&&a.rect&&state.mode==='walk'&&!state.ghost&&!state.chase&&inside(a.rect,state.position[0],state.position[2],.26)
+   return onDeck(a)&&a.rect&&state.mode==='walk'&&!state.ghost&&!state.chase&&inside(a.rect,state.position[0],state.position[2],packRoute.has(a.id) ? .65 : .26)
  }
  function restriction(a,restoring=false){
    if(state.landing&&(a.id==='lift'||a.kind==='ground'))return 'Wait for pad contact'

@@ -48,7 +48,7 @@ The [mission briefing](../../docs/viewer/vigilant/guide/index.html) links an ind
 
 The briefing, duty book and watchbook are authored in `docs/viewer/vigilant/guide/`. Edit `watch.js` for the film cues, sampled geometry and exercises, and `ratings.js` for the reference calculations. The panoramas, helm, relief repeater and navigation desk follow flight. Command plots the planned station. Engineering shows the selected load and initial heat. Sensors and defence follow the pickets, mounts and covers. The navigation diagram, service gauges and workshop diagrams remain references.
 
-The walk renderer hides the outer shell. Separate tests on the assembled Blender model check the service tubes and aisles with the shell present. The dock panel moved to station 65.85 m, forward of the port strike panel. The long bypasses only cleared a 400 mm probe. The tests cover translated parts against fixed utility runs. They do not establish structural strength, full-body clearance or every combination of moving equipment.
+The walk renderer hides the outer shell. Separate tests on the assembled Blender model check the service tubes and aisles with the shell present. The dock panel moved to station 65.85 m, forward of the port strike panel. Both D1 bypasses clear an 840 mm wide, 2 m high probe on the straight run. The route checks cover one suited crew member with a 660 × 390 × 800 mm pack, 1.10 m turns and both spine seals closed. Open the crossing and bypass doors fully before transit. Their hold-open sensors include the rear corners of the pack. Each D2 Torch and Field corner has independent overhead shutters. The gear and lower R2 mounts share space, so keep the landing interlock enabled. These model checks address geometry only.
 
 ## Run locally
 

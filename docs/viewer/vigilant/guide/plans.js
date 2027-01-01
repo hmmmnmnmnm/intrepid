@@ -124,7 +124,7 @@ for(const side of ['P','S']){
  const sideBox=(l,a,r,b,kind='crew',z1,z2)=>base(kind,p?-r:l,a,p?-l:r,b,z1,z2);
  const fitted=(name)=>D.boxes.find(b=>b[0]===name+' '+side);
  const room=(sheet,id,title,box,view,why,tag)=>add(sheet,id+side,title,box,view,why,tag);
- room('crew','bypass',word+' bypass',sideBox(8.46,52.26,9.15,61.16,'access'),'bypass'+side,'Each end has its own door. The run beside beds 3 and 4 connects the converter aisle to the heat controls when the middle passage is closed.','');
+ room('crew','bypass',word+' bypass',sideBox(8.46,52.26,9.52,61.16,'access'),'bypass'+side,'Pass between beds 3 and 4 and the after converter with a repair pack. Each end has its own seal. Allow one person at a time between the handrails.','');
  room('crew','resupply',word+' locker gallery',sideBox(7.05,62.74,8.41,71.30,'access'),'resupply'+side,'Enter from the after cross-aisle. The narrow bed lies inboard. The racks serve '+(p?'the repair party at the port control post.':'the watch at the relay station.'),'');
  room('crew','post',p?'Damage control':'Relay station',sideBox(6.60,71.30,9.32,76.65),p?'dcport':'relayS',p?'Compare the after report with the converter watch before reopening a sealed run. The port locker gallery is the way back to the crossing.':'Check the picket feed against the local picture. Report loss of a link to the starboard watch before switching sources.',p?'DC':'COM');
  room('crew','out',p?'Reserve helm':'Trauma station',sideBox(12.79,49.95,14.58,52.26),p?'backuphelm':'trauma',p?'The port plant aisle leads to a second conning position beyond the four plant faces. Make a positive handover with the forward watch.':'Receive a casualty at the starboard end of the converter aisle. The auto-doctor is farther forward beside the starboard berths.',p?'H':'✚');
@@ -283,8 +283,8 @@ for(const s of ['P','S']){
  for(const [key,label,x,a,approach] of [
    ['bow','rail',2.68,39.05,'Take three steps up from the landing and follow the inboard tube over the watch room. The bridge at station 31.71 leads to the outer run.'],
    ['waist','array',8.36,51.47,'Pass the feed taps and go outboard for the converter service run. It turns aft to meet the heat plant.'],
-   ['wing','torch',8.36,62,'Continue outboard from the after gallery to reach the heat exchanger, wing trackers and torch.'],
-   ['keel','field',7.74,62.58,'Turn aft beside the outboard door to follow the field plant to the starter and the stern.']
+   ['wing','torch',8.324,62,'Raise the overhead shutter and continue outboard from the after gallery to reach the heat exchanger, wing trackers and torch.'],
+   ['keel','field',7.74,62.53,'Raise the separate field shutter and turn aft beside the outboard door to follow the field plant to the starter and the stern.']
  ]){
    const id='jt'+key+s,through=key==='keel',half=through?.54:.067,depth=through?.067:.54,floor=key==='bow'?.16:-.31;
    const box=base('access',x*d-half,a-depth,x*d+half,a+depth,floor,floor+1.16);
@@ -296,8 +296,8 @@ for(const s of ['P','S']){
  gate('wash'+s+'Door',side+' wash screen',d*5.329,36.276,.847,'x',p?'berth':'berths');
  gate('plant'+s,side+' plant door',d*1.25,51.105,1.25,'x','spine');
  gate('alcove'+s,p?'Relief helm door':'First aid door',d*12.79,51.105,1.05,'x',p?'backuphelm':'trauma');
- gate('north'+s,side+' bypass forward',d*8.805,52.26,.68,'s','bypass'+s);
- gate('south'+s,side+' bypass aft',d*8.805,61.16,.68,'s','bypass'+s);
+ gate('north'+s,side+' bypass forward',d*8.99,52.01,.90,'s','bypass'+s);
+ gate('south'+s,side+' bypass aft',d*8.99,61.32,.90,'s','bypass'+s);
  gate('aft'+s,side+' after crossing',d*1.25,61.95,1.09,'x','control');
  gate('work'+s,p?'EVA door':'Workshop door',d*2.4,62.74,1.1,'s',p?'suits':'workshop');
  gate('annex'+s,side+' gallery door',d*7.73,62.74,.94,'s','resupply'+s);
@@ -568,8 +568,8 @@ function fitted(){
       body+=unit(51.475,14.412,.571,.18,amber)+unit(52.097,13.823,.21,1.177);
       body+=seg(51,-13.74,51.48,-13.74,'#ffab89',.162)+seg(51.24,-13.5,51.24,-13.98,'#ffab89',.162);
    }
-   for(let i=0;i<7;i++)body+=unit(53.1+1.2*i,d*8.805,.402,.342,line);
-   body+=trace('M51.105 0V'+(-d*8.805)+'H61.95V0');
+   for(let i=0;i<7;i++)body+=unit(53.1+1.2*i,d*8.99,.402,.342,line);
+   body+=trace('M51.105 0V'+(-d*8.99)+'H61.95V0');
    body+=trace('M61.95 '+(-d*7.73)+'H71.97');
    for(let i=0;i<9;i++)body+=unit(63.427+i*.902,d*8.181,.796,.393,i%3?cyan:amber);
    for(let i=0;i<6;i++)body+=unit(63.572+i*1.153,d*1.479,1.043,.437,line);

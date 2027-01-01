@@ -127,6 +127,51 @@ function testSystems(){
   state.position=[0,-1.24,48]
   run(25)
   assert.equal(g.watchP.progress,0)
+
+  // With the spine sealed, both detours must work during concurrent
+  // operation of the Torch and Field shutters at the D2 junctions.
+  for(const [side,sign] of [['P',-1],['S',1]]){
+    configure('earth',true)
+    const x=sign*8.99
+    const doors=['plant','north','south','aft','jtwing','jtkeel'].map(id=>id+side)
+    for(const id of doors)assert(request(id,true),id)
+    run(.4)
+    for(const id of doors)assert(g[id].progress>0 && g[id].progress<1)
+    for(const seal of ['north','south']){
+      const [l,z,r,t]=g[seal+side].rect
+      near((l+r)/2,x)
+      assert(r-l>=.899 && !canWalk(x,(z+t)/2))
+    }
+    for(const id of ['jtwing'+side,'jtkeel'+side]){
+      const leaves=Object.values(spec.groups).filter(o=>o.gate===id)
+      assert.equal(leaves.length,5)
+      for(const leaf of leaves)
+        assert(leaf.move.every(([, ,dx,dy,dz])=>dx===0 && dy>0 && dz===0),id)
+    }
+    run(1)
+    assert(!g.splitFore.open && !g.splitAft.open)
+    for(let i=0;i<=220;i++){
+      const f=i/220
+      assert(canWalk(x*f,51.105) && canWalk(x,51.105+10.845*f) && canWalk(x*f,61.95),side+' bypass')
+    }
+    run(22)
+    for(const id of doors)assert.equal(g[id].progress,0)
+    // The camera has crossed the seal but the back of the pack is still
+    // in the track. Neither the timer nor a manual close may move the leaves.
+    for(const id of doors.slice(0,4)){
+      const [l,s,r,t]=g[id].rect
+      for(const direction of [-1,1]){
+        configure('earth',true,[id])
+        const dx=r-l<t-s
+        state.position=[(l+r)/2+(dx ? .56*direction : 0),-1.24,(s+t)/2+(dx ? 0 : .56*direction)]
+        run(21)
+        assert(g[id].open && g[id].progress===1 && !request(id,false),id)
+        state.position=[0,-1.24,48]
+        run(23)
+        assert.equal(g[id].progress,0)
+      }
+    }
+  }
 }
 
 function testRoute(fragment){
@@ -334,8 +379,10 @@ function guide(files,verify){
     plans.set(btn.dataset.sheet,parts)
   }
   assert.deepEqual(Object.fromEntries([...plans].map(([k,set])=>[k,set.size])),{
-    crew:59,watch:34,service:21,upper:19,rescue:27,longitudinal:47,transverse:42,after:41,
+    crew:59,watch:34,service:21,upper:19,rescue:29,longitudinal:47,transverse:42,after:41,
     battery:40,magazine:192,tankage:12,systems:26,heat:8,access:16})
+  // The after bypass seals now open on the rescue landing.
+  for(const side of ['P','S'])assert(plans.get('rescue').has('south'+side+'Door'))
   assert.deepEqual(plans.get('tankage'),tankIds)
   for(const link of all('a[href]')){
     const href=link.getAttribute('href')
