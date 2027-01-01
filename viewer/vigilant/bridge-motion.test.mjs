@@ -37,7 +37,7 @@ test('Bridge keys, encoders, selectors and helm controls move intact and return 
      }
    }
  }
- assert.equal(total,33756,'review the mechanical bindings against the current export')
+ assert.equal(total,33756+4*24,'review the mechanical bindings against the current export')
  assembly.traverse(m=>{
    if(!m.isMesh)return
    const v=owner.get(m.geometry.attributes.position),a=m.geometry.index.array

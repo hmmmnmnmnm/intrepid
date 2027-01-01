@@ -4,7 +4,15 @@ import {bridgeControls} from './bridge-layout.js'
 import {bridgeState,stations} from './orders.js'
 
 export const byControl=new Map(bridgeControls.map(c=>[c.id,c]))
-const throttle=[0,.25,1,5,10]
+export const throttle=[0,.25,1,5,10]
+export function thrustKey(e){
+ const label=e.shiftKey?(e.code==='KeyT'?'ENGINE':''):
+   e.key===','?'LESS':e.key==='.'?'MORE':e.key==='0'?'COAST':''
+ return label&&byControl.get('captain.thrust.'+label)
+}
+export function driveMode(d){
+ return !d.run?'OFFLINE':!d.setting?'COAST':d.g+.001<d.setting?'LIMIT':'SET'
+}
 const scales=[5,10,15,25,50,100,200]
 const range=[.5,1,2,5,10,20,50]
 const minutes=[1,2,5,10,15,30,60]
@@ -81,6 +89,10 @@ export function bridgeField(s,seat,page=s.os?.bridge?.pages[seat]){
  const linked=()=>b.link&&b.relay&&b.defence
  const report=()=>b.log[b.cursor[seat]||0]||'No entries'
  switch(page){
+  case 'THRUST':{
+   const mode=driveMode(d)
+   return d.g.toFixed(2)+' g · '+d.thrust.toFixed(1)+' MN · '+(d.setting?(mode==='LIMIT'?'Limited · ':'')+'Set '+d.setting+' g':mode)
+  }
   case 'VECTOR':return d.thrust.toFixed(1)+' MN · '+d.g.toFixed(2)+' g · Δv '+d.deltaV.toFixed(1)+' m/s'
   case 'TRIM':return 'Step ≈'+trim(b)+'° · Gain '+gain(b).toFixed(1)+'×'
   case 'AXES':return (b.hold?'Hold':'Free')+' · RCS '+(b.rcs?'on':'off')+' · '+b.axis
@@ -172,13 +184,19 @@ export function bridgeCommand(s,change,sys,flight,id,dir=1){
    if(seat==='systems')page=rotary.label
    if(seat==='sensor')page=rotary.label==='FILTER'?'ARRAY':'SCOPE'
    if(seat==='operations')page='ARC'
+ }else if(area==='thrust'||label==='THROTTLE'){
+   page=area==='thrust'?'THRUST':'VECTOR'
+   if(label==='ENGINE'){
+     operate('engine')
+     if(!error&&!o.drive.run)stop()
+   }else if(label==='COAST')operate('thrust:0')
+   else{
+     const index=throttle.indexOf(o.drive.setting)+(label==='LESS'?-1:label==='MORE'?1:delta)
+     if(index<0||index>=throttle.length)return 'Throttle end stop'
+     operate('thrust:'+throttle[index])
+   }
  }else if(seat==='pilot'){
    switch(label){
-    case 'THROTTLE':{
-     const index=throttle.indexOf(o.drive.setting)+delta
-     if(index<0||index>=throttle.length)return 'Throttle end stop'
-     operate('thrust:'+throttle[index]);page='VECTOR';break
-    }
     case 'THUMB':b.axis=step(['pitch','yaw','bank'],b.axis,delta);page='AXES';break
     case 'TRIM':if(area==='starboard')setDial('pilot.left.TRIM',0);break
     case 'STICK':pulse(Math.abs(dir)===2?'yaw':b.axis,delta);break

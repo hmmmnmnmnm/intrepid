@@ -1,5 +1,6 @@
 import {icon} from '../interface/markup.js'
 import {beds,plants,circuits,jobs} from './scs.js'
+import {throttle} from './bridge.js'
 import {fixtures} from './fixtures.js'
 import spec from './ship.json' with {type:'json'}
 import {roomLayout} from './routes.js'
@@ -75,7 +76,7 @@ export function createShipPanel(root,s,on,act,toggle,notify){
       ['Propellant',()=>o.propellant.toFixed(2)+' t'],['Burn Δv',()=>d.deltaV.toFixed(1)+' m/s'],['Input',()=>d.power+' GW']])+
     row(action('engine',live(()=>d.run?'Shut down engines':'Start engines')),go('drivewatch','Drive lock'))+
     heading('Governor','Ordered acceleration')+
-    row(...[0,.25,1,5,10].map(n=>toggleButton('thrust:'+n,n?n+' g':'Coast',()=>d.setting===n)))+
+    row(...throttle.map(n=>toggleButton('thrust:'+n,n?n+' g':'Coast',()=>d.setting===n)))+
     '<p>'+live(()=>e.locked?'EVA in progress. Keep the ship coasting.':
      !d.run?'The main drive and helm are offline. Essential services remain powered.':
      s.environment==='warp'?'Warp field engaged. Drop out of warp to use the torches.':

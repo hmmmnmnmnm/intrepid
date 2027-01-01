@@ -24,7 +24,7 @@ test('desk and armrest closeups clear the HUD and separate adjacent keys',()=>{
      }
      group.push({x,y,id})
    }
-   assert.equal(groups.size,31)
+   assert.equal(groups.size,32)
  }
 })
 

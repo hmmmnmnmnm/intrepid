@@ -5,7 +5,7 @@ import {readOrder} from './orders.js'
 import {createSCS} from './scs.js'
 import {flightControls} from '../control/flight.js'
 import {bridgeControls} from './bridge-layout.js'
-import {bridgeField,bridgeFlight,chartPlan,plotScale} from './bridge.js'
+import {thrustKey,bridgeField,bridgeFlight,chartPlan,plotScale} from './bridge.js'
 
 function watch(id='pilot'){
  const s={order:readOrder(),environment:'earth',pose:{},mode:'walk',zone:'deck',position:[0,-1.2,48],seat:{id}}
@@ -27,9 +27,10 @@ function watch(id='pilot'){
 }
 
 test('each fitted input yields a station reading and every rotary returns to centre',()=>{
- assert.equal(bridgeControls.length,97)
+ assert.equal(bridgeControls.length,101)
  for(const c of bridgeControls){
-   const {s,b,use,press}=watch(c.seat)
+   const {s,b,use,press,command}=watch(c.seat)
+   if(c.id==='captain.thrust.LESS')assert.equal(command('thrust:0.25'),'')
    s.order.posture='intercept'
    use(c.id)
    assert.equal(b.serial,1)
@@ -42,6 +43,45 @@ test('each fitted input yields a station reading and every rotary returns to cen
      assert.equal(b.dials[c.id],0)
    }
  }
+})
+
+test('Command and Helm share the same detents, measured output and engine interlocks',()=>{
+ const {s,os,b,use,press,command}=watch('captain')
+ const key=(key,shiftKey=false)=>thrustKey({key,code:'Key'+key.toUpperCase(),shiftKey})?.id
+ const more=key('.'),less=key(','),coast=key('0'),engine=key('T',true)
+ for(const k of ['1','7','T','k','x','/','v','[',']','n','p','r'])assert.ok(!key(k))
+ assert.ok(!key('.',true))
+ assert.equal(key('t',true),engine)
+ for(const g of [.25,1,5,10]){
+   use(more)
+   assert.equal(os.drive.setting,g)
+   assert.equal(os.drive.g.toFixed(2),g.toFixed(2))
+ }
+ assert.match(press(more),/end stop/)
+ assert.equal(command('plant:FP'),'')
+ assert.equal(command('plant:FS'),'')
+ assert.match(bridgeField(s,'captain'),/Limited .*Set 10 g/)
+ assert.ok(os.drive.g>5&&os.drive.g<10)
+ use(less)
+ assert.equal(os.drive.setting,5)
+ use('pilot.port.THROTTLE',-1)
+ assert.match(bridgeField(s,'captain'),/^1.00 g/)
+ assert.match(use(coast),/COAST/)
+ assert.equal(os.drive.run,true)
+ assert.equal(os.drive.thrust,0)
+ assert.match(press(less),/end stop/)
+ use(more)
+ assert.match(use(engine),/OFFLINE/)
+ const before=b.serial
+ assert.match(press(more),/Start the engines/)
+ assert.equal(b.serial,before)
+ assert.equal(os.drive.setting,0)
+ assert.match(use(engine),/COAST/)
+ assert.equal(os.drive.g,0)
+ s.environment='warp'
+ assert.match(press(engine),/Leave warp/)
+ assert.match(press(more),/Drop out/)
+ assert.equal(os.drive.run,true)
 })
 
 test('throttle, brake, governor and armrest stick share the live plant and flight controller',()=>{

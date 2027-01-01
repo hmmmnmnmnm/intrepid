@@ -1,4 +1,5 @@
 import {bridgeFlight} from './bridge.js'
+import {bridgePointer} from './bridge-pointer.js'
 import {frameControls} from './bridge-focus.js'
 import {outside,projectFitting} from './hardware.js'
 import {portrait} from './framing.js'
@@ -35,6 +36,7 @@ const sound=vigilantSound(s,bank,document,on)
 const live=()=>s.mode==='walk'&&!s.chase
 const validTank=new Set(Object.values(spec.groups).map(t=>t.tank).filter(Boolean))
 let rig,frame,stick=[0,0],pointer,previous=0,refresh=0,ready=false
+const mouse=bridgePointer(canvas,camera,s,on,(x,y)=>ready&&!ui.busy()?rig.bridgeTarget(x,y):null)
 let handledHash=location.hash
 let previousPanel=history.state?.panel,adjusted=false
 orbit.addEventListener('start',()=>{adjusted=true})
@@ -78,7 +80,7 @@ function sync(){
  s.gateFocus=sys.focus();s.missionFocus=!!s.gateFocus
 }
 function refreshUI(keepPanel=false){
- sync();sys.tick(0);scs.tick(0);ui.current(keepPanel);updateHash()
+ sync();sys.tick(0);scs.tick(0);ui.current(keepPanel);mouse.frame();updateHash()
 }
 function widthRatio(view){
  return ({ring:1.65,aidPlan:1.65,junctions:1.02,lids:.86,serviceDeck:1.8,exploded:1.8})[view.id]??(view.formation?1.56:1.29)
@@ -448,7 +450,7 @@ on(canvas,'pointerdown',e=>{
  // On a fixed closeup one ray at the start owns the gesture. In the
  // usual seat, dragging anywhere still rotates the view.
  if(ready&&s.controls&&!document.pointerLockElement){
-   pointer.hit=rig.pick(e.clientX,e.clientY)
+   pointer.hit={control:rig.bridgeTarget(e.clientX,e.clientY)}
    pointer.start=[e.clientX,e.clientY]
  }
 })
@@ -466,7 +468,7 @@ on(canvas,'pointerup',e=>{
    const hit=pointer.start?pointer.hit:rig.pick(e.clientX,e.clientY)
    if(hit?.control){
      const control=hit.control
-     let dir=e.shiftKey?-1:1
+     let dir=mouse.side(control,pointer.start?.[0]??e.clientX,e.shiftKey)
      if(pointer.start&&pointer.travel>=5){
        const dx=e.clientX-pointer.start[0],dy=pointer.start[1]-e.clientY
        const sideways=Math.abs(dx)>Math.abs(dy)
@@ -507,7 +509,7 @@ on(window,'resize',()=>{
  if(!rig)return
  rig.resize()
  lastMargin=-1
- if(s.controls)return frameView()
+ if(s.controls){frameView();mouse.frame();return}
  const aspect=canvas.clientWidth/canvas.clientHeight
  if(!s.eva.locked&&!adjusted&&!s.spin&&!s.climbing&&!s.inTube&&(aspect<1)!==(camera.aspect<1))return frameView()
  if(!live()&&!narrow()?.eye&&scaleDistance()){
@@ -522,7 +524,7 @@ let lastMargin=0
 function loop(time){
  const dt=Math.min(.16,Math.max(0,(time-previous)/1000));previous=time
  const paused=ui.busy()
- if(paused){keys.clear();flight.release()}
+ if(paused){keys.clear();flight.release();mouse.clear()}
  if(orbit.enabled){
     orbit.update(dt)
     const near=MathUtils.clamp(camera.position.distanceTo(orbit.target)*.003,.026,.54)

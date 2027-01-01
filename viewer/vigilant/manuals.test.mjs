@@ -30,6 +30,7 @@ test('Guide and Systems open the operating manual at the watch or active station
     b.click()
     assert.equal(b.getAttribute('aria-pressed'),'true')
     assert.ok(dialog.querySelectorAll('ol li').length>=3)
+    if(tab==='bridge')assert.match(find('article').textContent,/left half.*right half.*Command thrust.*Shift\+T/s)
     assert.equal(find('iframe'),null)
   }
 })

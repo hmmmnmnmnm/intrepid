@@ -37,7 +37,7 @@ group='Watch stations'
 const briefs={
  pilot:'Match velocity before transition. A jump changes position and leaves velocity intact. The escort cannot use the jump to make a landing burn disappear.',
  navigation:'Compare the crossing on the touch console with the common plot above it. The navigator checks the tidal corridor and both recovery flags before signing off on the jump.',
- captain:'The captain assigns the rescue or screening task and records release authority. An immediate threat to the ship is the standing exception.',
+ captain:'The captain assigns the rescue or screening task and records release authority. An immediate threat to the ship is the standing exception. Press T for the throttle beside Voice.',
  systems:'Keep the four converter channels and heat clock in sight. Report a failed channel before the helm asks for the next burn.',
  sensor:'Correlate both picket reports with the twelve hull windows. A report from one remote craft can arrive too late to clear an approach.',
  operations:'Assign defensive coverage and watch the no-fire sectors around the scout. The captain retains release authority.',
@@ -186,7 +186,7 @@ group='Sections'
 cut('exploded','Three decks separated',[-74,39,40],[0,8.1,48],1.34,'Trace the D1 passage around the Bridge. The D2 inspection passage and D3 gangway stay on the centreline above it. Slide the cut to lift the roofs. The decks are spread apart for inspection.',42,main+' upper '+service)
 
 group='Bridge'
-walk('throne','Captain’s chair',[-1.19,47.18],[0,47.86,1.12],'Two steps raise the captain’s chair 280 mm above the deck. The captain can select a voice circuit on the port armrest and acknowledge a contact on the starboard armrest.',[],'deck',64)
+walk('throne','Captain’s chair',[-1.19,47.18],[0,47.86,1.12],'Two steps raise the captain’s chair 280 mm above the deck. Use the port armrest for thrust and voice, and the starboard armrest to acknowledge a contact.',[],'deck',64)
 // Direct the captain’s gaze down to the touch glass without moving the eye.
 const commandEye=chairs.find(s=>s.id==='captain').eye
 stations.push({id:'plot',seat:'captain',title:'Common command plot',group,mode:'walk',zone:'deck',eye:commandEye,target:[commandEye[0],spec.deck+1.137,commandEye[2]-.650],fov:56,text:'The captain’s return estimate also appears above the Navigation console. Change posture or isolate an after bank in Mission to compare the figures. Contacts belong to the exercise.'})

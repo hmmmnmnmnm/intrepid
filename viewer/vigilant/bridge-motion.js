@@ -1,3 +1,5 @@
+import {throttle as settings} from './bridge.js'
+import {thrustPod} from './thrust-pod.js'
 import {bridgeControls} from './bridge-layout.js'
 
 // The export merges all six consoles into a single assembly by material.
@@ -91,7 +93,7 @@ function register(hull,spec){
      }
    }
    if(a.type)add({power:'lime',activity:'aqua',warning:'amber'}[a.type],15,3,4,a.type)
-   else solids(a,add)
+   else if(a.area!=='thrust')solids(a,add)
  }
  node.traverse(m=>{
    if(!m.isMesh)return
@@ -123,6 +125,7 @@ function register(hull,spec){
      }
    }
  })
+ node.add(thrustPod(parts))
  return parts
 }
 
@@ -168,7 +171,6 @@ function pose(part,value,shift=0){
 }
 
 const pods=new Map(bridgeControls.filter(a=>a.area==='voice'||a.area==='tactical').map(a=>[a.area+a.label,a]))
-const settings=[0,.25,1,5,10]
 export function bindBridge(hull,spec,state,audit){
  const parts=register(hull,spec)
  audit?.(parts)
@@ -193,7 +195,7 @@ export function bindBridge(hull,spec,state,audit){
      else if(type==='activity')value=+(time<=0||!b.last.startsWith(a.seat+'.'))
      else if(type==='warning')value=+warning
      else if(type==='dial')value=b.dials[a.id]||0
-     else if(type==='throttle')value=Math.max(0,settings.indexOf(throttle))/4
+     else if(type==='throttle')value=Math.max(0,settings.indexOf(throttle))/(settings.length-1)
      else if(type==='lamp'){
        value=pods.get(a.area+b[a.area])||a
        if(value.id===b.last)shift=-.003*press

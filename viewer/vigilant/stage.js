@@ -4,6 +4,7 @@ import {bindMachinery} from './machinery.js'
 import {mountTether} from './eva-visual.js'
 import {driveEffects} from './drive-effects.js'
 import {makeCollection} from './collection.js'
+import {bridgeProbe} from './bridge-pointer.js'
 import {bridgeHit} from './bridge-layout.js'
 import {bindBridge} from './bridge-motion.js'
 import * as T from 'three'
@@ -137,6 +138,7 @@ export async function stage(canvas,state,camera,progress){
      child.castShadow=child.receiveShadow=true
      child.userData.info=tags
      clickable.push(child)
+     if(child.material.map?.updateWatch)desks.push(child)
      if(tags.screen){
        const desk=tags.screen.startsWith('panel/')
        let rt=desk?{texture:instrument(tags.screen.slice(6),tags.system,state)}:feeds.get(tags.screen)
@@ -226,6 +228,11 @@ export async function stage(canvas,state,camera,progress){
  const frustum=new T.Frustum(),projection=new T.Matrix4()
  hull.updateMatrixWorld(true)
  const probe=new T.Raycaster()
+ let probeBridge
+ function bridgeTarget(x,y){
+   probeBridge??=bridgeProbe(clickable)
+   return probeBridge(camera,2*x/canvas.clientWidth-1,1-2*y/canvas.clientHeight)
+ }
  function pick(x,y){
    probe.setFromCamera({x:2*x/canvas.clientWidth-1,y:1-2*y/canvas.clientHeight},camera)
    for(const hit of probe.intersectObjects(clickable,false)){
@@ -483,7 +490,7 @@ export async function stage(canvas,state,camera,progress){
    updateFinish.dispose();grain.dispose();scene.environment?.dispose();key.dispose();renderer.dispose()
  }
  resize()
- return {render,resize,pick,dispose}
+ return {render,resize,pick,bridgeTarget,dispose}
 }
 
 const plates=new Set(['BRIDGE DC','COMMAND NET','D3 PLAN','D2 PLAN','MEDICAL','REHEAT A','REHEAT B','OPTICAL','SIGNALS','SPINDLE',

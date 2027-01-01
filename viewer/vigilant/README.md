@@ -8,7 +8,8 @@ Choose **Guide → Manuals** to read the operating procedures, field guide, duty
 
 Press **K** or choose **Systems**. Mother supervises the common bus, thermal limits, life support, service interlocks and EVA. The [operating guide and design plan](SCS.md) covers command paths, approximations, testing and the required review after every ship change.
 
-- Sit at any main Bridge station and press **C** or choose **Controls**. Inspect the [Voice arm](../../docs/viewer/vigilant/index.html#seatCaptain?controls=voice), [Tactical arm](../../docs/viewer/vigilant/index.html#seatCaptain?controls=tactical) or [Helm throttle](../../docs/viewer/vigilant/index.html#seatPilot?controls=port). Tap the model or drag a dial. Use **Back to seat** or Escape to leave the close-up.
+- Sit at any main Bridge station and press **C** or choose **Controls**. Inspect the [Voice arm](../../docs/viewer/vigilant/index.html#seatCaptain?controls=voice), [Tactical arm](../../docs/viewer/vigilant/index.html#seatCaptain?controls=tactical) or [Helm throttle](../../docs/viewer/vigilant/index.html#seatPilot?controls=port). Click the left or right half of a knob to turn it one step. The cursor shows the direction. In close-up, tap either arrow or drag the knob. Use **Back to seat** or Escape to leave the close-up.
+- At Command, select **Thrust** or press **T** for the [left armrest](../../docs/viewer/vigilant/index.html#seatCaptain?controls=thrust). The shortcuts work from the chair with panels closed. Press comma to reduce thrust, period to increase, **0** to coast and **Shift+T** to shut down or restart at idle. The governor is shared with Helm.
 - Press **N** for ship ambience. A stopped engine falls silent. Coast leaves it idling. The **Bridge** and **Sound** chapters in Manuals cover the controls and their effects.
 - At **Drive lock**, click the stop pad or choose **Drive → Shut down engines**. Check the actual load and thrust at the Bridge. Mission endurance figures describe a separate plan.
 - At **Port cabin ensuite**, click **FLUSH** or the basin tap. For the kitchen, choose **Crew → Galley** or **Mess**.
@@ -26,7 +27,7 @@ The [Bridge](../../docs/viewer/vigilant/index.html#command) at 01-C09 combines f
 
 The [command station](../../docs/viewer/vigilant/index.html#seatCaptain) sits on the centreline at station 48.04. Its 1.50 × 1.44 m platform is centred at 47.82 and rises 280 mm in two steps. An 800 mm aisle separates each wing from the platform. Sensors and Helm sit 40 mm above the standard setting, Engineering and Defence 40 mm below it. Navigation sits at deck level at station 48.47, 2.46 m to starboard.
 
-The 7.12 × 2.00 m forward display behaves like a window. Move across the Bridge or change seats to see the view from a different angle. Each desk carries a 2160 × 800 touchscreen with an active width of 883 mm and a dedicated touch strip. The pilot has a stick and throttle. The captain’s armrests carry the voice and tactical controls.
+The 7.12 × 2.00 m forward display behaves like a window. Move across the Bridge or change seats to see the view from a different angle. Each desk carries a 2160 × 800 touchscreen with an active width of 883 mm and a dedicated touch strip. The pilot has a stick and throttle. The captain’s armrests carry thrust and voice on the left and tactical controls on the right.
 
 On alert, Park and Adeyemi report to the Relief bridge. The [watch bill](../../docs/viewer/vigilant/guide/index.html#relief-order) covers the ten-person complement and the restricted watch of eight. The long-range release indicator follows Mission → Command. A hold, a transfer to the Relief bridge or a reduced crew precludes normal release. The exercise does not fire weapons.
 

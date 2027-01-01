@@ -1,4 +1,4 @@
-.iv #bridge-zoom{align-self:stretch;min-height:36px;color:#92e1d3;border-left:1px solid var(--line);padding:0 11px}
+.iv :is(#bridge-zoom,#bridge-thrust){align-self:stretch;min-height:36px;color:#92e1d3;border-left:1px solid var(--line);padding:0 11px}
 .iv .bridge-focus>:is(.iv-seating,.iv-near,.iv-bottom,.iv-locator,.iv-stick,.iv-ladder,.iv-top){display:none}
 #bridge-closeup :is(nav,section){position:absolute;left:50%;transform:translateX(-50%);max-width:100%;width:max-content;padding:5px;gap:3px;align-items:center;height:auto}
 #bridge-closeup nav{top:0}
@@ -20,7 +20,8 @@
  #bridge-closeup section>div:first-child{width:100%}
  #bridge-closeup section>button{margin-left:auto;flex:auto}
  .iv .iv-occupant .iv-stations{min-width:0;max-width:31vw}
- .iv #bridge-zoom{padding-inline:7px}
+ .iv :is(#bridge-zoom,#bridge-thrust){padding-inline:7px}
+ .iv .iv-occupant:has(#bridge-thrust:not([hidden])) .iv-stations{max-width:calc(100vw - 238px)}
 }
 @media(max-height:540px){
  #bridge-closeup section{flex-wrap:nowrap;padding:5px 7px;gap:6px}
@@ -29,4 +30,21 @@
  #bridge-closeup section button{white-space:nowrap}
  #bridge-report{font-size:13px}
  #bridge-closeup nav{padding-block:1px}
+}
+#bridge-hover,#bridge-dial{position:fixed;pointer-events:none;z-index:2;transform:translateX(-50%)}
+#bridge-hover{background:#071524f7;box-shadow:0 2px 9px #020d1fcc;border:1px solid #8bb2cf75;padding:6px 10px;border-radius:7px;font-weight:600;font-size:13px;color:#faf5df;white-space:nowrap}
+#bridge-dial{display:flex;aspect-ratio:1;transform:translate(-50%,-50%);align-items:center;justify-content:space-between;container-type:inline-size}
+#bridge-dial i{font:600 clamp(14px,16cqw,28px)/1 system-ui;display:grid;place-items:center;color:#e0f9ff;background:#071524c9;box-shadow:0 0 0 1px #80bbe57d,0 2px 6px #05101b94;border-radius:50%;width:clamp(18px,24cqw,38px);aspect-ratio:1}
+#bridge-dial[data-turn=left] i:first-child,#bridge-dial[data-turn=right] i:last-child{background:var(--gold);color:#071524;box-shadow:0 0 0 2px #fff7d6,0 0 14px #efb75988}
+.iv-surface:has(.iv-panel:not([hidden])) #bridge-hover{display:none}
+
+.turn-arrow{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+#bridge-dial .turn-arrow{width:70%;height:70%}
+@media(max-width:720px) and (max-height:680px){
+ #bridge-closeup small{display:none}
+ #bridge-closeup section{gap:5px;padding:6px 9px}
+}
+@media(max-width:359px){
+ .iv .iv-occupant:has(#bridge-thrust:not([hidden])) :is(#bridge-thrust,#bridge-zoom,.iv-stations,.iv-sit){font-size:12px;padding-inline:4px}
+ .iv .iv-occupant:has(#bridge-thrust:not([hidden])) .iv-stations{max-width:calc(100vw - 213px)}
 }

@@ -6,15 +6,17 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import spec from './ship.json' with {type:'json'}
 import {bridgeControls,bridgeHit} from './bridge-layout.js'
+import {bridgeProbe,direction} from './bridge-pointer.js'
+import {bindBridge} from './bridge-motion.js'
 import {frameControls} from './bridge-focus.js'
 
 test('each desk, arm and captain’s pod has a separate control for every contact',()=>{
  const ids=new Set(bridgeControls.map(k=>k.id))
- assert.equal(ids.size,97)
+ assert.equal(ids.size,101)
  assert.equal(bridgeControls.length,ids.size)
  for(const {id} of spec.seats.filter(seat=>!seat.id.startsWith('battle'))){
    const areas=bridgeControls.filter(k=>k.seat===id).map(k=>k.area)
-   const expected={strip:5,left:3,right:3,...(id==='captain'?{voice:5,tactical:5}:
+   const expected={strip:5,left:3,right:3,...(id==='captain'?{voice:5,tactical:5,thrust:4}:
      id==='pilot'?{port:1,starboard:4}:{port:2,starboard:2})}
    for(const [area,n] of Object.entries(expected))assert.equal(areas.filter(a=>a===area).length,n,id+' '+area)
  }
@@ -30,6 +32,8 @@ test('each desk, arm and captain’s pod has a separate control for every contac
    return bridgeHit({x:x+u*c+v*s,y:y+h,z:z-u*s+v*c},{system:'consoles'})
  }
  assert.equal(at('captain.right.RELEASE',.0336,.008,0),undefined)
+ assert.equal(at('captain.thrust.LESS',.018,0,0),undefined)
+ assert.equal(at('captain.thrust.ENGINE',0,0,-.022),undefined)
  assert.equal(at('captain.voice.ALL',.017,0,0),undefined)
  assert.equal(at('navigation.port.FWD',0,-.007,.027),undefined)
  assert.equal(at('pilot.port.THROTTLE',0,-.01,-.06)?.id,'pilot.port.THROTTLE')
@@ -40,11 +44,19 @@ test('first mesh hits on the Bridge resolve the actual desk, keys and grips',asy
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
    .register(()=>({name:'geometryOnly',loadTexture:async()=>null}))
    .parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')
+ bindBridge(scene,spec,{})
  scene.updateMatrixWorld(true)
  const parts=scene.children.filter(g=>{
    const tags=spec.groups[g.name]
    return tags.system==='consoles'||tags.screen
  })
+ const meshes=[]
+ for(const root of parts)root.traverse(m=>{
+   if(!m.isMesh)return
+   m.userData.info=spec.groups[root.name]
+   meshes.push(m)
+ })
+ const hover=bridgeProbe(meshes)
  const ray=new Raycaster()
  ray.far=4
  function picked(){
@@ -55,7 +67,7 @@ test('first mesh hits on the Bridge resolve the actual desk, keys and grips',asy
  }
  const camera=new PerspectiveCamera(60,390/844,.01,4200)
  camera.rotation.order='YXZ'
- for(const {id,seat,area,label,point} of bridgeControls){
+ for(const {id,seat,area,label,point,kind} of bridgeControls){
    const target=new Vector3(...point),eye=new Vector3(...spec.seats.find(s=>s.id===seat).eye)
    ray.set(eye,target.clone().sub(eye).normalize())
    // From the Helm the grip masks the far side of the trigger and RCS.
@@ -68,5 +80,17 @@ test('first mesh hits on the Bridge resolve the actual desk, keys and grips',asy
    assert.ok(x>=0&&x<390&&y>=0&&y<844,id)
    ray.setFromCamera({x:x/195-1,y:1-y/422},camera)
    assert.equal(picked(),id,'detail '+id)
+   assert.equal(hover(camera,x/195-1,1-y/422)?.id,id,'hover '+id)
+   if(kind!=='dial')continue
+   assert.equal(direction({kind},x,x,false),1)
+   assert.equal(direction({kind},x+16,x,true),-1)
+   for(const side of [-1,1]){
+     const x1=x+side*32
+     const control=hover(camera,x1/195-1,1-y/422)
+     ray.setFromCamera({x:x1/195-1,y:1-y/422},camera)
+     assert.equal(control?.id,id)
+     assert.equal(picked(),control.id)
+     assert.equal(direction(control,x1,x,false),side)
+   }
  }
 })

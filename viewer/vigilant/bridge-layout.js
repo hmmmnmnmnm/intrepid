@@ -48,6 +48,13 @@ for(const [seat,x,z,yaw,desk,arm,strip,left,right] of desks){
      for(const end of [-1,1])add(side,end<0?'FWD':'AFT','rocker',sign*.269,arm+.804,-.218+end*.027,.033,.013,.026)
    }
  }
+ if(seat==='captain'){
+   // Outboard extension of the port arm, beside the intercom.
+   add('thrust','LESS','key',-.394,arm+.757,-.241,.0155,.006,.017)
+   add('thrust','MORE','key',-.358,arm+.757,-.241,.0155,.006,.017)
+   add('thrust','COAST','key',-.376,arm+.757,-.199,.034,.006,.017)
+   add('thrust','ENGINE','key',-.376,arm+.757,-.154,.031,.006,.015)
+ }
  if(seat==='pilot'){
    add('port','THROTTLE','stick',-.269,arm+.899,-.206,.068,.104,.068)
    add('starboard','THUMB','key',.248,arm+.974,-.182,.016,.016,.014)

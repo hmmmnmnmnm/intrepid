@@ -21,6 +21,9 @@ export function frameControls(camera,seat,area){
  }else if(area==='voice'||area==='tactical'){
    width=.15;height=.245;up=.31;aft=.094
    x+=s*.028;z+=c*.028
+ }else if(area==='thrust'){
+   width=.148;height=.277;up=.34;aft=.094
+   z-=camera.aspect<1?.002:.011
  }else if(trigger){
    width=.145;height=.25;up=.056;aft=-.104
  }else if(seat==='pilot'&&area==='starboard'){

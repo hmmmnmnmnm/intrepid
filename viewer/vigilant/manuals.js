@@ -20,7 +20,9 @@ const chapters={
  ]],
  bridge:['Bridge','Consoles and armrests',[
    'Sit at any of the six main desks. Press a visible key or choose <b>Controls</b> (<b>C</b>) to see the hardware up close. The top row selects a view. <b>Back to seat</b> or Escape returns to the desk.',
-   'Tap a dial for one step. Drag up or down, use <b>+</b> or <b>−</b>, or hold Shift while clicking to step back. Each arm rocker turns the dial on the same side. The bottom line shows the result or the reason for a refusal.',
+   'Click the <b>left half</b> of a knob to turn left one step or the <b>right half</b> to turn right. The cursor shows which way it will turn. In close-up, tap either arrow or drag left or down to decrease, right or up to increase. Shift-click also turns left. Each arm rocker turns the dial on its side.',
+   '<b>Command thrust</b> — Use the left armrest beside Voice. Choose <b>Thrust</b> or press <b>T</b> for a close-up. Press <b>−</b> or <b>+</b> to step through coast, 0.25, 1, 5 and 10 g. The large number shows delivered acceleration. <b>LIMIT</b> means the governor is delivering less than requested.',
+   'From the captain’s seat with menus closed, use <b>comma</b> to reduce thrust and <b>period</b> to increase it. <b>Coast</b> (<b>0</b>) keeps the helm available. <b>Stop</b> shuts down the engines and <b>Start</b> restarts at idle. <b>Shift+T</b> operates that switch. Helm and Command share one governor.',
    '<b>Command</b> — Select a simulated intercom channel on the Voice arm. <b>Voice</b> sets receive level and <b>Comms</b> sets key feedback. <b>Orders</b> sends the current order to the selected channel. <b>Net</b> on the desk reads the latest report.',
    'On the Tactical arm, use <b>Link</b> to switch the track feed, <b>Ack</b> to record a contact, <b>Log</b> to review reports and <b>Map</b> to centre the selector on the common plot. Turn the dial for pickets, battery, bow, cells and power.',
    '<b>Wing</b> moves both pickets. <b>Escort</b> changes station. <b>Conn</b> changes the watch officer. <b>Hold</b> inhibits long-range release. <b>Release</b> restores standby only with a full command watch. It cannot fire a weapon.',
@@ -38,6 +40,7 @@ const chapters={
  drive:['Drive','Helm and engine shutdown',[
    'Select Earth orbit. In <b>Drive</b>, order <b>1 g</b>. Check acceleration, thrust and mass flow. The governor limits thrust to the available power and open feeds.',
    'Choose <b>Helm</b>. Use W/S to pitch, A/D to turn and Q/E to bank. <b>Coast</b> ends the burn and leaves the helm available.',
+   'At Command, choose <b>Thrust</b> on the left armrest or press <b>T</b>. Use <b>−</b> and <b>+</b> to change the order or <b>Stop</b> to shut down. See the Bridge chapter for shortcuts.',
    'For a local stop, visit <b>Drive lock</b>, close Systems and press the stop pad beside the ladder. In Engineering you can also choose <b>Drive → Shut down engines</b>.',
    'Check for zero thrust and flow, dark torches and an offline helm. Choose <b>Start engines</b> to return to standby. Select a new acceleration when ready.'
  ]],

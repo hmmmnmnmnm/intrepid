@@ -1,6 +1,6 @@
 // Shipboard Control System. The fixed-rate plant owns measured values.
 // Mission is a planning exercise. Only its physical poses and crew are shared.
-import {bridgeStateInit,bridgeCommand} from './bridge.js'
+import {bridgeStateInit,bridgeCommand,throttle} from './bridge.js'
 import spec from './ship.json' with {type:'json'}
 import ratings from '../../docs/viewer/vigilant/guide/ratings.js'
 import {inAtmosphere} from '../environments.js'
@@ -249,7 +249,7 @@ export function createSCS(s,fixtures,sys,flight){
        drive.run=!drive.run;drive.setting=0;break
      case 'thrust':{
        const setting=Number(value)
-       if(![0,.25,1,5,10].includes(setting))return 'Invalid governor setting'
+       if(!throttle.includes(setting))return 'Invalid governor setting'
        const reason=setting&&inhibit()
        if(reason)return reason
        drive.setting=setting;break
