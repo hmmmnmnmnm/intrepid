@@ -7,7 +7,7 @@
 //   marks.dispose()
 import * as T from 'three'
 import {smooth} from './systems.js'
-import {serviceBays,makeYardTags} from './yard-tags.js'
+import {serviceBays,surveyTags,makeYardTags} from './yard-tags.js'
 import {makeArrival} from './arrival.js'
 
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
@@ -148,9 +148,9 @@ function lay(zone,a,b,c,stack,depth=0){
  emit(zone,a);emit(zone,b);emit(zone,c)
 }
 
-// One pass over the fixed armour and keel services at load. Most triangles
-// leave on their station bin, so the cost stays near the machinery scan that
-// already runs here. The loop itself allocates nothing.
+// The build measures plate seats against the original armour. The runtime
+// needs only the film on the weathered parts. Both paths share the same
+// station bins and the unmodified export in its stowed pose.
 function survey(hull,spec,bays,zones){
  const sole=zones.find(z=>z.foot),rows=Array.from({length:100},()=>[])
  for(const item of [...bays,...zones])if(!item.foot)
@@ -200,13 +200,14 @@ function survey(hull,spec,bays,zones){
    if(!tag||tag.layer==='inside')continue
    const travel=tag.gate==='gear'&&tag.move?.length===1&&!tag.move[0][8]?tag.move[0][3]:0
    const foot=!!sole&&travel<-4.7,mount=tag.mount
-   if(tag.gate&&!mount&&!foot)continue
+   if(tag.gate&&!mount&&!foot||!bays.length&&mount)continue
    if(foot)sole.stroke=travel
    part.traverse(mesh=>{
      const {position:p,normal:q}=mesh.geometry?.attributes||{}
      if(!mesh.isMesh||!p||!q)return
      // Lamps stay clean. A film over a light would misreport it.
      const lit=!!mesh.material.emissive?.getHex(),index=mesh.geometry.index
+     if(!bays.length&&lit)return
      const e=mesh.matrixWorld.elements,count=index?index.count:p.count
      for(let i=0;i+2<count;i+=3){
        for(let k=0;k<3;k++){
@@ -355,7 +356,14 @@ function ledger(){
  return {levels,record}
 }
 
-export function makeWatchMarks(scene,spec){
+export function measureYard(hull,spec){
+ const bays=serviceBays(spec)
+ survey(hull,spec,bays,[])
+ return surveyTags(bays)
+}
+
+const placements=typeof __VIGILANT_YARD_TAGS__==='undefined'?undefined:__VIGILANT_YARD_TAGS__
+export function makeWatchMarks(scene,spec,plan=placements){
  const root=new T.Group(),grit=grain(),log=ledger()
  root.name='Watch marks'
  root.visible=false
@@ -364,8 +372,8 @@ export function makeWatchMarks(scene,spec){
  let tags
  try{
    const bays=hull?serviceBays(spec):[]
-   if(hull)survey(hull,spec,bays,zones)
-   tags=makeYardTags(bays)
+   if(hull)survey(hull,spec,plan?[]:bays,zones)
+   tags=makeYardTags(bays,plan)
  }catch(err){
    // Dressing must never keep the ship from loading.
    console.error('Exterior service marks unavailable',err)

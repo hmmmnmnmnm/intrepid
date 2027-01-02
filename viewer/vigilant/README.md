@@ -4,7 +4,7 @@
 
 ## Loading and performance
 
-The viewer preloads the original ship and fetches the terminal mesh and concrete texture on a landing visit. Publish the entire generated directory together. The portable build carries all four binary assets in its local script. Short-lived workers decode the ship and prepare surface maps. On capable desktops another worker prepares the five sky maps. When workers are unavailable the viewer uses the same generators locally.
+The viewer preloads the original ship and fetches the terminal mesh and concrete texture on a landing visit. Publish the entire generated directory together. The portable build carries all four binary assets in its local script. Short-lived workers decode the ship and prepare surface maps. On capable desktops the sky worker prepares the five sky maps and per-world reflection panoramas. The build fits the service boards and stencils against the packed hull and stores their measured positions and axes inline. The viewer assembles them with live instruments and computes wear against the actual hull. Small devices and browsers without workers use the same generators locally. The viewer prepares click ranges in idle slices and resolves missing ranges on demand.
 
 For a performance check, use a fresh browser context for each build and the same viewport and GPU. Measure first paint with the ship visible, the first visit and return to Command, D1 plan, section, lunar orbit, approach and the terminal. Include time until the terminal is complete. Compare idle CPU separately from frame intervals while dragging the camera. Confirm the default and high settings still draw the same feed and instrument detail.
 

@@ -276,6 +276,7 @@ export function makeCosmos(scene,grain,sunAxis,bodyToWorld=new Matrix3()){
   }
   return {
     prepareWeather,
+    reflection:id=>maps.take('mirror/'+id),
     setPlanet(terrain,weather){
       if(disposed){terrain.dispose();weather.dispose();return}
       releaseMaps()

@@ -1,5 +1,9 @@
 // Build after viewer/build.mjs. All runtime resources are local.
 import {readFileSync as read,writeFileSync,cpSync,existsSync} from 'node:fs'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {MeshoptDecoder} from 'meshoptimizer/decoder'
+import {measureYard} from './watch-marks.js'
+import spec from './ship.json' with {type:'json'}
 import {service} from './service.mjs'
 import {gallery} from './gallery.mjs'
 import {weaponBook} from './weapon-book.mjs'
@@ -41,11 +45,19 @@ for(const id of ['mesh','sky','finish']){
   })
   workers['__VIGILANT_'+id.toUpperCase()+'_WORKER__']=JSON.stringify(outputFiles[0].text)
 }
+// Derive the fixed service plate seats from the same GLB we publish.
+async function plateSeats(bytes){
+  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    .register(()=>({name:'geometryOnly',loadTexture:async()=>null}))
+    .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
+  return measureYard(scene,spec)
+}
+const placements=await plateSeats(blobs[0])
 // Preserve the independent Vigilant sky atlas.
 const locations={name:'vigilant-locations',setup(build){
   build.onResolve({filter:/^\.\.\/payload\/locations\.webp$/},()=>({path:resolve('viewer/vigilant/locations.webp')}))
 }}
-const result=await require('esbuild').build({bundle:true,plugins:[locations],entryPoints:['viewer/vigilant/app.js'],write:false,format:'iife',platform:'browser',minify:true,charset:'utf8',target:'es2022',legalComments:'none',outfile:'vigilant.js',nodePaths:[dirname(dirname(require.resolve('esbuild/package.json')))],loader:{'.ttf':'dataurl','.jpg':'binary','.mp3':'binary','.webp':'dataurl','.glb':'binary'},define:{...workers,__R12_REV__:JSON.stringify(rev),__VIGILANT_URLS__:JSON.stringify(urls),__SCOUT_PAGE_REV__:JSON.stringify(scoutRev)}})
+const result=await require('esbuild').build({bundle:true,plugins:[locations],entryPoints:['viewer/vigilant/app.js'],write:false,format:'iife',platform:'browser',minify:true,charset:'utf8',target:'es2022',legalComments:'none',outfile:'vigilant.js',nodePaths:[dirname(dirname(require.resolve('esbuild/package.json')))],loader:{'.ttf':'dataurl','.jpg':'binary','.mp3':'binary','.webp':'dataurl','.glb':'binary'},define:{...workers,__VIGILANT_YARD_TAGS__:JSON.stringify(placements),__R12_REV__:JSON.stringify(rev),__VIGILANT_URLS__:JSON.stringify(urls),__SCOUT_PAGE_REV__:JSON.stringify(scoutRev)}})
 const script=result.outputFiles.find(f=>f.path.endsWith('js')).text
 const css=result.outputFiles.find(f=>f.path.endsWith('css')).text
 if(/<\/script/i.test(script)||/<\/style/i.test(css))throw Error('Unsafe inline content')

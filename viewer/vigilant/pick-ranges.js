@@ -33,8 +33,21 @@ export function pickRanges(meshes){
    box.min.fromArray(bounds,i*6);box.max.fromArray(bounds,i*6+3)
    return ray.intersectsBox(box.expandByScalar(.000001))
  }
- for(const mesh of meshes)if(supported(mesh)&&!cache.has(mesh.geometry))cache.set(mesh.geometry,compile(mesh.geometry))
- return probe=>{
+ // Warm bounds only with spare time after paint. A click can always build
+ // just the missing ranges that its ray actually encounters, even on
+ // browsers without idle callbacks.
+ let task,cursor=0
+ function warm(deadline){
+   task=undefined
+   const start=performance.now()
+   while(cursor<meshes.length&&deadline.timeRemaining()>2&&performance.now()-start<3){
+     const mesh=meshes[cursor++]
+     if(supported(mesh)&&!cache.has(mesh.geometry))cache.set(mesh.geometry,compile(mesh.geometry))
+   }
+   if(cursor<meshes.length)task=requestIdleCallback(warm)
+ }
+ if(typeof requestIdleCallback==='function')task=requestIdleCallback(warm)
+ const pick=probe=>{
    const hits=[]
    for(const mesh of meshes){
      if(!mesh.layers.test(probe.layers))continue
@@ -63,4 +76,6 @@ export function pickRanges(meshes){
    }
    return hits.sort((a,b)=>a.distance-b.distance)
  }
+ pick.dispose=()=>{if(task!==undefined)cancelIdleCallback(task)}
+ return pick
 }

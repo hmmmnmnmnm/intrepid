@@ -4,11 +4,16 @@ import {makeRings} from '../stage/rings.js'
 import {makeVapour} from '../stage/vapour.js'
 import {makeBadlands} from '../stage/rocky.js'
 import {nightLights} from './orbit.js'
+import {paintReflection} from './planet-light.js'
+import {worlds} from './worlds.js'
 
 // The same seeded generators run in either thread. Keep the texels on the
 // CPU until first use, when the sky or its bridge feed needs that sampler.
 export const generators={
-  vapour:makeVapour,regolith:makeRegolith,badlands:makeBadlands,cities:nightLights,divisions:makeRings
+  vapour:makeVapour,regolith:makeRegolith,badlands:makeBadlands,cities:nightLights,divisions:makeRings,
+  // Painted HDR panoramas are independent of the pilot's current attitude.
+  // Retain the same map orientation and let world-light apply the live bank.
+  ...Object.fromEntries(Object.keys(worlds).map(id=>['mirror/'+id,()=>paintReflection(id)]))
 }
 
 export function skyMaps(grain,coarse,source=typeof __VIGILANT_SKY_WORKER__==='string'?__VIGILANT_SKY_WORKER__:''){
@@ -21,7 +26,7 @@ export function skyMaps(grain,coarse,source=typeof __VIGILANT_SKY_WORKER__==='st
     worker=url=null
   }
   // One short job alongside the hull download. The complete set is under
-  // 7 MiB. Touch, low-memory and small CPU devices generate only on demand.
+  // 13 MiB. Touch, low-memory and small CPU devices generate only on demand.
   const device=globalThis.navigator
   if(source&&!coarse&&typeof Worker==='function'&&device?.hardwareConcurrency>=4&&
       !(device.deviceMemory<=4)&&!device.connection?.saveData){

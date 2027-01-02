@@ -5,7 +5,7 @@ import {Scene} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import spec from './ship.json' with {type:'json'}
-import {makeWatchMarks} from './watch-marks.js'
+import {makeWatchMarks,measureYard} from './watch-marks.js'
 
 test('packed exterior retains service boards, measured signals and wear after indexing',async t=>{
  const data=readFileSync(new URL('../../docs/viewer/vigilant/Vigilant.glb',import.meta.url))
@@ -49,4 +49,31 @@ test('packed exterior retains service boards, measured signals and wear after in
  assert.ok(soles.visible&&soles.position.y<0)
  marks.update(state,.4,true)
  assert.equal(root.visible,false)
+})
+
+test('published service plate placements match a full hull survey including signals, stencils and wear',async t=>{
+ const bytes=readFileSync(new URL('../../docs/viewer/vigilant/Vigilant.glb',import.meta.url))
+ const {scene:hull}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+   .register(()=>({name:'geometryOnly',loadTexture:async()=>null}))
+   .parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
+ const scene=new Scene()
+ scene.add(hull)
+ const plan=JSON.parse(JSON.stringify(measureYard(hull,spec)))
+ const marks=makeWatchMarks(scene,spec,plan)
+ const root=scene.getObjectByName('Watch marks')
+ marks.dispose()
+ const local=makeWatchMarks(scene,spec)
+ t.after(()=>local.dispose())
+ const other=scene.getObjectByName('Watch marks')
+ assert.deepEqual(root.userData.survey,other.userData.survey)
+ for(const name of ['Yard fittings','Yard print','Isolation tags','Service signals','Watch film','Apron grit']){
+   const a=root.getObjectByName(name).geometry,b=other.getObjectByName(name).geometry
+   assert.deepEqual(a.index?.array,b.index?.array,name)
+   for(const [key,attr] of Object.entries(a.attributes)){
+     // JSON writes both signed zeros as 0. Require exact numeric equality.
+     const expected=b.attributes[key].array
+     assert.equal(attr.array.length,expected.length)
+     assert.equal(attr.array.findIndex((x,i)=>x!==expected[i]),-1,name+' '+key)
+   }
+ }
 })

@@ -1,6 +1,6 @@
 // Exterior service addresses. The board beside a fitting repeats its D2 code,
 // measured stroke and isolation. Seats are surveyed on the packed armour at
-// load, so a plate follows a refitted plinth. Where nothing flat can carry
+// build time, so a plate follows a refitted plinth. Where nothing flat can carry
 // one it is left off and listed in userData.survey.
 //
 // Four hands are kept apart. The yard stencils armour and clips the corners
@@ -576,22 +576,6 @@ function printer(){
      at+=w+cuts[cut].track*size/100
    }
  }
- // Each sprayed letter takes the slope of the armour directly under it.
- function stencil(bay,f,line,size){
-   const down=f.n.clone().negate(),o=V(0,0,0)
-   let at=-measure(line,'broad')*size/200
-   for(const ch of line){
-     const w=(strokes[ch]?.[0]??30)*size/100,x=at+w/2
-     at+=w+cuts.broad.track*size/100
-     if(ch===' ')continue
-     o.copy(f.at).addScaledVector(f.u,x).addScaledVector(f.n,.14)
-     const s=strike(bay.fixed,o,down,.3)
-     if(s&&!s.back&&Math.abs(s.t-.14)<.06&&s.n.dot(f.n)>.82){
-       const u=f.u.clone().addScaledVector(s.n,-f.u.dot(s.n)).normalize()
-       glyph({at:s.at,n:s.n,u,v:V(0,0,0).crossVectors(s.n,u)},ch,0,0,.0035,size,ivory,'broad')
-     }else glyph(f,ch,x,0,.0035,size,ivory,'broad')
-   }
- }
  function mesh(sheet){
    const geometry=new T.BufferGeometry()
    for(const [name,size] of [['position',3],['normal',3],['color',3],['uv',2],['part',4]])
@@ -607,7 +591,7 @@ function printer(){
    mesh.name='Yard print'
    return mesh
  }
- return {quad,text,stencil,mesh}
+ return {quad,text,glyph,mesh}
 }
 
 // ---------------------------------------------------------------------------
@@ -883,11 +867,14 @@ function inspection(k,ink,f){
 
 // Painted limits beside the bearing. Look for a level strip on the fixed
 // side, clear of the housing, at the tail of the parked mount.
-function limits(k,ink,bay){
- const {x,z,d,top,seat,rmin,rmax,sweep}=bay
+function bearingOf({sweep,d}){
+ const forward=-Math.sign(sweep.yaw)*d
+ return t=>V(Math.sin(t*sweep.yaw*rad)*forward,0,Math.cos(t*sweep.yaw*rad)*forward)
+}
+function findStrip(bay){
+ const {x,z,top,seat,rmin,rmax,sweep}=bay
  if(!sweep?.yaw||bay.fixed.cost>BUDGET)return
- const forward=-Math.sign(sweep.yaw)*d,down=V(0,-top,0)
- const bearing=t=>V(Math.sin(t*sweep.yaw*rad)*forward,0,Math.cos(t*sweep.yaw*rad)*forward)
+ const bearing=bearingOf(bay),down=V(0,-top,0)
  const floor=(dir,r)=>{
    const o=V(x+dir.x*r,seat+top*1.5,z+dir.z*r),s=strike(bay.fixed,o,down,2.4)
    return s&&!s.back&&s.n.y*top>.97&&!strike(bay.moving,o,down,s.t)?s.at.y:null
@@ -907,11 +894,15 @@ function limits(k,ink,bay){
  if(!strip)return
  const r=strip.from+Math.min(.13,(strip.end-strip.from)/2),trained=floor(bearing(1),r)
  if(trained===null||Math.abs(trained-strip.y)>.012)return
+ return {r,y:strip.y,long:Math.min(.11,(strip.end-strip.from)*.7)}
+}
+function limits(k,ink,bay,{r,y,long}){
+ const {x,z,top,sweep}=bay,bearing=bearingOf(bay)
  const frame=t=>{
    const dir=bearing(t),n=V(0,top,0),v=dir.clone().multiplyScalar(-top)
-   return {at:V(x+dir.x*r,strip.y,z+dir.z*r),n,v,u:V(0,0,0).crossVectors(v,n)}
+   return {at:V(x+dir.x*r,y,z+dir.z*r),n,v,u:V(0,0,0).crossVectors(v,n)}
  }
- const ends=[frame(0),frame(1)],long=Math.min(.11,(strip.end-strip.from)*.7)
+ const ends=[frame(0),frame(1)]
  for(const [i,f] of ends.entries()){
    const other=ends[1-i].at.clone().sub(f.at).dot(f.u),line=i?'TRAIN '+Math.abs(sweep.yaw)+'°':'STOW',size=.052
    ink.quad(f,0,0,.0035,.015,long,marks.solid,ivory)
@@ -923,36 +914,77 @@ function limits(k,ink,bay){
  for(let i=0;i<steps;i++)ink.quad(frame((i+.5)/steps),0,long*.32,.0035,chord*1.02,.0065,marks.solid,'#8f999b')
 }
 
-const rest=-50*rad,open=172*rad
-export function makeYardTags(bays){
- const group=new T.Group(),boards=[],survey={placed:[],missed:[],letters:0}
- group.name='Yard tags'
- const k=hardware(),ink=printer(),link=linkage(),lamps=lampBank()
- for(const bay of bays){
+// Store the measured axes at full precision. The runtime still builds
+// every instrument and drives it from its original service binding.
+const pack=f=>[f.at.toArray(),f.n.toArray(),f.u.toArray(),f.v.toArray()]
+const unpack=([at,n,u,v])=>({at:V(...at),n:V(...n),u:V(...u),v:V(...v)})
+// Each sprayed letter takes the slope of the armour directly under it.
+function stencil(bay,f,line,size){
+  const letters=[]
+  const down=f.n.clone().negate(),o=V(0,0,0)
+  let at=-measure(line,'broad')*size/200
+  for(const ch of line){
+    const w=(strokes[ch]?.[0]??30)*size/100,x=at+w/2
+    at+=w+cuts.broad.track*size/100
+    if(ch===' ')continue
+    o.copy(f.at).addScaledVector(f.u,x).addScaledVector(f.n,.14)
+    const s=strike(bay.fixed,o,down,.3)
+    if(s&&!s.back&&Math.abs(s.t-.14)<.06&&s.n.dot(f.n)>.82){
+      const u=f.u.clone().addScaledVector(s.n,-f.u.dot(s.n)).normalize()
+      letters.push({frame:pack({at:s.at,n:s.n,u,v:V(0,0,0).crossVectors(s.n,u)}),ch,x:0})
+    }else letters.push({frame:pack(f),ch,x})
+  }
+  return {letters,size}
+}
+
+export function surveyTags(bays){
+ return bays.map(bay=>{
+   const fit={id:bay.id,stencils:[]}
    chart(bay.fixed,bay.box);chart(bay.moving,bay.box)
    // Full size first. A shallow face takes the next standard size down.
    for(const {lanes,eye} of bay.letters||[])for(const size of [bay.size,.7*bay.size]){
      const f=settle(bay,lanes,measure(bay.code,'broad')*size/100,1.08*size,eye)
      if(!f)continue
-     ink.stencil(bay,f,bay.code,size);survey.letters++
+     fit.stencils.push(stencil(bay,f,bay.code,size))
      break
    }
    let seat=settle(bay,bay.lanes,bay.shape.span,bay.shape.H,bay.eye)
    if(!seat&&bay.shape!==keelPlate){
+     fit.keel=true
      bay.shape=keelPlate
      seat=settle(bay,bay.lanes,bay.shape.span,bay.shape.H,bay.eye)
    }
-   if(seat)boards.push(board(k,ink,link,lamps,seat,bay))
-   ;(seat?survey.placed:survey.missed).push(bay.id)
+   if(seat)fit.seat=pack(seat)
    if(bay.sweep){
      const f=settle(bay,bay.lanes,.31,.135,bay.eye)
-     if(f)caution(k,ink,f,bay.sweep)
+     if(f)fit.caution=pack(f)
      const g=bay.rail&&settle(bay,bay.lanes,.26,.095,bay.eye)
-     if(g)inspection(k,ink,g)
-     limits(k,ink,bay)
+     if(g)fit.inspection=pack(g)
+     fit.strip=findStrip(bay)
    }
-   // The survey is finished with these triangles.
    bay.fixed=bay.moving=bay.lanes=bay.letters=null
+   return fit
+ })
+}
+
+const rest=-50*rad,open=172*rad
+export function makeYardTags(bays,placements=surveyTags(bays)){
+ const group=new T.Group(),boards=[],survey={placed:[],missed:[],letters:0}
+ group.name='Yard tags'
+ const k=hardware(),ink=printer(),link=linkage(),lamps=lampBank()
+ for(const [i,bay] of bays.entries()){
+   const fit=placements[i]
+   if(fit.id!==bay.id)throw Error('Mismatched service plate '+bay.id)
+   if(fit.keel)bay.shape=keelPlate
+   for(const {letters,size} of fit.stencils){
+     for(const {frame,ch,x} of letters)ink.glyph(unpack(frame),ch,x,0,.0035,size,ivory,'broad')
+     survey.letters++
+   }
+   if(fit.seat)boards.push(board(k,ink,link,lamps,unpack(fit.seat),bay))
+   ;(fit.seat?survey.placed:survey.missed).push(bay.id)
+   if(fit.caution)caution(k,ink,unpack(fit.caution),bay.sweep)
+   if(fit.inspection)inspection(k,ink,unpack(fit.inspection))
+   if(fit.strip)limits(k,ink,bay,fit.strip)
  }
  group.userData.survey=survey
  if(!boards.length&&!survey.letters)return {group,update(){},dispose(){}}

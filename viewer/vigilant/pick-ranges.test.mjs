@@ -31,3 +31,25 @@ test('Vigilant click ranges preserve visible hit order, face indices, points and
  // An explicit partial draw must keep its exact authored range.
  sheet.setDrawRange(0,900);compare(.24,-.951)
 })
+
+test('a click before idle work is exact and teardown cancels the next slice',t=>{
+ let next,token=0,cancelled
+ globalThis.requestIdleCallback=fn=>{next=fn;return ++token}
+ globalThis.cancelIdleCallback=id=>{cancelled=id}
+ t.after(()=>{delete globalThis.requestIdleCallback;delete globalThis.cancelIdleCallback})
+ const sheet=new T.Mesh(new T.PlaneGeometry(3,2,65,48))
+ const probe=new T.Raycaster(new T.Vector3(.23,.08,4),new T.Vector3(0,0,-1))
+ const pick=pickRanges([sheet])
+ assert.equal(token,1)
+ next({timeRemaining:()=>0})
+ assert.equal(token,2)
+ assert.deepEqual(pick(probe),probe.intersectObject(sheet))
+ pick.dispose()
+ assert.equal(cancelled,2)
+ const warm=pickRanges([sheet])
+ next({timeRemaining:()=>10})
+ assert.equal(token,3)
+ assert.deepEqual(warm(probe),probe.intersectObject(sheet))
+ warm.dispose()
+ assert.equal(cancelled,2)
+})

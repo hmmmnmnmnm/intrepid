@@ -87,12 +87,12 @@ export function paintReflection(id){
   return map
 }
 
-// Paint a place on its first visit and keep it for the session.
-export function reflections(){
+// Acquire each reflection once, either from the sky worker or on demand.
+export function reflections(paint=paintReflection){
   const ready=new Map()
   return {
     get(id){
-      if(!ready.has(id))ready.set(id,paintReflection(id))
+      if(!ready.has(id))ready.set(id,paint(id))
       return ready.get(id)
     },
     dispose(){for(const map of ready.values())map.dispose();ready.clear()}

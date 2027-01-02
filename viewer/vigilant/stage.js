@@ -145,6 +145,9 @@ export async function stage(canvas,state,camera,progress){
      if(part.name.includes('_07_Surface_party'))part.position.x-=11
      part.traverse(ob=>{ob.layers.enable(1);if(ob.isMesh){ob.receiveShadow=true;ob.castShadow=true}})
    }
+   apron.traverse(node=>{
+     if(node!==apron&&node.matrixAutoUpdate){node.updateMatrix();node.matrixAutoUpdate=false}
+   })
    apron.visible=false
    yard=apron;scene.add(apron);prev=''
  }
@@ -154,7 +157,7 @@ export async function stage(canvas,state,camera,progress){
  // and deck studies use the same compiled programs for the same materials.
  const openPlane=new T.Plane(v(0,-1,0),1e6)
  const lamp=new T.PointLight(0xd4e8ff,5,9,1.6);scene.add(lamp)
- const world=makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp})
+ const world=makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp,reflection:sky.reflection})
  const weather=makeWeather(scene,grain,axes),traffic=makeTraffic(scene,axes)
  const port=makePort(scene,spec)
  const station=makeStation(scene,spec)
@@ -172,6 +175,13 @@ export async function stage(canvas,state,camera,progress){
  progress(75)
  await breathe()
  scene.add(hull)
+ // The scene frame and exported local transforms stay fixed. Three still
+ // traverses the tree and propagates dirty matrices to descendants. Gates,
+ // plugs and deck separation write their matrices explicitly in adjust().
+ scene.matrixAutoUpdate=false
+ hull.traverse(node=>{
+   if(node.matrixAutoUpdate){node.updateMatrix();node.matrixAutoUpdate=false}
+ })
  // Temporary shore equipment belongs to the berth. Show the connector only after full travel.
  const hose=new T.Group(),scaleBar=new T.Group()
  scene.add(hose,scaleBar)
@@ -453,7 +463,10 @@ export async function stage(canvas,state,camera,progress){
      floor.visible=state.landed&&!cut
      if(floor.visible&&!yard)ensureYard()
      if(yard)yard.visible=floor.visible
-     scene.fog=floor.visible&&!inside?fog:null
+     // Keep one exterior shader variant through descent and touchdown.
+     // Zero density gives full transmission outside the atmosphere.
+     scene.fog=inside||cut?null:fog
+     fog.density=floor.visible?.00235:0
      for(const [child,id,col,strength] of tanks){
        const chosen=id===state.tank
        child.material.emissive.copy(chosen?new T.Color(0xff9b17):col)
@@ -676,7 +689,7 @@ export async function stage(canvas,state,camera,progress){
    for(const variants of isolated.values())for(const mat of variants.values())mat.dispose()
    retired=true;port.dispose();station.dispose();sky.dispose();weather.dispose();traffic.dispose();belt?.dispose();field?.dispose();world.dispose()
    for(const rt of feeds.values())rt.dispose()
-   marks.dispose()
+   nearby.dispose();marks.dispose()
    scene.traverse(x=>{x.geometry?.dispose();x.material?.map?.dispose();x.material?.dispose?.()})
    optics?.dispose()
    context.dispose()

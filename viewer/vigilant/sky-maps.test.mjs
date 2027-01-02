@@ -4,6 +4,7 @@ import {fileURLToPath} from 'node:url'
 import {Worker as Thread} from 'node:worker_threads'
 import {build} from 'esbuild'
 import {makeGrain} from '../stage/textures.js'
+import {worlds} from './worlds.js'
 import {generators,skyMaps} from './sky-maps.js'
 
 function mockDevice(t){
@@ -17,7 +18,7 @@ function mockDevice(t){
   })
 }
 
-test('all five sky maps transfer once, byte-identical to the original generators and with the same samplers',async t=>{
+test('sky maps and every reflection panorama transfer once, byte-identical to the original generators and with the same samplers',async t=>{
   const options={entryPoints:[fileURLToPath(new URL('sky-worker.js',import.meta.url))],
     bundle:true,write:false,format:'iife',platform:'browser',minify:true,target:'es2022',legalComments:'none',
     alias:{three:'three/src/Three.Core.js'},nodePaths:[fileURLToPath(new URL('../node_modules',import.meta.url))]}
@@ -35,7 +36,8 @@ test('all five sky maps transfer once, byte-identical to the original generators
     thread.on('message',packet=>packet?packets.set(packet.key,packet):resolve())
     thread.postMessage(grain.image.data)
   })
-  assert.equal(packets.size,5)
+  assert.equal(packets.size,5+Object.keys(worlds).length)
+  for(const id of Object.keys(worlds))assert.ok(packets.has('mirror/'+id))
   assert.equal(grain.image.data.byteLength,256*256*4)
   mockDevice(t)
   let stopped=0
@@ -54,7 +56,7 @@ test('all five sky maps transfer once, byte-identical to the original generators
     assert.equal(map.image.data,packet.image.data)
     assert.equal(map.constructor,original.constructor)
     assert.deepEqual(map.image,original.image)
-    for(const key of ['format','type','wrapS','wrapT','wrapR','magFilter','minFilter','generateMipmaps',
+    for(const key of ['name','mapping','format','type','wrapS','wrapT','wrapR','magFilter','minFilter','generateMipmaps',
       'colorSpace','flipY','unpackAlignment','anisotropy','version'])assert.equal(map[key],original[key],id+' '+key)
   }
   maps.dispose()

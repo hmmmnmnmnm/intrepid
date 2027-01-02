@@ -66,8 +66,8 @@ if(worldVeil.a>0.){
 }
 `
 
-export function makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp}){
-  const studio=scene.environment,painted=studio?reflections():null
+export function makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp,reflection}){
+  const studio=scene.environment,painted=studio?reflections(reflection):null
   const uniforms={
     worldBearing:{value:new Matrix3()},worldAxes:{value:axes},worldSun:{value:new Vector3(0,1,0)},
     worldVeil:{value:new Vector4()},worldSky:{value:new Vector4()},worldClock:{value:0},worldGrain:{value:grain}
