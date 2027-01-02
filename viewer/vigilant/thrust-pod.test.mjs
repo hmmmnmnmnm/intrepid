@@ -182,7 +182,7 @@ test('Command close-up preserves primary reading and key label sizes on phone an
  }
 })
 
-test('Narrow or short layouts enlarge live labels without shifting keys or repainting static artwork',()=>{
+test('Narrow or short layouts enlarge fixed and live labels once per layout change without shifting keys',()=>{
  const material=new MeshStandardMaterial({map:new Texture()}),map=material.map
  const old=globalThis.document,oldMedia=globalThis.matchMedia
  const media={matches:false}
@@ -191,13 +191,16 @@ test('Narrow or short layouts enlarge live labels without shifting keys or repai
    assert.equal(q,'(max-height: 540px), (max-width: 420px)')
    return media
  }
- try{bindThrustDisplay({material})}
+ const refresh=[]
+ try{bindThrustDisplay({material},(_,face,compact)=>refresh.push(compact))}
  finally{
    if(old===undefined)delete globalThis.document;else globalThis.document=old
    if(oldMedia===undefined)delete globalThis.matchMedia;else globalThis.matchMedia=oldMedia
  }
  const lamp=material.emissiveMap,marks=lamp.image.marks,v=map.version
+ let compact=false,changes=0
  function feed(run,setting,g){
+   if(compact!==media.matches){changes++;compact=media.matches}
    marks.length=0
    map.updateWatch({os:{drive:{run,setting,g}}})
  }
@@ -224,7 +227,10 @@ test('Narrow or short layouts enlarge live labels without shifting keys or repai
      assert.ok(p.y2<face.glass[1]+face.glass[3]-1)
      near(p.width,media.matches?1.55*7/11.55:1.45*3/11.45)
    }
-   assert.equal(map.version,v)
+   assert.equal(map.version,v+changes)
+   assert.equal(refresh.length,changes+1)
+   assert.equal(refresh.at(-1),compact)
+   assert.equal(material.map,map)
    return {mode,labels}
  }
  for(const [run,setting,g] of [[true,0,0],[true,.25,.25],[true,1,1],[true,5,5],[true,10,10],[true,10,7.5],[false,0,0]]){
@@ -245,6 +251,7 @@ test('Narrow or short layouts enlarge live labels without shifting keys or repai
    const version=lamp.version
    feed(run,setting,g)
    assert.equal(lamp.version,version)
+   assert.equal(map.version,v+changes)
    media.matches=false
    feed(run,setting,g)
    assert.equal(lamp.version,version+1)

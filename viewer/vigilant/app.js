@@ -16,9 +16,11 @@ import bank from '../sound/intrepid.mp3'
 import {deckTitles} from './terminology.js'
 import {route} from './views.js'
 import {systems,height,inside,liftRect,smooth,eyeHeight,inTube} from './systems.js'
-import {carryMeal} from './crew.js'
+import {carryMeal,selectShutter} from './crew.js'
 import {decks,planClimb,advanceClimb,trackParty,inHoist,entryHold,passageOrder} from './safe-passage.js'
 import {departure,roomPosition} from './inspection.js'
+import {createTrajectory} from './trajectory.js'
+import {flightReport} from './flight-report.js'
 import {createSCS} from './scs.js'
 import {createEva} from './eva.js'
 import {fixtures} from './fixtures.js'
@@ -32,10 +34,11 @@ const camera=new PerspectiveCamera(42,1,.035,4200)
 camera.rotation.order='YXZ'
 const orbit=new OrbitControls(camera,canvas)
 orbit.minDistance=.17;orbit.maxDistance=980;orbit.autoRotateSpeed=.61
-const s={order:readOrder(),pose:{},position:[0,0,0],heading:0,environment:'earth',mode:'orbit',zone:'deck',high:false,patrol:0}
+const s={track:createTrajectory(),order:readOrder(),pose:{},position:[0,0,0],heading:0,environment:'earth',mode:'orbit',zone:'deck',high:false,patrol:0}
 const sys=systems(s),g=sys.g,flight=flightControls(s),keys=new Set()
 const scs=createSCS(s,fixtures,sys,flight),eva=createEva(s,sys,camera)
 const ui=controls(document.querySelector('#ui'),canvas,s,on,act)
+const reportFlight=flightReport(s,canvas,on)
 const sound=vigilantSound(s,bank,document,on)
 const live=()=>s.mode==='walk'&&!s.chase
 const validTank=new Set(Object.values(spec.groups).map(t=>t.tank).filter(Boolean))
@@ -79,7 +82,9 @@ function sync(){
    s.gateFocus=''
    return
  }
- s.rungs=live()&&!s.seat&&!s.ghost&&!s.inTube&&['deck','service','upper'].includes(s.zone)&&
+ // Keep Hold and Reverse available while the eye crosses the last landing.
+ s.rungs=s.climbing&&!s.climbing.detached?spec.ladders[s.climbing.slot]:
+   live()&&!s.seat&&!s.ghost&&!s.inTube&&['deck','service','upper'].includes(s.zone)&&
    spec.ladders.find(([u,t])=>Math.abs(u-x)<.81&&Math.abs(t-z)<(t>70&&s.zone!=='deck'?1.65:1.17)&&(t<70||z>70.57||s.zone!=='deck'))
  s.atLadder=!!s.rungs||live()&&s.zone==='deck'&&!s.seat&&!s.ghost&&s.environment==='dock'&&g.dock.open&&g.dock.progress===1&&(s.inTube||Math.hypot(s.position[0],s.position[2]-68.61)<1.64)
  s.atBattle=x>=-15.54&&x<=-12.79&&z>=49.95&&z<=52.26
@@ -167,7 +172,7 @@ function frameView(mission=false){
  s.spin=false
 }
 function configure(env,reset,open,options){
- if(env!==s.environment){flight.reset();s.landing=false}
+ if(env!==s.environment){flight.reset();s.track.setLocation(env);s.landing=false}
  sys.configure(env,reset,open,options)
  // In the comparison camera the offset positions the second model even
  // when the location requires stowing all operational equipment.
@@ -215,6 +220,8 @@ function choose(id,options={}){
  configure(env,!!options.reset||!!start||!!pose||v.id==='ride',open,{
    keepMission:!options.reset,restoring:!!options.open,camera:!options.open
  })
+ // The shutter close-up points at the same bunk even with a saved open pose.
+ if(v.id==='shutter'&&!start)selectShutter(s,v.open?.[0])
  if(touchdown){s.landing=true;g.gear.progress=0;sys.tick(0)}
  if(s.zone==='car')camera.position.y=spec.deck+1.62-height(g.lift.progress)
  refreshUI(options.keepPanel)
@@ -242,6 +249,7 @@ function restore(hash=location.hash){
 function gate(id){
  if(!id)return
  if(!sys.request(id))ui.notify(g[id]?.blocked||'Clear the opposite threshold first')
+ else selectShutter(s,id)
  sys.tick(0);ui.update();updateHash()
 }
 const evaActions=new Set(['suit','vent','hatch','jump','return','fill'])
@@ -264,14 +272,14 @@ function operate(action){
  const reason=evaActions.has(id)?eva.command(id,value):scs.command(action)
  if(reason)return ui.notify(reason)
  if(!s.os.drive.run)flight.release()
- if(id==='jump'||id==='relief')ui.close()
+ if(id==='jump'||id==='relief'||id==='trial'&&value!=='slow')ui.close()
  if(id==='shore'||id==='reload')ui.notify(id==='shore'?'Propellant and water replenished':'Cartridge replaced · '+value)
  sync();sys.tick(0);scs.tick(0);ui.update();updateHash()
  ui.feedback(action)
 }
 function act(type,value){
  if(type==='stick'){stick=value;return}
- if(!ready)return
+ if(!ready||s.track.lost)return
  if(s.eva.locked&&['outside','backPanel','posture','station','env','reset','seat','pilot','sit','chase','steer','climb','ghost','resetOrder'].includes(type))
    return ui.notify('Recover and repressurize the lock first')
  switch(type){
@@ -615,7 +623,7 @@ on(window,'resize',()=>{
  camera.aspect=aspect;fitLens()
 })
 function loop(time){
- const dt=Math.min(.16,Math.max(0,(time-previous)/1000));previous=time
+ const dt=previous?Math.min(.16,Math.max(0,(time-previous)/1000)):0;previous=time
  const paused=ui.busy()
  if(paused){keys.clear();flight.release();mouse.clear()}
  if(orbit.enabled){
@@ -642,11 +650,18 @@ function loop(time){
      (margin-(lean?offset[0]*lean*(w-margin):0))/2,lean?offset[1]*lean*h/2:0,w,h)
    else camera.clearViewOffset()
  }
- if(s.climbing?.detached)advanceWorker(dt)
- if(s.mode==='walk')move(dt,paused)
- sync();sys.tick(dt);scs.tick(dt);sound.update()
+ const sim=dt*(s.track.slow?.01:1)
+ if(s.climbing?.detached)advanceWorker(sim)
+ if(s.mode==='walk')move(sim,paused)
+ sync();sys.tick(sim);scs.tick(sim);sound.update()
+ reportFlight(time)
  if(time-refresh>95){ui.update();updateHash();refresh=time}
- rig.render(dt);projectFitting(camera,s)
+ rig.render(sim);projectFitting(camera,s)
+ if(s.track.lost){
+   keys.clear();flight.release();document.exitPointerLock?.()
+   ui.update()
+   return
+ }
  frame=requestAnimationFrame(loop)
 }
 on(window,'pagehide',e=>{

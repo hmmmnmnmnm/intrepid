@@ -519,8 +519,8 @@ function head(k,skinPaint,hair,kind){
 }
 
 // Print that follows the chest or back. Bearing in degrees, a quarter turn ahead.
-function patch(k,key,y,deg,w,h){
- k.print(key,(i,j,q)=>torso(y+(i/3-.5)*h,deg*Math.PI/180+(j/7-.5)*w/.158,.0018,q),8,4,(i,j,x,yy)=>trunkSkin(x,yy))
+function patch(k,key,y,deg,w,h,lift=.0018){
+ k.print(key,(i,j,q)=>torso(y+(i/3-.5)*h,deg*Math.PI/180+(j/7-.5)*w/.158,lift,q),8,4,(i,j,x,yy)=>trunkSkin(x,yy))
 }
 // A frame standing on the clothed body: right, up, outward.
 function mount(y,deg,lift){
@@ -551,8 +551,22 @@ export function person({role='watch',name='',post='',tone=0xa8745a,hair=0x17120f
  },{ink:()=>stuff.shade,weights:()=>mix(CHEST,NECK,.3)})
  k.use(stuff.shade);webbing(k,[[1.452,90],[1.36,90],[1.24,90],[1.112,90]],.022,.0008,16)
  k.use(stuff.steel).skin(trunkSkin(0,1.43)).place(mount(1.43,90,.004)).block(0,-.010,0,.007,.026,.003,.001).place(null)
- patch(k,name||'VIGILANT',1.345,113,.112,.030)
+ // The name sits between the shoulder straps, clear of the zip.
+ patch(k,name||'VIGILANT',1.38,90,.112,.026,.0055)
  patch(k,'VIGILANT',1.372,-90,.170,.038)
+ // Flapped chest pockets outboard of the straps, each closed by one button.
+ for(const deg of [42,138]){
+   const at=[0,0,0]
+   torso(1.255,deg*Math.PI/180,0,at)
+   k.skin(trunkSkin(at[0],1.255)).place(mount(1.255,deg,.0015)).use(stuff.slate).block(0,0,0,.058,.074,.006,.003)
+   k.use(stuff.shade).block(0,.030,.0028,.062,.022,.006,.0028).use(stuff.gun).rod([0,.024,.0058],[0,.024,.0080],.0048,.0042,10)
+ }
+ k.place(null)
+ if(!work){
+   // Waistband seam of the coverall. The lap belt lies over it.
+   const band=[[1.030,.0002],[1.030,.0024],[1.030,.0024],[1.060,.0024],[1.060,.0024],[1.060,.0002]]
+   k.grid(band.length,40,(i,j,q)=>torso(band[i][0],2*Math.PI*j/40,band[i][1],q),{ink:()=>stuff.shade,weights:(i,j,x,y)=>trunkSkin(x,y)})
+ }
 
  for(const side of [1,-1]){
    const a=ARM[side],l=LEG[side]
@@ -561,12 +575,30 @@ export function person({role='watch',name='',post='',tone=0xa8745a,hair=0x17120f
    limb(k,[side*rest.shoulder[0],rest.shoulder[1],rest.shoulder[2]],armLine(side),[0,0,-1],arm,16,sleeveRadius,armSkin(a))
    if(post)badge(k,side,post,.108,.158,.50)
    hand(k,side,skinPaint,work?1:0)
+   // Doubled cloth behind the elbow, laid on the sleeve's own sections so
+   // it creases with them, and a strapped cuff above the wrist.
+   const D=new T.Vector3(...armLine(side)),u=new T.Vector3(),w=new T.Vector3(),o=[side*rest.shoulder[0],rest.shoulder[1],rest.shoulder[2]]
+   across(D,new T.Vector3(0,0,-1),u,w)
+   k.grid(8,5,(i,j,q)=>{
+     const s=.168+.378*(i+4)/22,th=2*Math.PI*(10+j)/16,r=sleeveRadius(s,th)[0]+.0016+(i>0&&i<7&&j>0&&j<4?.0016:0)
+     for(let m=0;m<3;m++)q[m]=o[m]+D.getComponent(m)*s+r*(u.getComponent(m)*Math.cos(th)+w.getComponent(m)*Math.sin(th))
+   },{wrap:false,ink:()=>stuff.shade,weights:i=>armSkin(a)(.168+.378*(i+4)/22)})
+   limb(k,o,armLine(side),[0,0,-1],[[.518,stuff.shade],[.518,stuff.shade],[.520,stuff.shade],[.546,stuff.shade],[.548,stuff.shade],[.548,stuff.shade]],16,
+     s=>{const r=curve(sleeve,s,1)+(s===.518||s===.548?0:.0042);return [r,r]},armSkin(a))
    const leg=[...span(-.075,.34,13,stuff.slate),...span(.358,.49,8,stuff.slate),...span(.515,.775,13,stuff.slate)]
    limb(k,[side*rest.hip[0],rest.hip[1],rest.hip[2]],[0,-1,0],[0,0,-1],leg,18,trouserRadius,legSkin(l))
    // Bellows pocket on the outside of the thigh.
    k.skin([l,1]).use(stuff.slate).block(side*.176,.735,-.004,.018,.165,.118,.006)
    k.use(stuff.shade).block(side*.187,.803,-.004,.007,.036,.124,.0025)
-   if(!work)continue
+   if(!work){
+     // Doubled cloth over the knee, on the trouser's own sections, so it
+     // bends with the leg of someone seated.
+     k.grid(9,6,(i,j,q)=>{
+       const s=.358+.132*i/8,th=2*Math.PI*(2+j)/18,g=.0016+(i>0&&i<8&&j>0&&j<5?.0016:0),[ra,rb]=trouserRadius(s,th)
+       q[0]=side*rest.hip[0]-(ra+g)*Math.cos(th);q[1]=rest.hip[1]-s;q[2]=-(rb+g)*Math.sin(th)
+     },{wrap:false,ink:()=>stuff.shade,weights:i=>legSkin(l)(.358+.132*i/8)})
+     continue
+   }
    k.grid(7,9,(i,j,q)=>{
      const s=.366+.128*i/6,t=j/8*2-1,u=i/3-1,th=Math.PI/2+t*.98,g=.0035+.0125*(1-u*u)*(1-t**4)
      const [ra,rb]=trouserRadius(s,th)

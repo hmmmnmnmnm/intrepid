@@ -3,6 +3,7 @@
 // The labels, moving water, controls, glass and their pick targets stay native.
 import * as T from 'three'
 import {die} from './cabinet.js'
+import {cutters,stow,weld} from './berth-fittings.js'
 
 const steel=0xbfc1bd, satin=0x8c938f, enamel=0xd0cbbc, iron=0x434b50,
       black=0x181e21, gap=0x080d10, trim=0x696f72, grip=0x293135
@@ -161,18 +162,100 @@ function pantry(q){
  }
 }
 
+// ------------------------------------------------------------ cook's own kit
+// Nothing below is an appliance, a store or a load. q cuts bright metal into
+// the hardware mesh. S cuts cloth, hide, ash and food for the shared stowage
+// meshes, where a part is white and its material gives the colour.
+const WHITE=0xffffff,bright=0xf3f3f0
+
+// The slats between the hot locker and the recipe carry a short rail: ladle,
+// turner and the oven mitt. The board hangs between the recipe and the water
+// reading. Wall frame as the locker: x forward, y up, z out from the casing.
+// Everything ends above the canister lids and clear of the tap and its levers.
+function cookware(q,S){
+ const wall=-408.5,M=S('metal')
+ q.round(-467,1592,wall+22,4.5,250,bright,12,'x')
+ for(const x of [-350,-584]){
+  q.round(x,1592,wall+11,5,22,steel,10)
+  q.round(x,1592,wall+1.5,11,3,steel,14)
+ }
+ for(const x of [-368,-452,-548])q.wire([[x,1598,wall+22],[x,1603,wall+26],[x,1597,wall+31],[x,1580,wall+30],[x,1568,wall+27]],1.6,bright,8,6)
+ // Ladle. A flat shank, and a spun bowl that faces the cook.
+ M.band([[-368,1570,wall+27],[-368,1556,wall+24],[-368,1440,wall+18],[-368,1352,wall+17],[-368,1338,wall+30]],13,2.4)
+ M.lathe(-368,1298,wall+8,[[0,2],[5,24],[16,36],[30,41],[31.5,41],[31.5,38.5],[18,33.5],[8,22],[5.5,2]],20)
+ // Slotted turner.
+ M.band([[-452,1570,wall+27],[-452,1556,wall+24],[-452,1425,wall+17],[-452,1390,wall+15.5]],15,2.6)
+ q.plate(-452,1335,wall+16,70,112,1.8,bright,7)
+ for(const k of [-1,0,1])q.plate(-452+k*18,1335,wall+16.5,6.5,70,1,gap,3)
+ // Quilted mitt by its cuff loop, thumb side to the wall.
+ const quilt=(u,v)=>2.2*Math.sin(.11*u+.09*v)*Math.sin(.11*u-.09*v)
+ S('blanket.ochre').slab(-548,1392,wall+4,116,250,26,.04,{square:.62,lump:quilt})
+ S('leather.tan').slab(-548,1504,wall+3,120,38,29,.04,{square:.62})
+ S('leather.tan').tube([[-548,1520,wall+17],[-555,1546,wall+22],[-548,1568,wall+27],[-541,1546,wall+22],[-548,1520,wall+17]],2.4,6)
+ // Ash board on a peg by a hide loop.
+ S('oat.ash').plate(-898,1400,wall+18,168,286,14,WHITE,20,2)
+ q.round(-898,1574,wall+10,4,20,bright,10)
+ S('leather.tan').tube([[-906,1536,wall+19],[-909,1558,wall+16],[-898,1577,wall+14],[-887,1558,wall+16],[-890,1536,wall+19]],2.2,6)
+}
+
+// Table frame: x inboard, y forward, z up from the top, at the empty place
+// opposite Costa's tray. Root for the pot, half of it diced. The board sits
+// on a wrung cloth, which is how it stays where it was put.
+function prep(q,S){
+ const C=S('carrot.fresh'),top=20
+ S('linen.cream').slab(0,0,0,286,174,5,.02)
+ S('oat.ash').plate(0,0,top,260,150,16,WHITE,14,2)
+ C.lathe(-118,48,top+12.5,[[0,2],[4,11],[30,13],[92,10.5],[142,6],[166,2.5],[171,.4]],14,{axis:'x'})
+ S('leather.tan').lathe(-125,48,top+12.5,[[0,2],[4,5],[7,6.5]],8,{axis:'x'})
+ C.lathe(-112,-38,top+11,[[0,1],[3,10],[26,11.5],[64,10.5],[66,1]],14,{axis:'x'})
+ for(let i=0;i<6;i++)C.lathe(-26+19*i,-38+5*Math.sin(2.3*i),top,[[0,.5],[.2,10-.35*i],[3.6,10-.35*i],[3.8,.5]],12)
+ // Paring knife, laid down with its edge away from the hand.
+ q.plate(72,8,top+1.8,104,19,1.8,bright,3)
+ q.plate(-26,8,top+11,84,19,11,black,5)
+ // What is already cut waits in a bowl on a landing ring.
+ q.round(196,8,2,36,4,iron,24)
+ S('ice.enamel').lathe(196,8,2,[[0,24],[2,29],[7,31],[30,52],[45,60],[47,60],[47,57],[32,49],[10,27],[8,2]],24)
+ C.lathe(196,8,2,[[30,46],[34,36],[37,18],[38,1]],16)
+}
+
+// A cloth folded in three, z up, w across and l long. The length lies fore
+// and aft, or along x when `athwart`. One stripe is woven in near an end.
+function cloth(S,w,l,athwart=false){
+ const L=S('linen.cream'),wave=k=>(u,v)=>1.2*Math.sin(.07*(athwart?u:v)+k)
+ if(athwart){
+  L.slab(0,0,0,l,w,9,.03,{lump:wave(0)})
+  L.slab(-5,3,7,l-14,w-6,8,-.02,{lump:wave(1)})
+  S('blanket.ochre').plate(l*.3,3,16.8,13,w-12,1.8,WHITE,2)
+ }else{
+  L.slab(0,0,0,w,l,9,.03,{lump:wave(0)})
+  L.slab(3,-5,7,w-6,l-14,8,-.02,{lump:wave(1)})
+  S('blanket.ochre').plate(3,l*.3,16.8,w-12,13,1.8,WHITE,2)
+ }
+}
+
 export function fitGalley(hull,spec){
- function mount(key,system,frame,make){
+ function mount(key,system,parts){
   const root=hull.children.find(o=>o.name===key&&spec.groups[o.name]?.system===system)
   const name='galley hardware • '+system
   if(!root||root.getObjectByName(name))return
-  const q=die()
-  make(q)
-  const geo=q.build()
   if(root.matrixAutoUpdate)root.updateMatrix()
-  geo.applyMatrix4(root.matrix.clone().invert().multiply(frame))
-  geo.computeBoundingBox()
-  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,metalness:.48,roughness:.39}))
+  const home=root.matrix.clone().invert(),hard=[],soft=new Map()
+  for(const [frame,make] of parts){
+   const q=die(),S=cutters(),m=home.clone().multiply(frame)
+   make(q,S)
+   const g=q.build()
+   if(g.attributes.position.count)hard.push(g.applyMatrix4(m))
+   else g.dispose()
+   S.each((k,part)=>{
+    part.applyMatrix4(m)
+    if(k==='metal')hard.push(part)
+    else{
+     if(!soft.has(k))soft.set(k,[])
+     soft.get(k).push(part)
+    }
+   })
+  }
+  const mesh=new T.Mesh(weld(hard),new T.MeshStandardMaterial({vertexColors:true,metalness:.48,roughness:.39}))
   mesh.name=mesh.material.name=name
   const sample=root.children.find(o=>o.isMesh)
   if(sample){
@@ -181,7 +264,18 @@ export function fitGalley(hull,spec){
    mesh.receiveShadow=sample.receiveShadow
   }
   root.add(mesh)
+  stow(root,sample,soft)
  }
- mount('inside_86','deck',new T.Matrix4().set(0,0,1,-7.082,0,1,0,spec.deck,-1,0,0,38.102,0,0,0,1),q=>{locker(q);stores(q)})
- mount('inside_87','upper',new T.Matrix4().makeTranslation(-6.312,spec.levels.upper.deck,35.924),pantry)
+ // Level frame for things that lie on a top: x inboard, y forward, z up.
+ const flat=(x,h,s,deck)=>new T.Matrix4().set(1,0,0,x, 0,0,1,deck+h, 0,-1,0,s, 0,0,0,1)
+ const upper=spec.levels.upper.deck
+ mount('inside_86','deck',[
+  [new T.Matrix4().set(0,0,1,-7.082,0,1,0,spec.deck,-1,0,0,38.102,0,0,0,1),(q,S)=>{locker(q);stores(q);cookware(q,S)}],
+  [flat(-6.47,.828,38.21,spec.deck),prep],
+  // Wiping cloth on the counter strip inboard of the spill bowl.
+  [flat(-6.972,.928,39.12,spec.deck),(q,S)=>cloth(S,78,210)]])
+ mount('inside_87','upper',[
+  [new T.Matrix4().makeTranslation(-6.312,upper,35.924),q=>pantry(q)],
+  // Tea towel on the pass beside the first warmer, below every key and pull.
+  [flat(-6.552,.978,36.149,upper),(q,S)=>cloth(S,86,200,true)]])
 }

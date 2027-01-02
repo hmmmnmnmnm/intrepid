@@ -30,6 +30,8 @@ function casting(){
      for(const u of [262,352])C(q*u,a,41,33,22,steel,6,'x')
      C(q*307,a,41,25.6,16,c,24,'x')
      C(q*396,a,41,30.5,16,anod,24,'x')
+     // Saddle strap on its foot under each run, between the collar and the outer union.
+     C(q*326,a,41,26.6,10,iron,24,'x');P(q*326,a-30,44,10,12,28,iron,1)
      // Bonnet pad and a turned bead round the open sight well.
      P(q*502,a,62,196,170,4,anod,26,1.6)
      W(Array.from({length:25},(_,i)=>[q*502+61.5*Math.cos(i*Math.PI/12),a+61.5*Math.sin(i*Math.PI/12),66]),8.5,satin,40,8)
@@ -44,7 +46,7 @@ function casting(){
 // heat-sink fins, the display lip, line tags, ferrules and index marks.
 // A line-coloured mark lies along the pipe (open), a plain one across it.
 function fittings(){
- const {plate:P,round:C,screw:S,build}=die()
+ const {plate:P,round:C,screw:S,wire:W,build}=die()
  for(const u of [-190,0,190]){S(u,175,69,3.6);S(u,-161.5,69,3.6)}
  for(let i=0;i<26;i++)P(8+i*7,6.5,76.5,2.4,62,5,anod)
  for(const e of ends){
@@ -54,6 +56,13 @@ function fittings(){
  for(const [a,c] of lines){
    P(-116,a+41,75.3,92,7,.8,c,1.5)
    C(152,a,75.6,13,2.2,steel,24);C(152,a,76.8,7,.4,black,6)
+   // Service points on each flow block: a capped bleed on its keeper chain, a plugged test
+   // point, and the port plug wired to the block screw. None turns and none is a command.
+   C(58,a+34,78,6,7,steel,6);C(58,a+34,83.5,4.6,4,black,12)
+   W([[62,a+34,82],[68,a+30,79],[72,a+27,75.5]],.8,0x8c8e89,6,5);S(73,a+26,74.5,1.8)
+   C(96,a+34,77.5,5,6,satin,6);C(96,a+34,81.5,3.6,2.4,anod,12)
+   W([[160,a+6,77.2],[172,a+24,76.4],[186,a+43,77]],.5,satin,8,4)
+   for(const q of ends)S(q*326,a-30,44,2.4)
    for(const q of ends)for(const t of ends){
      S(q*188,a+t*46,74.5,3.2)
      for(const p of ends){S(q*502+p*59,a+t*59,62,4);S(q*664+p*44,a+t*28,69,3)}

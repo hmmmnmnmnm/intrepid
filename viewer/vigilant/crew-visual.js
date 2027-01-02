@@ -5,6 +5,11 @@ import {cue,sequence} from './foley.js'
 import {Figure,kitMaterial,person,repairCase,mealCarrier,stowedBoots,workTags,parts} from './crew-kit.js'
 
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+// Something done now and then: eased in, held and eased out once a period.
+const spell=(time,period,start,length,edge=.8)=>{
+  const u=((time-start)%period+period)%period
+  return u>=length?0:ease(Math.min(u,length-u)/edge)
+}
 // The same separate stages and easing as the two exported hoist groups.
 export function fallPosition(progress){
   return [2.48-.68*ease(progress/.2),3.31-5*ease((progress-.2)/.8),37.96]
@@ -113,14 +118,17 @@ function surveyLadder(scene,[x,z]){
 }
 
 // ------------------------------------------------------------------ Poses
-function sit(f,at){
+// Nobody sits square for a whole watch. The knee and toe on the side of the
+// free hand fall a little outward. Both feet keep their surveyed places.
+function sit(f,at,free=1){
   const k=1/f.size,seat=at.cushion*k,hip=seat+.088,z=at.back*k-.150
   f.pelvis[0]=0;f.pelvis[1]=hip;f.pelvis[2]=z
   f.lean=-.05;f.spine=.05;f.chest=.07
   for(const side of [1,-1]){
     const a=f.arm[side],l=f.leg[side]
     l.ankle.set(.118*side,at.foot*k+.078,z-.40)
-    l.toe.set(.13*side,0,-1);l.knee.set(.10*side,.55,-1)
+    const out=side===free?1:0
+    l.toe.set((.13+.08*out)*side,0,-1);l.knee.set((.10+.05*out)*side,.55,-1)
     if(at.arms){
       a.wrist.set(.262*side*k,at.arms*k+.030,z-.250);a.along.set(-.14*side,-.06,-1);a.palm.set(0,-1,0);a.elbow.set(.35*side,-.6,.8)
     }else{
@@ -239,10 +247,16 @@ export function mountCrew(scene,s){
       fitted=true
       const figure=add(person(post),post.size)
       figure.mesh.position.set(x,spec.deck,z)
-      sit(figure,surveySeat(scene,post.eye))
-      const hand=figure.arm[1]
+      // Park keeps the right hand for the headset, so the left is free.
+      const seat=surveySeat(scene,post.eye),free=i?1:-1
+      sit(figure,seat,free)
+      const copy=a=>({wrist:a.wrist.clone(),along:a.along.clone(),palm:a.palm.clone(),elbow:a.elbow.clone()})
+      // Where the seat has arm pads, the free hand may leave its pad and lie
+      // on the thigh, in the place a seat without pads gives both hands.
+      const thigh=seat.arms?{wrist:new T.Vector3(.125*free,figure.pelvis[1]+.118,figure.pelvis[2]-.235),along:new T.Vector3(-.28*free,-.24,-1),
+        palm:new T.Vector3(0,-1,.14),elbow:new T.Vector3(.7*free,-.5,.7)}:null
       w=watch[i]={figure,look:0,nod:.15,aim:0,drop:.15,wait:2+3*chance(),raise:0,hold:0,aux:null,alarm:null,door:1,
-        rest:{wrist:hand.wrist.clone(),along:hand.along.clone(),palm:hand.palm.clone(),elbow:hand.elbow.clone()},ear:new T.Vector3()}
+        rest:copy(figure.arm[1]),ear:new T.Vector3(),free,pad:copy(figure.arm[free]),thigh,lap:0,rests:0,bend:0,read:0,roll:0,idle:5+8*chance(),near:true}
     }
     const f=w.figure
     f.mesh.visible=true
@@ -260,13 +274,41 @@ export function mountCrew(scene,s){
       w.wait=3.5+6*chance()
     }
     w.hold=Math.max(0,w.hold-dt)
+    // Someone walking up beside the seat gets a look, once.
+    const dx=s.position[0]-x,dz=s.position[2]-z,near=s.mode==='walk'&&Math.hypot(dx,dz)<2.6
+    if(near&&!w.near){
+      const to=Math.atan2(-dx,-dz)
+      if(Math.abs(to)<1.3){w.aim=.9*to;w.drop=.03;w.wait=1.6+chance();rustle(x,z)}
+    }
+    w.near=near
+    // One piece of idle business at a time: lean in to read a display, move
+    // the free hand between its arm pad and the thigh, or ease the shoulders.
+    w.idle-=dt
+    if(w.idle<=0&&w.hold<=0){
+      const pick=Math.floor(chance()*64)%3
+      if(pick===1&&w.thigh)w.rests=1-w.rests
+      else if(pick===2)w.roll=1.6
+      else w.read=2.4+2.2*chance()
+      w.idle=7+9*chance()
+    }
+    w.read=Math.max(0,w.read-dt);w.roll=Math.max(0,w.roll-dt)
     const quick=1-Math.exp(-dt*5.2)
     w.look+=(w.aim-w.look)*quick;w.nod+=(w.drop-w.nod)*quick
     w.raise+=((w.hold>0?1:0)-w.raise)*(1-Math.exp(-dt*3.4))
-    const breath=Math.sin(now*1.53+i*2.1)
-    f.look=w.look*.86;f.turn=w.look*.14;f.nod=w.nod
-    f.chest=.07+.006*breath
-    f.arm[1].shrug=.0032*breath+.030*w.raise;f.arm[-1].shrug=.0032*breath
+    w.bend+=((w.read>0?1:0)-w.bend)*(1-Math.exp(-dt*1.9));w.lap+=(w.rests-w.lap)*(1-Math.exp(-dt*2.1))
+    const breath=Math.sin(now*1.53+i*2.1),lean=ease(w.bend),open=w.roll>0?Math.sin(Math.PI*w.roll/1.6)**2:0
+    f.look=w.look*.86;f.turn=w.look*.14;f.nod=w.nod-.05*lean-.04*open
+    // The hips stay in the seat. The back leaves the rest and comes home.
+    f.lean=-.05+.085*lean;f.spine=.05+.045*lean-.003*breath
+    f.chest=.07+.006*breath-.025*open
+    f.arm[1].shrug=.0032*breath+.030*w.raise+.012*open;f.arm[-1].shrug=.0032*breath+.012*open
+    if(w.thigh){
+      // The hand lifts clear of the pad, crosses and settles. The elbow follows.
+      const h=f.arm[w.free],u=ease(w.lap)
+      h.wrist.copy(w.pad.wrist).lerp(w.thigh.wrist,u);h.wrist.y+=.045*Math.sin(Math.PI*u)
+      h.along.copy(w.pad.along).lerp(w.thigh.along,u);h.palm.copy(w.pad.palm).lerp(w.thigh.palm,u);h.elbow.copy(w.pad.elbow).lerp(w.thigh.elbow,u)
+      h.curl=.30+.14*u
+    }
     const a=f.arm[1],t=ease(w.raise)
     if(t>0){
       // Fingers on the cup. The elbow leads and the wrist slows last.
@@ -278,7 +320,8 @@ export function mountCrew(scene,s){
       a.elbow.copy(w.rest.elbow).lerp(w.ear.set(.85,-.6,-.25),t)
     }
     f.pose()
-    return Math.abs(w.aim-w.look)>.02||Math.abs((w.hold>0?1:0)-w.raise)>.02
+    return Math.abs(w.aim-w.look)>.02||Math.abs((w.hold>0?1:0)-w.raise)>.02||
+      Math.abs((w.read>0?1:0)-w.bend)>.02||Math.abs(w.rests-w.lap)>.02||w.roll>0
   }
   function rustle(x,z){cue('cloth',.16,x,spec.deck+1,z)}
 
@@ -295,6 +338,11 @@ export function mountCrew(scene,s){
     f.mesh.position.set(c.at[0],0,c.at[2]);f.mesh.rotation.y=at.yaw
     f.mesh.boundingSphere.center.y=c.at[1]/f.size-.75
     climb(f,c.at[1],at,(c.to==='upper'||c.to==='service'&&c.from==='deck')===(c.dir??1)>=0)
+    // Held on the treads, the worker still breathes. Nothing lets go.
+    if(c.paused){
+      const breath=Math.sin(performance.now()*.0015)
+      f.chest+=.006*breath;f.arm[1].shrug+=.003*breath;f.arm[-1].shrug+=.003*breath
+    }
     f.pose()
     return !c.paused
   }
@@ -309,8 +357,17 @@ export function mountCrew(scene,s){
     // The recorded eye is 650 mm above the grating in every low tube.
     f.mesh.visible=true
     f.mesh.position.set(tube.x,tube.y-.65,tube.z);f.mesh.rotation.y=-tube.heading*Math.PI/180
-    const breath=Math.sin(now*1.47)
-    f.chest=.16+.007*breath;f.look=.16*Math.sin(now*.23)+.07*Math.sin(now*.61)
+    // The right hand turns a fastener at the panel while the left steadies.
+    // The work stops now and then, and a visitor a few metres off gets a look.
+    const breath=Math.sin(now*1.47),work=1-spell(now,13,5,3.6),twist=Math.sin(now*3.1)*work,tool=f.arm[1]
+    tool.wrist.set(.150+.006*twist,.335+.004*Math.cos(now*3.1)*work,-.195);tool.palm.set(-.25+.5*twist,-1,0)
+    // Bearing of the visitor in the worker's own axes, to port of the bow.
+    const spin=f.mesh.rotation.y,dx=s.position[0]-tube.x,dz=s.position[2]-tube.z
+    const to=Math.atan2(dz*Math.sin(spin)-dx*Math.cos(spin),-dx*Math.sin(spin)-dz*Math.cos(spin))
+    const see=s.mode==='walk'&&Math.hypot(dx,dz)<4&&Math.abs(to)<1.2?spell(now,11,3,2.8,.7):0
+    f.chest=.16+.007*breath
+    f.look=(.16*Math.sin(now*.23)+.07*Math.sin(now*.61))*(1-see)+.8*to*see
+    f.nod=(.22-.08*(1-work))*(1-see)+.04*see
     f.arm[1].shrug=f.arm[-1].shrug=.003*breath
     f.pose()
   }

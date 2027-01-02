@@ -11,6 +11,7 @@ import {project} from './endurance.js'
 import {serviceReport} from './service-state.js'
 import {places} from './locations.js'
 import {inAtmosphere} from '../environments.js'
+import {speedText,altitudeText} from './trajectory.js'
 import {draft,ink,detents,attitude,headingTape} from './dial-art.js'
 import {aperture,balloon,bay,beams,bowLeft,bowUp,breakLines,breaker,cartridge,converter,deckplan,door,doorDetail,
   feedPair,folded,forward,globe,graphicScale,hull,ladder,magazine,middle,mounts,pump,radiator,rails,services,
@@ -257,9 +258,9 @@ export function reading(key,{order={},pose={},instruments={},environment='earth'
 // Where the ship is, what carries her and what she is doing are three claims
 // with different sources. The place is the viewer's scenario. Support reads a
 // measured fitting, or says that the scenario supplies it. The operation word
-// follows delivered output. SCS holds no altitude, track or orbit to quote.
+// follows delivered output.
 const titles=new Map(places.map(({id,title})=>[id,title]))
-export function situation({environment='earth',pose={},landing,os}={}){
+export function situation({environment='earth',pose={},landing,os,track}={}){
   const place=titles.get(environment)||environment
   const at=id=>travel(pose[id]),drive=os?.drive
   const leaf=v=>v===0?'sealed':v===100?'open':v+'%'
@@ -275,6 +276,10 @@ export function situation({environment='earth',pose={},landing,os}={}){
   }
   if(environment==='warp')return {place,mode:'Warp transit',support:'Thrust inhibited'}
   const mode=drive&&!drive.run?'Engines off':drive?.thrust>0?'Burn':os?.processor?'Collecting':'Coast'
+  if(track?.free&&!inAtmosphere({environment})){
+    const measured=(track.body?altitudeText(track.altitude)+' · ':'')+speedText(track.speed)
+    return {place,mode:track.lost?'Hull lost':mode,support:measured,trial:track.slow}
+  }
   if(!inAtmosphere({environment}))return {place,mode,support:'Free flight'}
   const scoops=at('scoops')
   return {place,mode,support:os?.processor?'Processed '+grouped(Math.floor(os.processed))+' kg':
@@ -379,6 +384,8 @@ export function instrument(id,system,state,texture){
   function sample(s){
     const data=reading(source,s)
     if(data&&sited)data.situation=situation(s)
+    if(data&&s?.track?.impact&&(key==='DC DISPATCH'||key==='BRIDGE DC'))
+      data.strike='HULL '+s.track.hull+'%   ·   '+s.track.impact.zone.toUpperCase()
     if(data&&s?.os)extend(data,s.os)
     if(data&&s?.os?.bridge){
       if(desk)data.field=bridgeField(s,key)
@@ -657,13 +664,12 @@ function artist(p,key,feed,local,W){
       x,words,size,plan,C,key==='captain'?440:330)
   }
 
-  // Scenario, operation and support. The tag keeps the place from reading as
-  // a position fix, and no speed or height is offered for it.
+  // Place names identify scenarios. Speed and height follow the live track.
   function scene(x,y,w,size){
     const s=data.situation
     if(!s)return
     const n=cap('LOCATION',x,y,tiny,legend)
-    tag('SCENARIO',x+n+12,y,plan,12)
+    tag(s.trial?'1/100 TIME':'SCENARIO',x+n+12,y,plan,12)
     display(s.place,x,y+size*.9,size,plan,'left',w)
     const small=size*.48,m=strong(s.mode.toUpperCase(),x,y+size*1.72,small,s.mode==='Engines off'?warn:live,'left',w*.6)
     say(s.support,x+m+14,y+size*1.72,small,soft,'left',w-m-14)
@@ -1269,7 +1275,7 @@ function artist(p,key,feed,local,W){
       list(590,104,376,['BRIDGE PORT','BRIDGE AFT','PASSAGE','CONVERTERS P','RELIEF BRIDGE','SPINE FWD','SPINE AFT']
         .map((words,i)=>[words,...seal(data.seals[i])]),48,22,true)
       foot(data.phase?'AIR  '+(data.air?'ON':'OFF')+'   ·   LOCK  '+data.pressure+' kPa  '+data.phase:'01-C09   ·   CABIN PRESSURE',
-        port||aft?'SHARED   ·   '+(port&&aft?'PORT + AFT':port?'PORT':'AFT'):'ISOLATED',port||aft?warn:live)
+        data.strike||(port||aft?'SHARED   ·   '+(port&&aft?'PORT + AFT':port?'PORT':'AFT'):'ISOLATED'),data.strike||port||aft?warn:live)
     },
     'COMMAND NET'(){
       plot(208,240);divide(392)
@@ -1345,7 +1351,7 @@ function artist(p,key,feed,local,W){
         ...(data.air==null?[]:[['AIR PLANT',data.air?'ON':'OFF',data.air?live:warn],['RECOVERY',data.recovery?'ON':'OFF',data.recovery?live:white],
           ['ISOLATIONS',String(data.offline),data.offline?warn:white]])],62,22)
       foot(data.d8?'DRILL   ·   '+(data.serial||'D8')+'  '+data.d8.toUpperCase()+'  '+data.fleet+'/6':'D1   ·   REPAIR BAY',
-        data.phase?'LOCK  '+data.pressure+' kPa  '+data.phase:'PRESSURE BOUNDARIES')
+        data.strike||(data.phase?'LOCK  '+data.pressure+' kPa  '+data.phase:'PRESSURE BOUNDARIES'),data.strike?warn:legend)
     },
     'DC ROUTING'(){
       // Every service point at its own fitting. A tagged circuit stands out of

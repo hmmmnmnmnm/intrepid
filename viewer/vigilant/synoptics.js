@@ -518,6 +518,9 @@ export function cartridge(p,x,y,f,t){
   const tall=(h-8)*Math.max(0,Math.min(1,t)),r=.2*f
   if(tall)for(const [a,b,c] of [[-r,r*.7,'#7f9aa3'],[-r*.3,r*.6,'#dfeaec'],[r*.3,r*.7,'#9db6bf']])box(x+a,top+h-4-tall,b,tall,c)
   for(let n=0;n<=4;n++)hline(x+w/2+4,top+h-4-(h-8)*n/4,n%4?5:9,n%4?ink.line:ink.edge)
+  // The same index as on a bed liner, at the head of the rod that remains.
+  const head=top+h-4-tall
+  p.path([[x+w/2+3,head],[x+w/2+11,head-3.6],[x+w/2+11,head+3.6]],'',0,ink.ivory)
 }
 
 export function pump(p,x,y,on){
@@ -527,22 +530,55 @@ export function pump(p,x,y,on){
 }
 // Four service sections to a side, as they isolate.
 export function radiator(p,x,y,w,h,on){
-  const q=w/4
+  const q=w/4,tube=on?'#5b98a5':ink.hair
   for(let i=0;i<4;i++){
     p.frame(x+i*q+2,y,q-4,h,on?ink.edge:ink.line,1.2,ink.well)
-    for(let n=1;n<8;n++)p.vline(x+i*q+2+(q-4)*n/8,y+4,h-8,on?'#5b98a5':ink.hair)
+    for(let n=1;n<8;n++)p.vline(x+i*q+2+(q-4)*n/8,y+4,h-8,tube)
+    // The tubes run between a header at the head and another at the foot.
+    for(const v of [y+4,y+h-4])p.hline(x+i*q+2+(q-4)/8,v,(q-4)*.75,tube,2)
   }
 }
 
-// Planet in orthographic view. Parallels and meridians, no chart.
-export function globe({ctx,ring},x,y,r,tilt=.34){
-  ring(x,y,r,ink.edge,1.4,'#0b181d')
+// Planet in orthographic view, its pole leaning 0.36 rad towards the eye.
+// Parallels and meridians at 30 degrees on the near side only, so the body
+// reads as solid. No chart, no terminator and no surface: none is measured.
+export function globe({ctx,ring,path},x,y,r,tilt=.34){
+  const lean=.36,cl=Math.cos(lean),sl=Math.sin(lean)
+  // A fixture without gradients keeps the flat disc.
+  const body=ctx.createRadialGradient?.(x,y,r*.12,x,y,r)
+  if(body?.addColorStop){body.addColorStop(0,'#112a32');body.addColorStop(1,'#0a161b')}
+  ring(x,y,r,ink.edge,1.4,body?.addColorStop?body:'#0b181d')
+  const stroke=(c,w)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()}
   ctx.save();ctx.translate(x,y);ctx.rotate(tilt)
-  ctx.strokeStyle=ink.line;ctx.lineWidth=1
-  for(const k of [-.6,-.3,0,.3,.6]){
-    const w=r*Math.sqrt(1-k*k)
-    ctx.beginPath();ctx.moveTo(-w,k*r);ctx.lineTo(w,k*r);ctx.stroke()
+  ctx.save();ctx.beginPath();ctx.arc(0,0,r-.6,0,tau);ctx.clip()
+  // A parallel is an ellipse. The limb hides the part that lies behind the
+  // body, which is less than half of it on the hemisphere facing the eye.
+  for(const degrees of [-60,-30,0,30,60]){
+    const lat=degrees*pi/180,a=r*Math.cos(lat),q=Math.tan(lat)*sl/cl
+    const hidden=Math.asin(Math.max(-1,Math.min(1,q)))
+    ctx.beginPath();ctx.ellipse(0,-r*Math.sin(lat)*cl,a,a*sl,0,-hidden,pi+hidden)
+    stroke(degrees?ink.line:ink.edge,degrees?1:1.3)
   }
-  for(const k of [0,.38,.74]){ctx.beginPath();ctx.ellipse(0,0,r*k,r,0,0,tau);ctx.stroke()}
+  // Each meridian is half of a great circle through both poles. It meets the
+  // limb at a tangent, so a short step there cannot show.
+  for(let m=0;m<6;m++){
+    const cm=Math.cos(m*pi/6),sm=Math.sin(m*pi/6)
+    let drawing=false
+    ctx.beginPath()
+    for(let i=0;i<=96;i++){
+      const turn=i*tau/96,cb=Math.cos(turn),sb=Math.sin(turn)
+      if(cb*sl+sb*sm*cl<0){drawing=false;continue}
+      const u=r*sb*cm,v=r*(sb*sm*sl-cb*cl)
+      if(drawing)ctx.lineTo(u,v)
+      else ctx.moveTo(u,v)
+      drawing=true
+    }
+    stroke(ink.line,1)
+  }
+  ctx.restore()
+  // The axis stands clear of the limb at both ends. Only the near pole shows.
+  path([[0,-r*cl],[0,-r-9]],ink.edge,1.2)
+  path([[0,r+1.5],[0,r+9]],ink.edge,1.2)
+  ring(0,-r*cl,1.9,'',0,ink.soft)
   ctx.restore()
 }

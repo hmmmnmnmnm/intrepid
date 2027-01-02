@@ -766,6 +766,13 @@ export function checkVigilant(verify){
     const jpg=readFileSync(local('guide/'+shot))
     assert(jpg.readUInt16BE()===0xffd8&&jpg.readUInt16BE(jpg.length-2)===0xffd9&&jpg.length>5500,v.id)
   }
+  for(const file of ['atlantic-far.jpg','atlantic-near.jpg','nile-near.jpg','nile-far.jpg','voyager-1.jpg','voyager-2.jpg','exuma-nw.jpg','exuma-ne.jpg','exuma-sw.jpg','exuma-se.jpg','cosmic-reef.jpg','crater.jpg']){
+    const img=readFileSync(local(file))
+    assert(img.equals(readFileSync(new URL(file,import.meta.url)))&&img.readUInt16BE()===0xffd8,file)
+    assert(text('index.html').includes(createHash('sha256').update(img).digest('hex').slice(0,16)),file)
+    if(existsSync(local('local.js')))assert(text('local.js').includes(img.toString('base64')),file)
+    files.add(file)
+  }
   if(existsSync(local('local.js')))files.add('local.js')
   for(const file of files)assert(statSync(local(file)).size>0,file)
   const page=text('index.html')

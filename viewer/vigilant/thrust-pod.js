@@ -94,7 +94,7 @@ function pen([left,top,width,depth],density){
 }
 
 // Flat ink on each moulding. Patches bleed past their edges for filtering.
-function drawPrint({box,text},face){
+function drawPrint({box,text},face,compact){
  box(0,0,...face.sheet,ink)
  for(const [name,color] of Object.entries(body)){
    const [x,y,w,d]=face[name],u=x+w/2,v=y+d/2
@@ -107,10 +107,12 @@ function drawPrint({box,text},face){
      if(name==='MORE')box(u-1.5,v-5.95,3,11.9,ivory,.8)
    }
  }
- for(const [name,word,size] of [['title','THRUST',4.2],['engines','ENGINES',3.3]]){
-   const [x,y,w,d]=face[name]
+ // A phone shows the sheet at 1.3 px per mm. The short cut deepens both
+ // header legends inside their strips, with the heavier pen of the readout.
+ for(const [name,word,size,tall] of [['title','THRUST',4.2,5.6],['engines','ENGINES',3.3,4.4]]){
+   const [x,y,w,d]=face[name],h=compact?tall:size
    box(x-1.2,y-1.2,w+2.4,d+2.4,plate)
-   text(word,x+w/2,y+(d-size)/2,size,ivory,0,3.4)
+   text(word,x+w/2,y+(d-h)/2,h,ivory,0,compact?2.6:3.4,compact?1.55:1.2)
  }
  box(...face.glow,glass)
 }
@@ -160,9 +162,15 @@ export function bindThrustDisplay(mesh,engrave){
  const {material}=mesh,{map}=material,{face}=thrustUnit
  if(!map||!face)return // Geometry-only inspection, or an export without a sheet.
  const [width,depth]=face.sheet,[left,top,w,d]=face.glow
+ // One query keeps the printed and live layers in step across resizes.
+ const small=globalThis.matchMedia?.('(max-height: 540px), (max-width: 420px)')
  const print=pen([0,0,width,depth],6),live=pen(face.glow,8)
- drawPrint(print,face)
- engrave?.(print.canvas,face)
+ function printPanel(short){
+   drawPrint(print,face,short)
+   engrave?.(print.canvas,face,short)
+   map.needsUpdate=true
+ }
+ printPanel(!!small?.matches)
  // Keep the GLB texture object. Its transform undoes the UV packing.
  map.image=print.canvas
  map.anisotropy=4
@@ -205,8 +213,7 @@ export function bindThrustDisplay(mesh,engrave){
 
  // Paint only when a displayed value changes. The plant samples at 10 Hz and
  // an unchanged reading returns before anything is allocated.
- const small=globalThis.matchMedia?.('(max-height: 540px), (max-width: 420px)')
- let raw,setting,mode,digits,compact
+ let raw,setting,mode,digits,compact=!!small?.matches
  map.updateWatch=({os:{drive}})=>{
    const next=driveMode(drive),short=!!small?.matches
    const same=next===mode&&drive.setting===setting&&short===compact
@@ -214,6 +221,7 @@ export function bindThrustDisplay(mesh,engrave){
    raw=drive.g
    const g=raw.toFixed(2)
    if(same&&g===digits)return
+   if(compact!==short)printPanel(short)
    mode=next;setting=drive.setting;digits=g;compact=short
    drawLive(live,face,drive,mode,g,compact)
    lamp.needsUpdate=true

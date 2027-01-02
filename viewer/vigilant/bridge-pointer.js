@@ -5,8 +5,11 @@ import {bridgeControls,bridgeHit} from './bridge-layout.js'
 // assembly uses deck coordinates. Bound short consecutive runs of faces
 // once, allowing for key travel, the leaning stick and rotating pointers.
 // Keep the original vertices so hover follows the same solids as clicks.
+// The nearest triangle is handed to the layout with its buffer and corners,
+// the same evidence a click has, so both ask the one owner for the order.
 export function bridgeProbe(meshes){
  const spans=[],occluders=[],a=new Vector3(),b=new Vector3(),c=new Vector3(),p=new Vector3()
+ const point=new Vector3(),face={a:0,b:0,c:0},first={object:null,face}
  const step=3*64
  // The throttle moves further than any other part. Stretch only the bounds
  // around its exported position, from the Coast stop to the forward stop.
@@ -35,14 +38,17 @@ export function bridgeProbe(meshes){
      spans.push({box:box.expandByScalar(.042),position,index,start:i,end,mesh})
    }
  }
- const targets=bridgeControls.map(k=>({point:new Vector3(...k.point),r2:k.w**2+k.t**2+(k.d+(k.sweep||0))**2}))
+ // A skirt, arm or boot reaches past the surveyed region of its control.
+ // Give this first test the same margin as the bounds of the faces above.
+ const targets=bridgeControls.map(k=>({point:new Vector3(...k.point),r2:(Math.hypot(k.w,k.t,k.d+(k.sweep||0))+.042)**2}))
  const probe=new Raycaster()
  return (camera,x,y)=>{
    probe.setFromCamera({x,y},camera)
    const {ray}=probe
    if(!targets.some(t=>ray.distanceSqToPoint(t.point)<=t.r2))return
-   let near=16,control
-   for(const {box,position,index,start,end,mesh} of spans){
+   let near=16,span,corner=0
+   for(const run of spans){
+     const {box,position,index,start,end,mesh}=run
      if(!ray.intersectsBox(box))continue
      const front=mesh.material.side!==DoubleSide
      for(let i=start;i<end;i+=3){
@@ -52,10 +58,15 @@ export function bridgeProbe(meshes){
        if(!ray.intersectTriangle(a,b,c,front,p))continue
        const d=ray.origin.distanceToSquared(p)
        if(d>=near)continue
-       near=d
-       control=bridgeHit(p,mesh.userData.info)
+       near=d;span=run;corner=i
+       point.copy(p)
      }
    }
+   if(!span)return
+   const {index,mesh}=span
+   first.object=mesh
+   face.a=index[corner];face.b=index[corner+1];face.c=index[corner+2]
+   const control=bridgeHit(point,mesh.userData.info,first)
    if(!control)return
    probe.far=Math.sqrt(near)
    if(!probe.intersectObjects(occluders,false).length)return control

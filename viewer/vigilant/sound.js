@@ -11,8 +11,8 @@ const soundKey='vigilant.sound.v1'
 function effects(ctx){
   const hz=16000,n=2*hz,fold=1600
   const samples=length=>ctx.createBuffer(1,length,hz)
-  const clips={water:samples(n),servo:samples(n),motor:samples(n),pump:samples(n),suit:samples(n),key:samples(1280),warning:samples(8800)}
-  const [water,servo,motor,pump,suit,key,warning]=Object.values(clips).map(b=>b.getChannelData(0))
+  const clips={water:samples(n),servo:samples(n),motor:samples(n),pump:samples(n),suit:samples(n),key:samples(1280),warning:samples(8800),strike:samples(16000)}
+  const [water,servo,motor,pump,suit,key,warning,strike]=Object.values(clips).map(b=>b.getChannelData(0))
   const rand=sequence(4099),noise=Float32Array.from({length:n+fold},rand)
   // Carry each filter past the end and fold the overlap back under the
   // start. The two-second loops then repeat without a step at the join.
@@ -36,6 +36,11 @@ function effects(ctx){
     motor[i]=.095*Math.sin(120*a)+.052*hum+.21*air+.011*Math.sin(980*a)
     pump[i]=.053*Math.sin(88*a)+.48*low[i]
     suit[i]=.45*mid[i]*(.91+.09*Math.sin(a*.5))
+    if(i<strike.length){
+      const crack=.49*high[i]*Math.exp(-35*t)
+      const ring=.34*Math.sin(a*(95-44*t))+.14*Math.sin(a*156)
+      strike[i]=crack+(ring+.70*low[i])*Math.exp(-5*t)
+    }
     if(i<warning.length){
       // Two short general-circuit pulses. No loop and no stale replay on unmute.
       const pulse=t%.28
@@ -76,7 +81,7 @@ export function vigilantSound(state,bytes,doc,on){
   state.sound=!!Audio&&saved?.enabled!==false
   state.volume=Number.isFinite(saved?.volume)?Math.max(0,Math.min(1,saved.volume)):.54
 
-  let ctx,master,key,warning,alarm=state.watch?.alarm,retired=false,next=0,timer
+  let ctx,master,key,warning,strike,impact,alarm=state.watch?.alarm,retired=false,next=0,timer
   let serial=state.os?.bridge?.serial||0
   const tracks=new Map(),transients=new Set()
   let muted=false
@@ -201,16 +206,20 @@ export function vigilantSound(state,bytes,doc,on){
     if(retired)return
     const b=state.os?.bridge
     if(b&&!audible())serial=b.serial
-    if(!audible())alarm=state.watch?.alarm
+    if(!audible()){alarm=state.watch?.alarm;impact=state.track?.impact}
     if(!force)work(audible()&&strips.length>0&&ctx.state!=='suspended')
     if(!master)return
+    if(strike&&state.track?.impact&&impact!==state.track.impact){
+      impact=state.track.impact
+      play(strike,false,.76,state.track.lost?.78:1.14)
+    }
     if(warning&&state.watch&&alarm!==state.watch.alarm){
       alarm=state.watch.alarm
       play(warning,false,.62)
       // Hold the machinery back while the circuit speaks. The warning keeps
       // one level and the centre position in every room and on the suit radio.
       bed.gain.setTargetAtTime(.5,ctx.currentTime,.03)
-      bed.gain.setTargetAtTime(1,ctx.currentTime+.66,.22)
+      bed.gain.setTargetAtTime(state.track?.lost?0:1,ctx.currentTime+.66,.22)
     }
     if(b&&key&&serial!==b.serial){
       serial=b.serial
@@ -264,8 +273,8 @@ export function vigilantSound(state,bytes,doc,on){
     graph()
     for(const [id,cue] of Object.entries(cues))track(id,seamless(ctx,bank,cue))
     const clips=effects(ctx)
-    key=clips.key;warning=clips.warning
-    for(const [id,clip] of Object.entries(clips))if(clip!==key&&clip!==warning)track(id,clip)
+    key=clips.key;warning=clips.warning;strike=clips.strike
+    for(const [id,clip] of Object.entries(clips))if(clip!==key&&clip!==warning&&clip!==strike)track(id,clip)
     update(true)
   }
   function dispose(){

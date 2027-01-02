@@ -1,6 +1,7 @@
 import {restoreMap} from './texture-transfer.js'
-import {makeRegolith} from '../stage/lunar.js'
-import {makeRings} from '../stage/rings.js'
+import {samples} from './lunar-heights.js'
+import {makeRegolith} from './lunar-survey.js'
+import {ringProfile as makeRings} from './ring-profile.js'
 import {makeVapour} from '../stage/vapour.js'
 import {makeBadlands} from '../stage/rocky.js'
 import {nightLights} from './orbit.js'
@@ -16,7 +17,7 @@ export const generators={
   ...Object.fromEntries(Object.keys(worlds).map(id=>['mirror/'+id,()=>paintReflection(id)]))
 }
 
-export function skyMaps(grain,coarse,source=typeof __VIGILANT_SKY_WORKER__==='string'?__VIGILANT_SKY_WORKER__:''){
+export function skyMaps(grain,coarse,source=typeof __VIGILANT_SKY_WORKER__==='undefined'?'':__VIGILANT_SKY_WORKER__){
   const ready=new Map(),claimed=new Set()
   let worker,url,timer
   function stop(){
@@ -25,13 +26,14 @@ export function skyMaps(grain,coarse,source=typeof __VIGILANT_SKY_WORKER__==='st
     if(url)URL.revokeObjectURL(url)
     worker=url=null
   }
-  // One short job alongside the hull download. The complete set is under
-  // 13 MiB. Touch, low-memory and small CPU devices generate only on demand.
+  // Share the lunar survey with the worker during the hull download.
+  // Small devices compute the requested maps on demand.
   const device=globalThis.navigator
   if(source&&!coarse&&typeof Worker==='function'&&device?.hardwareConcurrency>=4&&
       !(device.deviceMemory<=4)&&!device.connection?.saveData){
     try{
-      url=URL.createObjectURL(new Blob([source],{type:'text/javascript'}))
+      const parts=Array.isArray(source)?[source[0],samples,source[1]]:[source]
+      url=URL.createObjectURL(new Blob(parts,{type:'text/javascript'}))
       worker=new Worker(url)
       worker.onerror=event=>{event.preventDefault();stop()}
       worker.onmessageerror=stop

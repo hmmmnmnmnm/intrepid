@@ -1,7 +1,11 @@
 // Kilometres, with the flight level at height zero. Each sky is built from the
-// back: dome and high cirrus, cloud walls on the horizon, the surface or the
+// back: dome and high cirrus, distant convection, the surface or the
 // deep gas, a low broken field, then the banks the ship is flying between.
 // Every texture read names its own mip, so the loops stay stable at any size.
+//
+// Radiance is set for the film curve the ship is drawn with. Sunlit cloud sits
+// just under white and a shaded flank near a sixth of that, so the relief of a
+// bank reaches the screen.
 const shared=`
   uniform highp sampler3D vapour;
   uniform sampler2D weather;
@@ -12,10 +16,57 @@ const shared=`
   vec3 flightEye(){return bodyToWorld*(cameraPosition-vec3(0.,1.,48.))*.001;}
   // Spreads the gaps between steps over neighbouring pixels.
   float weave(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}
+  // The distant layer lies beyond the close banks. Sample the weather in
+  // kilometres along the sight line. A height profile sets the condensation
+  // level and thins the crowns. No screen-aligned tiles or height cut-offs.
+  vec3 distant(vec3 back,vec3 ray,vec3 eye,float pixel,vec3 haze,
+               vec3 shade,vec3 sunlit,float size){
+    float slope=ray.y/size;
+    float altitude=eye.y/size;
+    if((altitude+17.*slope>4.5&&slope>0.)||
+       (altitude+17.*slope< -4.5&&slope<0.))return back;
+    vec3 sum=vec3(0.);
+    float clear=1.;
+    float silver=.33*pow(max(0.,dot(ray,sunAxis)),6.);
+    int layers=detail==0?6:10;
+    for(int i=0;i<10;i++){
+      if(i>=layers||clear<.035)break;
+      float t=(float(i)+.37)/float(layers);
+      float d=17.+t*(26.+19.*t);
+      vec3 p=eye+ray*d;
+      p.y/=size;
+      float h=(p.y+.64)*.35;
+      if(abs(h)>1.26)continue;
+      // Rotate about the vertical to keep wind rows off the map axes.
+      p.xz=mat2(.80,.60,-.60,.80)*p.xz;
+      vec3 uv=p*vec3(.036,.055,.042)+vec3(.19,.48,.07);
+      vec2 field=textureLod(vapour,uv,0.).rg;
+      float body=field.r+.15*(field.g-.50)-.573-.38*h*h;
+      if(body<-.16)continue;
+      float mip=max(0.,log2(pixel*d*26.));
+      vec3 fine=p*.292;
+      vec2 tuft=textureLod(vapour,fine,mip).rg;
+      float fleck=textureLod(vapour,p*.93,mip+1.2).g;
+      float rho=body+.23*(tuft.x-.5)+.14*(tuft.y-.5)+.106*(fleck-.5);
+      float opacity=smoothstep(-.024,.132,rho);
+      if(opacity<.001)continue;
+      vec3 toward=sunAxis;
+      toward.xz=mat2(.80,.60,-.60,.80)*toward.xz;
+      float lee=textureLod(vapour,uv+.044*toward,0.).r;
+      float edge=textureLod(vapour,fine+.043*toward,mip).g;
+      float direct=clamp(.59+.41*h+1.6*(field.x-lee)+.74*(tuft.y-edge)+.35*(fleck-.5)-1.51*rho,0.,1.);
+      vec3 c=mix(shade,sunlit,direct*(1.+silver));
+      float mist=1.-exp(-d*.023);
+      sum+=clear*opacity*mix(c,haze,mist);
+      clear*=1.-opacity;
+    }
+    return sum+clear*back;
+  }
 `
 
 // A bank needs three answers: where its front lies, how tall it stands there
-// and how the sun reaches the sample. Erosion is added only inside the cloud.
+// and how the sun reaches the sample. The march finds the face of each bank
+// between two steps, lights it there and keeps that relief for the whole body.
 const banks=({path,mass,limits,coarse,erode,light,reach,steps})=>`
   vec2 bank(vec3 p){
     vec2 front=textureLod(grain,p.xz*${mass.scale}+${mass.offset},0.).rg;
@@ -25,39 +76,83 @@ const banks=({path,mass,limits,coarse,erode,light,reach,steps})=>`
     float density=body-${coarse.threshold};
     // The flight corridor stays open. Torn vapour inside it is drawn close to
     // the hull by weather.js, where it can pass in front.
+    float trade=p.x-${path}+.78*sin(.46*p.z);
+    density-=.46*(1.-smoothstep(.70,2.86,abs(trade)));
     density-=.55*(1.-smoothstep(.20,.84,length(vec2(p.x-${path},p.y*1.25))));
     return vec2(density,h);
+  }
+  // The body after the wind has worked on it. Knobs a tenth of its size stand
+  // out of the face and the hollows between them reach back into it.
+  float carved(vec3 p,out vec2 cell){
+    cell=bank(p);
+    if(cell.x<-.135)return cell.x;
+    float knobs=textureLod(vapour,p*${erode.scale}+.13*cell.x,0.).g;
+    return cell.x+${erode.depth}*(knobs-.55);
   }
   vec4 banked(vec3 ray,vec3 eye,vec3 horizon){
     float end=min(${reach},(ray.y>0.?CEILING-eye.y:eye.y-FLOOR)/max(.004,abs(ray.y)));
     float count=detail==2?${steps[2]}.:detail==1?${steps[1]}.:${steps[0]}.;
-    float phase=.20+.60*weave();
+    float phase=.02+.96*weave();
     vec3 sum=vec3(0.);
     float clear=1.;
     float sunward=max(0.,dot(ray,sunAxis));
     float silver=1.+2.1*pow(sunward,9.);
+    // The last distance known to lie in clear air, and the relief of the face
+    // the ray went in by: x how it is turned to the sun, y how far back in a
+    // hollow it sits. Every later sample of the same body keeps that relief.
+    float before=.06;
+    bool inside=false;
+    int faces=0;
+    vec2 skin=vec2(1.,.85);
     for(int i=0;i<${steps[2]};i++){
       if(float(i)>=count||clear<.025)break;
       float s=(float(i)+phase)/count;
       float dist=.06+(end-.06)*s*(.34+.66*s);
       float ds=(end-.06)*(.34+1.32*s)/count;
       vec3 p=eye+ray*dist;
-      vec2 cell=bank(p);
-      if(cell.x<-.135)continue;
-      float knobs=textureLod(vapour,p*${erode.scale}+.13*cell.x,0.).g;
-      float crumbs=textureLod(vapour,p*${erode.fine}+.31*knobs,0.).r;
-      float density=cell.x+${erode.depth}*(knobs-.55)+.13*(crumbs-.5);
-      if(density<0.)continue;
-      float near1=max(0.,bank(p+sunAxis*.30).x+.05),far1=max(0.,bank(p+sunAxis*.98).x+.02);
-      float shade=near1*${light.near}+far1*${light.far};
-      float direct=.80*exp(-shade)+.20*exp(-shade*.21);
-      // Thin edges scatter light forward. Hollows between knobs hold it back.
-      float hollow=mix(.60,1.,smoothstep(.30,.74,knobs));
+      vec2 cell;
+      float density=carved(p,cell);
+      if(density<0.){inside=false;before=dist;continue;}
+      vec3 lightFrom=p;
+      float span=ds;
+      if(!inside){
+        inside=true;
+        skin=vec2(1.,.85);
+        if(faces<2){
+          faces++;
+          // Halve the gap three times. The face then lies within an eighth of
+          // a step, and the slab behind it starts there for every pixel.
+          float lo=before,hi=dist,under=-.1,over=density;
+          vec2 probe=cell,trial;
+          for(int k=0;k<3;k++){
+            float mid=.5*(lo+hi),found=carved(eye+ray*mid,trial);
+            if(found<0.){lo=mid;under=found;}else{hi=mid;over=found;probe=trial;}
+          }
+          // The body is smooth at this size. A straight line between the last
+          // two probes lands within a few metres of the face.
+          hi=mix(lo,hi,clamp(under/(under-over-.00001),0.,1.));
+          lightFrom=eye+ray*(hi+.02);
+          span=dist-hi+.5*ds;
+          float k0=textureLod(vapour,lightFrom*${erode.scale},0.).g;
+          float k1=textureLod(vapour,(lightFrom+sunAxis*.085)*${erode.scale},0.).g;
+          float c0=textureLod(vapour,lightFrom*${erode.fine},0.).r;
+          float c1=textureLod(vapour,(lightFrom+sunAxis*.021)*${erode.fine},0.).r;
+          skin=vec2(clamp(1.+${light.relief}*(k0-k1)+${light.grit}*(c0-c1),.30,1.70),
+            (1.-.50*smoothstep(-.05,.13,probe.x))*(.82+.36*c0));
+        }
+      }
+      float near1=max(0.,bank(lightFrom+sunAxis*.30).x+.05),far1=max(0.,bank(lightFrom+sunAxis*.98).x+.02);
+      // A third look, far up-sun, finds the tower that shades a whole field.
+      float beyond=max(0.,bank(lightFrom+sunAxis*2.6).x);
+      float shade=near1*${light.near}+far1*${light.far}+beyond*${light.far};
+      float direct=.86*exp(-shade)+.14*exp(-shade*.21);
+      // Thin edges scatter light forward. The base of a bank sees less sky
+      // than its crown.
       float fringe=1.-smoothstep(0.,.16,density);
-      vec3 radiance=mix(${light.low},${light.high},clamp(cell.y,0.,1.))*(.70+.30*hollow);
-      radiance+=${light.sun}*direct*hollow*(.78+.22*crumbs)*(1.+.8*fringe*(silver-1.));
+      vec3 radiance=mix(${light.low},${light.high},clamp(cell.y,0.,1.))*skin.y;
+      radiance+=${light.sun}*direct*skin.x*skin.y*(1.+.8*fringe*(silver-1.));
       radiance=mix(radiance,horizon,1.-exp(-dist*${light.haze}));
-      float opacity=1.-exp(-density*ds*${light.sigma});
+      float opacity=1.-exp(-density*span*${light.sigma});
       sum+=clear*opacity*radiance;
       clear*=1.-opacity;
     }
@@ -77,16 +172,17 @@ export const maritime=shared+`
     float tall=mix(-1.22,1.60,smoothstep(.49,.69,weight));
     float h=(p.y-base)/(tall-base);
     if(h<0.||h>1.)return vec2(-1.,h);
-    float fill=smoothstep(.39,.60,weight)*smoothstep(0.,.08,h)*(1.-.62*h*h);`,
-  coarse:{scale:'vec3(.171,.212,.171)',drift:'vec3(0.,.31,0.)',threshold:'(.655-.315*fill)'},
+    float fill=smoothstep(.41,.61,weight)*smoothstep(0.,.08,h)*(1.-.62*h*h);`,
+  coarse:{scale:'vec3(.171,.212,.171)',drift:'vec3(0.,.31,0.)',threshold:'(.72-.25*fill)'},
   erode:{scale:'.97',fine:'4.1',depth:'.235'},
-  light:{near:'5.4',far:'6.6',sigma:'27.',haze:'.050',
-    low:'vec3(.150,.215,.315)',high:'vec3(.375,.490,.650)',sun:'vec3(.93,.865,.755)'}
+  light:{near:'5.4',far:'6.6',sigma:'27.',haze:'.034',relief:'3.0',grit:'1.7',
+    low:'vec3(.036,.058,.100)',high:'vec3(.105,.150,.235)',sun:'vec3(.56,.525,.465)'}
 })+`
   vec3 dome(vec3 ray,vec3 eye){
     float mu=dot(ray,sunAxis),up=max(0.,ray.y);
-    vec3 horizon=mix(vec3(.47,.68,.90),vec3(1.16,1.02,.82),pow(max(0.,mu),3.5));
-    vec3 sky=mix(vec3(.026,.142,.40),horizon,exp(-5.1*up));
+    vec3 horizon=mix(vec3(.25,.42,.70),vec3(.95,.82,.62),pow(max(0.,mu),3.5));
+    // Air scatters least at right angles to the sun. The blue is deepest there.
+    vec3 sky=mix(vec3(.018,.098,.32)*(.84+.30*mu*mu),horizon,exp(-5.1*up));
     if(ray.y>.006){
       // Two sheets of ice cloud drift at different heights and bearings.
       vec2 p=eye.xz+ray.xz*(5.4/ray.y),h=eye.xz+ray.xz*(7.9/ray.y);
@@ -101,35 +197,14 @@ export const maritime=shared+`
       float lane=dot(h,vec2(.83,.56))-8.7+.34*(wool.y-.5);
       float trail=exp(-squared(lane/(.10+.09*wool.x)))*smoothstep(.36,.60,flakes+.12);
       float veil=clamp(.40*cirrus+.24*mackerel+.30*trail,0.,.72)*smoothstep(.006,.15,ray.y);
-      sky=mix(sky,vec3(.98,1.,1.04)+vec3(.55,.46,.32)*pow(max(0.,mu),7.),veil);
+      sky=mix(sky,vec3(.64,.67,.72)+vec3(.46,.38,.25)*pow(max(0.,mu),7.),veil);
     }
     float solar=length(ray-sunAxis);
-    return sky+vec3(1.,.90,.72)*(.42*exp(-solar*3.6)+5.5*exp(-solar*33.)+34.*(1.-smoothstep(.0058,.0076,solar)));
+    return sky+vec3(1.,.90,.72)*(.30*exp(-solar*3.6)+5.5*exp(-solar*33.)+34.*(1.-smoothstep(.0058,.0076,solar)));
   }
 
-  // Cloud tops beyond the marched range. They cover the line where a flat
-  // field would otherwise meet the sky.
-  vec3 walls(vec3 sky,vec3 ray,vec3 eye,float pixel){
-    if(abs(ray.y)>.17)return sky;
-    vec2 b=ray.xz/max(.001,length(ray.xz));
-    vec2 sunFlat=sunAxis.xz/max(.001,length(sunAxis.xz));
-    for(int i=1;i>=0;i--){
-      float k=float(i);
-      vec2 at=b*(1.21+.83*k)+eye.xz*(.0052-.0031*k)+.37*k;
-      float mass=textureLod(grain,at,0.).r;
-      float heads=textureLod(grain,b*(6.3+5.1*k)+eye.xz*.019,0.).g;
-      float curls=textureLod(grain,vec2(dot(b,vec2(23.,17.)),ray.y*(21.+9.*k)),max(0.,log2(pixel*7800.))).r;
-      float top=-.016+(.66-.24*k)*squared(max(0.,mass-.315))+(.046-.016*k)*(heads-.5)+.009*(curls-.5);
-      float side=.5-.5*dot(b,sunFlat);
-      float lit=clamp(.34+.44*side+1.5*(curls-.5)+5.*(ray.y-top*.45),0.,1.);
-      vec3 cloud=mix(vec3(.35,.47,.645),vec3(.98,.965,.935),lit);
-      cloud=mix(cloud,vec3(.58,.765,.945),.38+.27*k);
-      float body=smoothstep(-pixel,pixel,top-ray.y)*smoothstep(-.165,-.030,ray.y);
-      sky=mix(sky,cloud,body*(.94-.12*k));
-    }
-    return sky;
-  }
-
+  uniform sampler2D coastMap;
+  uniform bool hasCoast;
   // Reefs, surf, farmed ground and a harbour town under 4.5 km of clear air.
   // Blocks of 48 m and the wake of a working boat give the coast its size.
   vec3 coast(vec3 ray,vec3 eye,vec3 air,float pixel){
@@ -138,10 +213,10 @@ export const maritime=shared+`
     float foot=D*pixel*inversesqrt(max(.02,-ray.y));
     vec2 q=p*.017+vec2(.395,.201);
     vec2 fold=textureLod(grain,q*.592,lodFor(.0101,foot)).gr-.5;
-    vec2 rock=textureLod(grain,q*1.76+.267*fold,lodFor(.030,foot)).rg-.5;
-    vec2 reef=textureLod(grain,q*9.57+.22*rock,lodFor(.163,foot)).gr-.5;
+    vec2 rock=textureLod(grain,q*1.76+.016*fold,lodFor(.030,foot)).rg-.5;
+    vec2 reef=textureLod(grain,q*9.57+.014*rock,lodFor(.163,foot)).gr-.5;
     vec2 surf=textureLod(grain,p*.68,lodFor(.68,foot)).rg-.5;
-    vec2 chop=textureLod(grain,p*vec2(3.1,2.3)+.4*surf,lodFor(3.1,foot)).rg-.5;
+    vec2 chop=textureLod(grain,p*vec2(3.1,2.3)+.023*surf,lodFor(3.1,foot)).rg-.5;
     float height=.49*fold.x+.45*rock.r+.108*reef.r+.024*surf.x-.067;
     float island=smoothstep(.0165,.0225,height);
     float shoal=smoothstep(-.065,.018,height);
@@ -177,54 +252,88 @@ export const maritime=shared+`
     hills=mix(hills,mix(vec3(.070,.098,.030),vec3(.215,.180,.078),tone)*(.9+.7*surf.x),.66*farmed*keep);
     float urban=smoothstep(.050,.115,rock.x-.35*reef.x+.10*fold.y)*(1.-smoothstep(.052,.078,height));
     if(urban*island>.01){
+      // Blocks of 48 m between lanes, seven to a ward between avenues. Each
+      // ward keeps its own roofing, so the town still reads as districts
+      // after the single roofs have closed up with distance.
       vec2 block=lot*21.;
       vec2 within=abs(fract(block)-.5),avenue=abs(fract(block/7.)-.5);
-      float id=speck(floor(block));
-      float roof=(1.-smoothstep(.29,.37,max(within.x,within.y)))*step(.26,id);
-      roof*=1.-smoothstep(.425,.450,max(avenue.x,avenue.y));
-      vec3 tile=mix(vec3(.43,.415,.385),vec3(.335,.165,.105),step(.70,id))*(.66+.62*id);
-      vec3 street=mix(vec3(.125,.122,.115),tile,roof);
-      vec3 town=mix(street,vec3(.245,.222,.190),smoothstep(.22,.85,foot*21.));
+      float id=speck(floor(block)),ward=speck(floor(block/7.)+.37);
+      float soft=foot*21.;
+      float roof=(1.-smoothstep(.39-soft,.43+soft,max(within.x,within.y)))*step(.14,id);
+      roof*=1.-smoothstep(.440-.14*soft,.462+.14*soft,max(avenue.x,avenue.y));
+      vec3 tile=mix(vec3(.33,.32,.30),vec3(.30,.17,.115),step(.78,fract(id*7.3+ward)))*(.74+.42*id)*(.80+.40*ward);
+      vec3 street=mix(mix(vec3(.105,.102,.098),vec3(.050,.098,.034),.8*step(id,.14)),tile,roof);
+      vec3 far=mix(vec3(.215,.200,.180),vec3(.235,.165,.125),step(.5,ward))*(.82+.36*ward);
+      vec3 town=mix(street,far,smoothstep(.16,.62,soft));
       hills=mix(hills,town,.86*urban);
     }
     vec3 ground=mix(hills,vec3(.470,.385,.255),.80*(1.-smoothstep(.0195,.0330,height)));
     ground=mix(water,ground,island);
 
-    // The same banks that stand over the coast shade it.
+    // Sentinel-2A in WGS84. Fly along the bank with east on the right.
+    // Retain the continuous deck beyond the survey instead of tiling islands.
+    if(hasCoast){
+      vec2 eastSouth=mat2(.883,-.469,.469,.883)*(p-vec2(1.13,0.));
+      vec2 chart=vec2(.466,.512)+eastSouth/vec2(41.05,40.98);
+      float edge=max(abs(chart.x-.5),abs(chart.y-.5));
+      if(edge<.5){
+        float texel=41./float(textureSize(coastMap,0).x);
+        float mip=max(0.,log2(foot/texel)-.15);
+        vec3 measured=textureLod(coastMap,chart,mip).rgb;
+        vec3 colour=measured*measured*vec3(.57,.52,.57);
+        float wet=smoothstep(.01,.19,measured.b-measured.r);
+        float sea=max(wet,1.-smoothstep(.07,.21,max(measured.r,measured.g)));
+        colour+=vec3(.002,.016,.054)*sea;
+        colour*=1.+sea*(.17*chop.y+.12*surf.x);
+        colour+=sea*(vec3(.36,.33,.27)*wash+
+            vec3(1.,.9,.72)*1.6*pow(max(0.,dot(reflect(ray,wave),sunAxis)),95.));
+        ground=mix(colour,ground,smoothstep(.405,.495,edge));
+      }
+    }
+
+    // The same banks that stand over the coast shade it, and so does the
+    // small cumulus between them, a little over three kilometres down-sun.
     vec2 above=p+sunAxis.xz*(2.95/sunAxis.y);
     vec2 front=textureLod(grain,above*.0213+vec2(.137,.618),1.).rg;
-    ground*=1.10-.60*smoothstep(.41,.60,front.r*.72+front.g*.28);
+    ground*=1.10-.60*smoothstep(.43,.61,front.r*.72+front.g*.28);
+    vec2 under=p+sunAxis.xz*(1.83/sunAxis.y);
+    vec2 umbra=textureLod(grain,under*.171,lodFor(.171,foot)+1.).rg;
+    float umbraTuft=textureLod(grain,under*.83+.022*umbra,lodFor(.83,foot)+1.).r;
+    ground*=1.-.46*smoothstep(.62,.744,.62*umbra.r+.40*umbraTuft);
 
-    // Small trade cumulus, lit from one side, stands between the tall banks.
+    // Small trade cumulus stands between the tall banks. Each one is white
+    // on the side that faces the sun, grey at its thin edge and blue behind.
     float L=(2.72+eye.y)/max(.012,-ray.y);
     vec2 c=eye.xz+ray.xz*L;
     float cfoot=L*pixel*inversesqrt(max(.02,-ray.y));
     vec2 sunStep=sunAxis.xz*.16;
     vec2 puff=textureLod(grain,c*.171,lodFor(.171,cfoot)).rg;
-    float tuft=textureLod(grain,c*.83+.35*puff,lodFor(.83,cfoot)).r;
+    float tuft=textureLod(grain,c*.83+.022*puff,lodFor(.83,cfoot)).r;
     float ahead=textureLod(grain,(c+sunStep)*.171,lodFor(.171,cfoot)).r;
-    float ahead2=textureLod(grain,(c+sunStep*.45)*.83+.35*puff,lodFor(.83,cfoot)).r;
-    float cumulus=smoothstep(.545,.66,.62*puff.r+.40*tuft);
-    float face=clamp(.58+3.1*(puff.r-ahead)+1.7*(tuft-ahead2),.10,1.);
-    if(hasMaps){
+    float ahead2=textureLod(grain,(c+sunStep*.45)*.83+.022*puff,lodFor(.83,cfoot)).r;
+    float crest=.62*puff.r+.40*tuft;
+    float cumulus=smoothstep(.63,.744,crest);
+    float face=clamp(.56+3.4*(puff.r-ahead)+2.0*(tuft-ahead2)+1.2*(crest-.62),.06,1.);
+    if(hasMaps&&!hasCoast){
       vec2 uv=vec2(.189+c.y*.011,.478+.17*sin(.071*c.x));
       cumulus=max(cumulus,.90*smoothstep(.16,.66,textureLod(weather,uv,1.).r+.42*(tuft-.5)));
     }
-    ground=mix(ground,mix(vec3(.235,.325,.470),vec3(1.,.985,.955),face),.93*cumulus);
-    vec3 haze=mix(vec3(.105,.255,.515),air,smoothstep(9.,62.,D));
-    return mix(ground,haze,1.-exp(-.028*min(D,L*1.5)));
+    ground=mix(ground,mix(vec3(.070,.105,.175),vec3(.74,.725,.70),face),.93*cumulus);
+    vec3 haze=mix(vec3(.075,.190,.420),air,smoothstep(9.,62.,D));
+    return mix(ground,haze,1.-exp(-.018*min(D,L*1.5)));
   }
 
   vec3 cloudscape(vec3 ray){
     vec3 eye=flightEye();
     eye.x+=1.131;
-    eye.z-=.196*seconds;
+    eye+=flightPosition*.001;
     float pixel=max(.00002,max(length(dFdx(ray)),length(dFdy(ray))));
     vec3 level=normalize(vec3(ray.x,.012,ray.z));
     vec3 air=dome(vec3(level.x,max(ray.y,.012),level.z),eye);
     vec3 back=ray.y>0.?dome(ray,eye):coast(ray,eye,min(air,vec3(1.1)),pixel);
-    back=walls(back,ray,eye,pixel);
-    vec4 near0=banked(ray,eye,vec3(.58,.765,.945)+vec3(.34,.25,.11)*pow(max(0.,dot(ray,sunAxis)),5.));
+    back=distant(back,ray,eye,pixel,min(air,vec3(1.1)),
+      vec3(.095,.146,.23),vec3(.89,.865,.815),1.);
+    vec4 near0=banked(ray,eye,vec3(.22,.37,.64)+vec3(.30,.22,.10)*pow(max(0.,dot(ray,sunAxis)),5.));
     return near0.rgb+near0.a*back;
   }
 `
@@ -244,70 +353,71 @@ export const giantSky=shared+`
     float tall=upper?mix(2.10,1.02,smoothstep(.47,.68,front.g)):mix(-1.95,1.10,smoothstep(.50,.72,weight));
     float h=(p.y-base)/(tall-base);
     if(h<0.||h>1.)return vec2(-1.,h);
-    float fill=smoothstep(.34,.58,upper?front.g:weight)*(1.-.72*h*h);
+    float fill=smoothstep(.35,.59,upper?front.g:weight)*(1.-.72*h*h);
     h=upper?1.-.45*h:h;`,
-  coarse:{scale:'vec3(.121,.187,.152)',drift:'vec3(.010*seconds+.117*p.y,0.,0.)',threshold:'(.64-.30*fill)'},
+  coarse:{scale:'vec3(.121,.187,.152)',drift:'vec3(.010*seconds+.117*p.y,0.,0.)',threshold:'(.733-.267*fill)'},
   erode:{scale:'vec3(.61,.83,.74)',fine:'3.3',depth:'.255'},
-  light:{near:'4.6',far:'5.4',sigma:'17.',haze:'.066',
-    low:'vec3(.150,.040,.018)',high:'vec3(.465,.215,.098)',sun:'vec3(1.02,.655,.335)'}
+  light:{near:'4.6',far:'5.4',sigma:'17.',haze:'.044',relief:'3.0',grit:'1.6',
+    low:'vec3(.040,.013,.006)',high:'vec3(.120,.052,.020)',sun:'vec3(.42,.235,.090)'}
 })+`
+  uniform sampler2D lowerStorm,upperStorm;
+  uniform bool hasStorm;
+  // Cross the edge of one weather field under cover of a second.
+  // Keep the Voyager detail in its own coordinates at all scales.
+  vec3 deckColour(vec2 uv,float lod){
+    vec2 local=abs(fract(uv)-.5);
+    float crossfade=smoothstep(.35,.49,max(local.x,local.y));
+    vec3 soft=textureLod(upperStorm,uv*.63+.27,lod).rgb*vec3(.73,.46,.31);
+    return mix(textureLod(lowerStorm,uv,lod).rgb,soft,crossfade);
+  }
   vec3 belts(vec3 ray,vec3 eye,float pixel){
     float D=3.9/(.070+abs(ray.y));
     vec2 p=eye.xz+ray.xz*D;
     float foot=D*pixel*inversesqrt(.03+abs(ray.y));
     vec2 jet=mat2(.791,.612,-.612,.791)*p;
-    // One long-lived oval turns in the shear between two bands.
-    vec2 centre=vec2(-1.49,8.23);
-    vec2 r=(jet-centre)*vec2(.50,1.17);
-    float d2=dot(r,r);
-    float twist=(2.9+.45*sin(.17*seconds))*exp(-d2*.48);
-    jet=centre+mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*r/vec2(.50,1.17);
-    vec2 shear=textureLod(grain,jet*vec2(.024,.061)+vec2(.014*seconds,0.),lodFor(.061,foot)).rg-.5;
-    vec2 uv=vec2(.027*jet.x+.026*seconds+.14*shear.x,.123*jet.y+.54*shear.y);
-    vec2 eddy=textureLod(grain,uv,lodFor(.123,foot)).rg-.5;
-    vec2 stream=textureLod(grain,uv*vec2(1.67,3.2)+.37*eddy,lodFor(.39,foot)).rg-.5;
-    float threads=textureLod(grain,vec2(uv.y*.55+.17*eddy.x,.36*uv.x),lodFor(.07,foot)).b-.5;
-    vec2 cells=textureLod(grain,uv*vec2(8.3,5.8)+1.32*stream+.37*shear,lodFor(.71,foot)).rg-.5;
-    vec2 froth=textureLod(grain,uv*vec2(23.,17.)+.8*cells,lodFor(2.1,foot)).gr-.5;
-    float lane=.465+1.43*shear.x+.77*eddy.x+.41*stream.y+.27*threads+.16*cells.x+.09*froth.x;
-    vec3 gas=mix(vec3(.030,.0105,.0135),vec3(.460,.118,.030),smoothstep(.071,.61,lane));
-    gas=mix(gas,vec3(1.18,.785,.505),smoothstep(.53,.90,lane));
-    gas=mix(gas,vec3(.520,.132,.036),.80*exp(-d2*1.55));
-    gas*=.70+.62*stream.x+.40*shear.y+.44*cells.y+.34*froth.y;
-    gas+=vec3(.34,.205,.135)*smoothstep(.09,.34,cells.x+.6*froth.x+.4*stream.x);
-    // Lightning inside the water deck. Two storms, seconds apart, never near.
-    if(ray.y<0.)for(int i=0;i<2;i++){
-      float k=float(i),beat=seconds*.19+.47*k,turnOf=floor(beat),age=fract(beat)*5.3;
-      vec2 at=eye.xz+vec2(-7.+15.*speck(vec2(turnOf,k)),-6.-11.*speck(vec2(k+3.,turnOf)));
-      float flash=exp(-9.*age)+.55*exp(-17.*abs(age-.21));
-      vec2 away=p-at;
-      gas+=vec3(.66,.62,.90)*flash*exp(-dot(away,away)*.34)*(.35+1.3*smoothstep(-.1,.3,cells.x))*1.15;
+    float drift=seconds*.0025;
+    vec2 uv=jet/vec2(24.,25.)+vec2(.48+drift,.53);
+    float lod=max(0.,log2(foot*38.));
+    vec2 cells=textureLod(grain,jet*.41,lodFor(.41,foot)).rg-.5;
+    vec2 detailCell=textureLod(grain,p*1.72,lodFor(1.72,foot)).rg-.5;
+    vec3 gas=vec3(.38,.174,.060)*(1.+.56*cells.y+.20*detailCell.x);
+    if(hasStorm){
+      if(ray.y>0.)gas=textureLod(upperStorm,jet/34.+vec2(.48-drift,.44),lod).rgb*vec3(.33,.16,.095);
+      else gas=deckColour(uv,lod)*vec3(1.15,1.04,1.00);
     }
-    if(ray.y>0.)gas*=vec3(.52,.43,.44);
+    gas*=1.+.13*cells.y+.22*detailCell.x;
+    if(ray.y<0.){
+      vec2 lean=mat2(.791,.612,-.612,.791)*sunAxis.xz;
+      float cells1=textureLod(grain,(jet+.13*lean)*.41,lodFor(.41,foot)).r-.5;
+      if(hasStorm){
+        vec3 ahead=deckColour(uv+.006*lean,lod+.6)*vec3(1.15,1.04,1.);
+        gas*=clamp(1.+1.75*dot(gas-ahead,vec3(.32,.57,.11)),.60,1.40);
+      }
+      vec2 over=p+sunAxis.xz*(3.2/max(.25,sunAxis.y));
+      vec2 front=textureLod(grain,over*vec2(.0147,.0269)+vec2(.0011*seconds+.27,.43),1.).rg;
+      gas*=.90*clamp(1.+1.3*(cells.x-cells1),.50,1.55)*(1.06-.50*smoothstep(.47,.69,front.r*.72+front.g*.28));
+      // Lightning inside the water deck. Two storms, seconds apart, never near.
+      for(int i=0;i<2;i++){
+        float k=float(i),beat=seconds*.19+.47*k,turnOf=floor(beat),age=fract(beat)*5.3;
+        vec2 at=eye.xz+vec2(-7.+15.*speck(vec2(turnOf,k)),-6.-11.*speck(vec2(k+3.,turnOf)));
+        float flash=exp(-9.*age)+.55*exp(-17.*abs(age-.21));
+        vec2 away=p-at;
+        gas+=vec3(.66,.62,.90)*flash*exp(-dot(away,away)*.34)*(.35+1.3*smoothstep(-.1,.3,cells.x))*1.15;
+      }
+    }
     return max(gas,vec3(.004));
   }
   vec3 cloudscape(vec3 ray){
     vec3 eye=flightEye();
     eye.x+=.48;
-    eye.z-=.196*seconds;
+    eye+=flightPosition*.001;
     float pixel=max(.00002,max(length(dFdx(ray)),length(dFdy(ray))));
     float mu=max(0.,dot(ray,sunAxis));
-    vec3 horizon=vec3(.90,.445,.180)+vec3(1.05,.60,.235)*pow(mu,4.);
+    vec3 horizon=vec3(.66,.33,.130)+vec3(.80,.46,.18)*pow(mu,4.);
     vec3 back=mix(belts(ray,eye,pixel),horizon,exp(-abs(ray.y)*8.2));
-    // Distant anvils stand in the haze and hide the edge of the marched range.
-    vec2 b=ray.xz/max(.001,length(ray.xz));
-    for(int i=1;i>=0;i--){
-      float k=float(i);
-      float mass=textureLod(grain,b*(1.07+.71*k)+eye.xz*(.0047-.0026*k)+.41*k,0.).g;
-      float heads=textureLod(grain,b*(5.1+4.3*k)+eye.xz*.016,0.).r;
-      float curls=textureLod(grain,vec2(dot(b,vec2(19.,14.)),ray.y*17.),max(0.,log2(pixel*6400.))).g;
-      float top=-.030+(.92-.34*k)*squared(max(0.,mass-.31))+.050*(heads-.5)+.010*(curls-.5);
-      float body=smoothstep(-pixel,pixel,top-ray.y)*smoothstep(-.21,-.045,ray.y);
-      float lit=clamp(.24+1.6*(curls-.5)+4.4*(ray.y-.4*top)+.30*(1.-mu),0.,1.);
-      vec3 cloud=mix(vec3(.290,.108,.046),vec3(1.10,.69,.36),lit);
-      back=mix(back,mix(cloud,horizon,.46+.24*k),body*(.90-.14*k));
-    }
-    back+=vec3(.90,.57,.30)*pow(mu,26.)+vec3(1.,.72,.44)*9.*exp(-length(ray-sunAxis)*36.);
+    back=distant(back,ray,eye,pixel,horizon,
+      vec3(.11,.043,.017),vec3(.80,.45,.193),1.26);
+    back+=vec3(.70,.44,.23)*pow(mu,26.)+vec3(1.,.72,.44)*9.*exp(-length(ray-sunAxis)*36.);
     vec4 near0=banked(ray,eye,horizon);
     return near0.rgb+near0.a*back;
   }

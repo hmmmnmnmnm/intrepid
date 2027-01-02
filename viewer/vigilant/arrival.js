@@ -3,6 +3,7 @@
 // worked out here from that one distance. There is no jet, lamp or lift force
 // in this file and SCS never reads it.
 import * as T from 'three'
+import {yard} from './port-blocks.js'
 import {smooth} from './systems.js'
 
 // Half breadth by station, in metres. Reduced from the measured projection
@@ -79,13 +80,24 @@ function slab(ring,feet){
  return geometry
 }
 
+// The displaced sheet lifts at the wind wall. Leave the three narrow gates and
+// the carbon service gap open. Both ground dust and airborne cards use the
+// surveyed wall runs, so the shadow on the slab remains a separate effect.
+const windWall=`
+ float lee(vec2 p){
+   if(p.x>${(yard.wall+1.5).toFixed(3)})return 0.;
+   float span=0.;
+   ${yard.runs.map(([a,b])=>`span=max(span,smoothstep(${(a-.25).toFixed(3)},${(a+.25).toFixed(3)},p.y)*(1.-smoothstep(${(b-.25).toFixed(3)},${(b+.25).toFixed(3)},p.y)));`).join('\n   ')}
+   return span*(1.-smoothstep(${(yard.wall+.15).toFixed(3)},${(yard.wall+1.5).toFixed(3)},p.x));
+ }`
+
 const slabVertex=`
  attribute vec2 skirt,foot;
  uniform float ground;
- varying vec2 vSkirt,vFoot;
+ varying vec2 vSkirt,vFoot,vSlab;
  #include <fog_pars_vertex>
  void main(){
-   vSkirt=skirt;vFoot=foot;
+   vSkirt=skirt;vFoot=foot;vSlab=position.xz;
    vec4 mvPosition=viewMatrix*vec4(position.x,ground+position.y,position.z,1.);
    gl_Position=projectionMatrix*mvPosition;
    #include <fog_vertex>
@@ -94,8 +106,9 @@ const slabFragment=`
  uniform float clearance,gap,lift,drift;
  uniform vec3 litGrit;
  uniform sampler2D grit;
- varying vec2 vSkirt,vFoot;
+ varying vec2 vSkirt,vFoot,vSlab;
  #include <fog_pars_fragment>
+ ${windWall}
  // Cosine weighted share of the sky hidden by a level edge overhead.
  float hides(float x){return .5+.5*x*inversesqrt(1.+x*x);}
  void main(){
@@ -111,7 +124,7 @@ const slabFragment=`
      float n=.62*texture2D(grit,vec2(vSkirt.y,(vSkirt.x-drift)*.043)).r
             +.38*texture2D(grit,vec2(vSkirt.y*3.,(vSkirt.x-drift)*.112)+.37).g;
      float reach=2.+1.15*drift;
-     veil=.46*lift*smoothstep(.40,.78,n)*smoothstep(-13.,-2.,vSkirt.x)*(1.-smoothstep(.35*reach,reach,vSkirt.x));
+     veil=(1.-lee(vSlab))*.46*lift*smoothstep(.40,.78,n)*smoothstep(-13.,-2.,vSkirt.x)*(1.-smoothstep(.35*reach,reach,vSkirt.x));
    }
    float alpha=1.-(1.-shade)*(1.-veil);
    if(alpha<.004)discard;
@@ -124,6 +137,7 @@ const slabFragment=`
 // Loose grit carried by the displaced air. A puff moves with the distance
 // that air has travelled. Once the hull stops it coasts, thins and settles.
 const puffVertex=`
+ ${windWall}
  attribute vec4 spot,seed;
  uniform float ground,drift,lift,padDrift,padLift;
  uniform vec3 sun;
@@ -141,6 +155,10 @@ const puffVertex=`
    vec3 centre=vec3(spot.x,ground,spot.y);
    centre.xz+=spot.zw*d+vec2(-spot.w,spot.z)*(seed.z-.5)*life*mix(5.,.9,atFoot);
    centre.y+=size*(.3+.34*life*seed.y);
+   // Rise over the coping rather than travelling through solid concrete.
+   float wall=lee(centre.xz);
+   centre.y+=wall*(2.38+.5*size);
+   fade*=1.-.65*wall;
    float a=6.2832*seed.z+1.7*life*(seed.y-.5),c=cos(a),s=sin(a);
    vTurn=mat2(c,s,-s,c)*position.xy*2.;
    vec3 right=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);
@@ -153,6 +171,7 @@ const puffVertex=`
    #include <fog_vertex>
  }`
 const puffFragment=`
+ ${windWall}
  uniform sampler2D grit;
  uniform vec3 litGrit,dimGrit;
  uniform float ground;
@@ -166,6 +185,7 @@ const puffFragment=`
    float body=(1.-smoothstep(.18,1.,r+.7*(n.x-.5)+.25*(n.y-.5)))*(1.-smoothstep(.7,1.,r));
    // Thin out at the slab and close to the eye, where a flat card would show.
    float alpha=.42*vPuff.z*body*smoothstep(.02,.6,vAt.y-ground)*smoothstep(.8,4.5,distance(vAt,cameraPosition));
+   alpha*=1.-lee(vAt.xz)*(1.-smoothstep(2.34,2.6,vAt.y-ground));
    if(alpha<.003)discard;
    vec3 bulge=normalize(vec3(vTurn,sqrt(max(.04,1.-min(1.,r*r)))));
    float sunward=.5+.5*dot(bulge,vSun);

@@ -81,6 +81,7 @@ export function createSCS(s,fixtures,sys,flight){
    os.version++
  }
  function inhibit(){
+   if(s.track?.lost)return 'Hull lost · start a new watch'
    if(s.eva?.locked)return 'Recover the EVA team and repressurize the lock'
    if(!drive.run)return 'Start the engines first'
    if(s.landed||s.environment==='dock')return 'Leave the berth or docking station first'
@@ -94,6 +95,7 @@ export function createSCS(s,fixtures,sys,flight){
    return ''
  }
  function permitted(env){
+   if(s.track?.lost)return 'Hull lost · start a new watch'
    if(s.eva?.locked)return 'Finish the EVA cycle first'
    if(env===s.environment)return ''
    if(departureReason(gates))return departureReason(gates)
@@ -131,7 +133,8 @@ export function createSCS(s,fixtures,sys,flight){
    if(demand&&os.defence)os.fullLoad=Math.round((os.fullLoad+dt)*10)/10
    else os.fullLoad=0
    const services=warp?ship.cruise:demand||os.defence?40:ship.watch
-   drive.power=demand?Math.min(ship.torch,os.capacity-services-os.defence):0
+   const available=Math.floor(ship.torch*(s.track?.hull??100)/100)
+   drive.power=demand?Math.min(available,os.capacity-services-os.defence):0
    // One paired bed feed is sufficient for manoeuvring. At low bus
    // power the governor derates thrust, avoiding unbounded mass flow.
    const mass=ship.dry+os.propellant
@@ -146,8 +149,8 @@ export function createSCS(s,fixtures,sys,flight){
    if(dt){
      const units=os.units
      const feeds=os.beds
-     const burn=drive.flow?draw(os,dt*drive.flow/1000)*1000/drive.flow:0
-     drive.deltaV+=drive.g*ratings.g*burn
+     // Standalone plant studies have no flight clock.
+     if(!s.track&&drive.flow)drive.deltaV+=drive.g*ratings.g*draw(os,dt*drive.flow/1000)*1000/drive.flow
      const kg=os.power*ratings.kgGWh*dt/3600/(os.units||1)
      os.rods=0
      for(const id of plants){
@@ -176,11 +179,11 @@ export function createSCS(s,fixtures,sys,flight){
        os.air=true;os.trip='Return air restored · reserve at 80%';os.version++
      }
    }
-   os.alert=os.trip||(hold&&'Burn held · '+hold)||(s.watch.clearance&&'Crew override · '+crewHazard(s))||(!os.units?'Emergency power':!os.air?'Air return isolated':!os.supply?'Water supply isolated':
+   os.alert=os.trip||s.track?.warning||(hold&&'Burn held · '+hold)||(s.watch.clearance&&'Crew override · '+crewHazard(s))||(!os.units?'Emergency power':!os.air?'Air return isolated':!os.supply?'Water supply isolated':
      os.cassette>29.7+1e-8?'Exchange toilet cassette':os.waste>149.7?'Grey tank full':!os.recovery?'Recovery isolated':!os.sample?'Sample hold · return closed':
      !os.branches.P||!os.branches.S?'Water branch isolated':
      os.rods<=floor.diamond+1e-9?'Diamond reserve · '+(os.override.diamond?'released':'held for essential loads'):os.propellant<=floor.propellant?'Propellant reserve · '+(os.override.propellant?'released':'held'):os.heat>=90?'High heat':os.driveLock||(!os.beds?'All feeds isolated':
-     os.offline?fittingLabel(os.service.held.at(-1))+' · Tag held'+(os.offline>1?' + '+(os.offline-1):''):os.capacity<1800?'Reduced converter capacity':os.area<1800?'Reduced cooling area':os.beds<14?'Reduced bed supply':''))
+     os.offline?fittingLabel(os.service.held.at(-1))+' · Tag held'+(os.offline>1?' + '+(os.offline-1):''):os.capacity<1800?'Reduced converter capacity':os.area<1800?'Reduced cooling area':os.beds<14?'Reduced bed supply':s.track?.hull<100?'Hull '+s.track.hull+'% · drive limited':''))
  }
  const running=new Set()
  function stop(id){
@@ -278,6 +281,14 @@ export function createSCS(s,fixtures,sys,flight){
    const [id,value]=command.split(':')
    if(Object.hasOwn(os.fixtures,id))return appliance(id,value)
    switch(id){
+     case 'trial':{
+       if(!s.track?.free)return 'Select a free flight location'
+       if(value==='slow'&&s.track.slow)return s.track.order(value,s.attitude)
+       if(drive.setting)return 'Coast before setting trial conditions'
+       const reason=inhibit()||flightLock(s,source)||crewHold(s)
+       if(reason)return reason
+       return s.track.order(value,s.attitude)
+     }
      case 'cassette':
        if([...running].some(id=>id.startsWith('toilet')))return 'Wait for flushing to finish'
        exchange(os);break
@@ -368,6 +379,7 @@ export function createSCS(s,fixtures,sys,flight){
  }
  let elapsed=0
  function command(action){
+   if(s.track?.lost)return 'Hull lost · start a new watch'
    let reason
    if(action.startsWith('bridge:')){
      const [,id,dir]=action.split(':')
@@ -380,11 +392,41 @@ export function createSCS(s,fixtures,sys,flight){
    return reason
  }
  function tick(dt){
+   if(s.track?.lost)return
    if(!dt){supervise(0);return}
-   elapsed+=dt
-   while(elapsed>=.1-1e-9){
-     elapsed-=.1;os.time+=.1
-     hotel(.1);supervise(.1);testTick(os,s.order)
+   // Advance with the delivered acceleration up to each plant boundary.
+   // This preserves the 10 Hz load budget without quantising ship motion.
+   while(dt>1e-10){
+     let step=Math.min(.1-elapsed,dt)
+     const t=s.track,flow=drive.flow/1000,feeds=os.beds
+     // A burn may end between plant samples, at a feed limit or at contact.
+     // Cap travel before advancing, then charge only for the interval flown.
+     if(t&&flow){
+       if(!os.override.propellant)step=Math.min(step,(os.propellant-floor.propellant)/flow)
+       for(const id of beds)if(os.feeds[id]&&os.stock[id]>0)
+         step=Math.min(step,os.stock[id]*feeds/flow)
+     }
+     const before=t?.time
+     const hit=t?.advance(step,drive.g*ratings.g,s.attitude)
+     if(hit)step=t.time-before
+     if(t&&flow){
+       const consumed=draw(os,flow*step)
+       drive.deltaV+=drive.g*ratings.g*consumed/flow
+       if(!hit&&(feeds!==os.beds||reserveStop(os)))supervise(0)
+     }
+     elapsed+=step;dt-=step
+     if(hit){
+       coast(s);drive.run=false;gates.battery.open=false
+       os.bridge.pulse=null;flight?.release()
+       os.trip=hit.target+' impact · '+hit.zone+' · hull '+s.track.hull+'%'
+       s.watch.alarm++;os.version++
+       supervise(0)
+       if(s.track.lost)return
+     }
+     if(elapsed>=.1-1e-9){
+       elapsed=0;os.time+=.1
+       hotel(.1);supervise(.1);testTick(os,s.order)
+     }
    }
  }
  distribution();supervise(0)

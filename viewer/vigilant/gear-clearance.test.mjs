@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {fitHardpoints} from './hardpoints.js'
 import {Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
@@ -13,6 +14,46 @@ test('landing gear clears the lower R2 and B6 mounts at any rotation without the
     .parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'')
   scene.updateMatrixWorld(true)
   assert.deepEqual(scene.children.map(n=>n.name).sort(),Object.keys(spec.groups).sort())
+  // Fit the same hardware that the viewer puts on the moving carriers.
+  // Include every fitting in the all-angle gear clearance proof below.
+  const fit=fitHardpoints(scene,spec)
+  assert.equal(fitHardpoints(scene,spec),fit)
+  assert.equal(Object.keys(fit.mounts).length,16)
+  for(const [id,skips] of Object.entries(fit.mounts))assert.deepEqual(skips,[],id)
+  assert.equal(fit.pads,14*2*spec.feet.length)
+  const batches=new Map(),materials=new Set()
+  let triangles=0
+  for(const group of scene.children){
+    const tag=spec.groups[group.name]
+    const added=group.children.filter(m=>m.isMesh&&m.name.startsWith('Hardpoint / '))
+    const expected=tag.mount?(tag.move.length===1||tag.mount.startsWith('R')):
+      tag.gate==='gear'?Math.abs(tag.move[0][3]+4.8)<.01:null
+    if(expected!==null)assert.equal(added.length,Number(expected),group.name)
+    assert.ok(added.length<=1,group.name)
+    for(const m of added){
+      assert.equal(m.userData.passive,true)
+      assert.equal(m.matrixAutoUpdate,false)
+      const g=m.geometry
+      assert.ok(g.boundingSphere.radius>0&&Number.isFinite(g.boundingSphere.radius))
+      assert.ok(!g.boundingBox.isEmpty())
+      for(const a of Object.values(g.attributes))assert.ok(a.array.every(Number.isFinite),group.name)
+      for(const i of g.index.array)if(i>=g.attributes.position.count)assert.fail(group.name+' index out of range')
+      assert.ok(m.matrixWorld.elements.every((v,i)=>Math.abs(v-scene.matrixWorld.elements[i])<1e-6))
+      batches.set(group.name,m)
+      triangles+=g.index.count/3
+      materials.add(m.material)
+    }
+  }
+  assert.equal(batches.size,fit.meshes)
+  assert.equal(materials.size,1)
+  assert.equal(triangles,fit.triangles)
+  assert.ok(triangles>0&&triangles<300000)
+  const [material]=materials
+  assert.equal(material.roughnessMap,material.metalnessMap)
+  let releases=0
+  material.roughnessMap.addEventListener('dispose',()=>releases++)
+  fit.dispose()
+  assert.equal(releases,1)
   const groups=gate=>scene.children.filter(n=>spec.groups[n.name].gate===gate)
   const moves=n=>spec.groups[n.name].move
   const point=new Vector3()

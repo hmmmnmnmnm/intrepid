@@ -3,14 +3,18 @@
 // position, normal, paint, finish and a place on a single printed sheet.
 // Dimensions are metres, x starboard, z aft, with y=0 at the concrete.
 import * as T from 'three'
-import {houseShift,boomSite} from './port-blocks.js'
+import {houseShift,boomSite,yard,yardBays} from './port-blocks.js'
 
 export const lampCount=24
 // Lamp channels. One uniform array drives every state light in the port, so a
 // coupling or a door never uploads geometry and never adds a scene light.
 export const lamp={
  steady:0,waterOn:1,waterOff:2,carbonOn:3,carbonOff:4,
- open:5,shut:11, // six consecutive seals each, in the order of the shore board
+ // Six consecutive seals each, in the order of the shore board. OPEN lights
+ // only at proved full travel and SHUT only when sealed. Both stay dim while
+ // a seal is requested, in transit or closing, as on the coupling faces.
+ open:5,shut:11,
+ // Mast is the battery flasher on the works barriers. It is scenery.
  tug:17,rod:18,mast:19,hold:20,clear:21,wand:22,service:23
 }
 
@@ -333,6 +337,14 @@ export function printSheet(){
      ctx.globalAlpha=.25;ctx.fillRect(10,56+i*25,w-20,1);ctx.globalAlpha=1
    })
  })
+ // Ten stencil figures in one strip. Wall panels, bays, lockers and cases
+ // take their numbers from it one glyph at a time.
+ sheet('digits',400,60,(w,h)=>{for(let i=0;i<10;i++)words(String(i),20+i*40,h/2,56,34,'#fff')})
+ sheet('gse',280,60,(w,h)=>words('GSE STORE',w/2,h/2,52,268,'#fff'))
+ sheet('cure',300,60,(w,h)=>{fill(w,h,gold);words('SLAB CURING · KEEP OFF',w/2,h/2,38,284,ink)})
+ sheet('fire',220,60,(w,h)=>{fill(w,h,'#9c3327');words('FIRE POINT',w/2,h/2,46,204,ivory)})
+ sheet('stores',300,60,(w,h)=>words('STORES LAYDOWN',w/2,h/2,50,288,'#fff'))
+ sheet('hose2',256,60,(w,h)=>{fill(w,h,ivory);words('HOSE 2 · SEAL OUT · DO NOT FIT',w/2,h/2,30,240,ink,600)})
  const texture=new T.CanvasTexture(canvas)
  texture.colorSpace=T.SRGBColorSpace;texture.premultiplyAlpha=true;texture.anisotropy=4
  return {texture,region}
@@ -398,7 +410,7 @@ function patch(material,paint,uniforms,key){
 // Joints, damp, grit, contact shade, tyre marks and pools of lamplight share
 // one thin film over the existing floor. Premultiplied output can darken and
 // light in the same draw. Kinds: 0 slabs, 1 contact, 2 pool, 3 tyres,
-// 4 repair, 5 soft shade, 6 spill.
+// 4 repair, 5 soft shade, 6 spill, 7 recast bay.
 const filmVertex=`
  attribute vec4 spot;
  attribute vec3 tone;
@@ -455,8 +467,14 @@ const filmFragment=`
      dark=k*(vTone.z+.5*(1.-smoothstep(.014,.022+wide.x,m)))*smoothstep(0.,.01+wide.x,m)*(.84+.3*fine.g);
    }else if(kind<5.5){
      dark=k*exp(-2.6*r2)*max(0.,1.-r2);
-   }else{
+   }else if(kind<6.5){
      dark=k*(1.-smoothstep(.42,.86,sqrt(r2)+.55*(fine.r-.5)+.4*(broad.g-.5)));
+   }else{
+     // A bay cast later than its neighbours: paler, with a sealed saw cut.
+     vec2 e=(1.-abs(q))*vTone.xy;
+     float m=min(e.x,e.y),body=smoothstep(0.,.012+wide.x,m);
+     dark=.5*k*body*(1.-smoothstep(.016,.026+wide.x,m));
+     add=vec3(.055,.052,.047)*k*vTone.z*body*(.7+.5*fine.g)*(.82+.36*broad.r);
    }
    float clear=exp(-haze*haze*vReach*vReach);
    gl_FragColor=vec4(add,min(.86,dark))*clear;
@@ -496,6 +514,10 @@ export function filmStock(){
    pool(x,z,r,hex,strength=.5,channel=0,d=r){
      const c=new T.Color(hex)
      return stock.rect(x,z,2*r,2*d,2,strength,[c.r,c.g,c.b],{channel})
+   },
+   // Kind 7. A recast bay, lighter by the given gain and cut at its edge.
+   fresh(x,z,w,d,strength=.9,gain=1){
+     return stock.rect(x,z,w,d,7,strength,[w/2,d/2,gain])
    },
    // Two wheel marks along a route, dying away towards both ends.
    tyres(points,track=1.12,width=.2,strength=.5,closed=false){
@@ -603,6 +625,35 @@ export function layApron({region},spec,track){
  corners(5.1,72.1,1.8,1.6,.34,.05)
  // Old paint, half removed when the lane moved.
  kit.marking(0x7c7f80,1).stripe(20.9,-5.5,20.9,9.5,.14).stripe(-20.6,24,-20.6,37,.14)
+ // The equipment bay that stood on the pad before the yard was built.
+ line([[-26.2,5.4],[-19.6,5.4],[-19.6,13.6],[-26.2,13.6],[-26.2,5.4]],.12)
+
+ // Port yard. Bays are numbered from the bow on the aisle side and the aisle
+ // runs into the older marks that lead to the carbon set. Each gate has a
+ // marked way through the lee bays.
+ const digit=k=>{const [a,b,c,d]=region.digits,w=(c-a)/10;return [a+k*w,b,a+(k+1)*w,d]}
+ const edge=yard.wall-3.6
+ const gates=yard.runs.slice(1).map(([a],i)=>[yard.runs[i][1],a]).filter(([a,b])=>b-a<3)
+ kit.marking(chalk,1)
+ for(const z of yardBays)for(const s of [-1,1]){
+   const v=z+s*(yard.panel/2-.3)
+   kit.stripe(edge,v,edge+.7,v,.07).stripe(edge,v,edge,v-s*.7,.07)
+ }
+ for(const [a,b] of gates)for(const v of [a+.16,b-.16])kit.stripe(yard.wall-.25,v,edge-.75,v,.07)
+ // Crew have priority where their route crosses tug 14's lane.
+ for(let i=0;i<5;i++)kit.stripe(35.6+i*.9,1.84,35.6+i*.9,2.96,.45)
+ kit.marking(chalk,0)
+ yardBays.forEach((z,i)=>{
+   kit.stencil(edge-.32,z-.17,.28,.42,digit(Math.floor((i+1)/10)),-Math.PI/2).stencil(edge-.32,z+.17,.28,.42,digit((i+1)%10),-Math.PI/2)
+ })
+ for(const [a,b] of gates)kit.stencil(yard.wall-2.2,(a+b)/2,.68,.91,region.walk,Math.PI/2)
+ kit.marking(route,1)
+ for(const s of [-1.9,1.9])dash([[yard.aisle+s,-17],[yard.aisle+s,34.6]],.1,1.8,1.8)
+ kit.marking(route,0).stencil(yard.aisle,-18.6,3.1,.66,region.gse,Math.PI).stencil(yard.aisle,-14.4,.8,1.05,region.arrow,Math.PI).stencil(yard.aisle,30.2,.8,1.05,region.arrow,Math.PI)
+ // The bay under cure keeps a dashed margin outside its boards.
+ const [cx,cz]=yard.recast
+ kit.marking(warn,1)
+ dash([[cx-4.55,cz-3.8],[cx+4.55,cz-3.8],[cx+4.55,cz+3.8],[cx-4.55,cz+3.8],[cx-4.55,cz-3.8]],.09,.7,.7)
 
  film.rect(0,42,136,176,0,.98)
  // arrival.js projects the keel and all six pads using their live clearance.
@@ -614,5 +665,15 @@ export function layApron({region},spec,track){
  film.tyres([[36.2,38],[34.6,42],[33.9,46],[34.2,52],[35.4,60],[35.9,74],[35.2,92]],1.5,.26,.36)
  film.tyres([[-38,30],[-37.2,36],[-36.6,40],[-36.3,46]],1.5,.26,.44)
  for(const [x,z,w,d,k] of [[28.6,47.1,2.6,1.5,.62],[31.7,44.1,1.3,1.9,.5],[38.1,-1.2,1.2,1.9,.6],[6.9,73.4,.9,.7,.5],[-31.4,44.5,2.2,1.2,.45],[12.4,8,.8,1.3,.35],[46.6+houseShift,-9.6,1.5,1.1,.6]])film.rect(x,z,w,d,6,k)
+ // Keep the fresh repair under the blankets, outside the lead-in paint.
+ // Older repairs lie on the slab grid.
+ film.fresh(cx,cz,7.5,6,.9,1)
+ for(const [i,j,g] of [[-2,-1,.75],[-1,1,.5],[1,3,.7],[-2,6,.8],[2,9,.6],[-1,12,.9],[3,-3,.7],[-4,4,.55],[3,13,.6],[-3,15,.7],[-5,1,.8],[-5,10,.6],[4,7,.5]])film.fresh((i+.5)*7.5,(j+.5)*6,7.5,6,.9,g)
+ for(const [x,z,w,d,v] of [[-37.4,1.2,3.1,4.6,.12],[-33.2,19.4,2.2,2.8,.1],[-12.6,-15.4,4.2,2.6,.1],[26.4,31.2,2.8,3.4,.12],[-24.6,52.8,3.4,2.4,.1],[-36.8,62.4,2.6,3.8,.11]])film.rect(x,z,w,d,4,.9,[w/2,d/2,v])
+ // Yard traffic: the aisle, one cart backed into its bay, drips where
+ // plant is parked and slurry washed off the new bay.
+ film.tyres([[-37,-27],[-37.1,-14],[-37.2,0],[-37.1,14],[-37.5,25],[-38,31]],1.5,.26,.5)
+ film.tyres([[-37.1,9.2],[-36.3,11.4],[-34.9,12.6],[-32.7,12.875]],1.12,.2,.5)
+ for(const [x,z,w,d,k] of [[-32.9,12.9,1.6,1.3,.55],[-32.5,-11.2,1.3,1,.4],[-36.9,-4.8,1.1,1.7,.45],[-40.4,9.6,1.5,1.1,.4],[-17.4,-5.1,1.5,.9,.5],[-32.8,32.6,1.8,1.3,.35],[-32.7,54.3,1.6,1.2,.35]])film.rect(x,z,w,d,6,k)
  return {paint:kit.build(),film}
 }

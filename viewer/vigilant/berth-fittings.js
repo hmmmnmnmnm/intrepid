@@ -166,7 +166,7 @@ function rewind(g){
  }
 }
 
-function weld(list){
+export function weld(list){
  let n=0
  for(const g of list)n+=g.attributes.position.count
  const out=new T.BufferGeometry()
@@ -181,6 +181,292 @@ function weld(list){
  return out
 }
 
+// ---------------------------------------------------------------- soft goods
+// Cloth, bags and turned vessels, cut in millimetres like a die. A loom only
+// shades: white where the cloth lies open, grey down in a fold. The finish
+// pass hands that to the lights as occlusion, so colour belongs to the
+// material. The first word of each name picks its weave in stock.js.
+export const STOW={
+ 'linen.cream':0xd6d0bd,'linen.navy':0x2a3850,'blanket.ochre':0xb47d2c,'blanket.char':0x3b4043,
+ 'leather.tan':0x8b5b37,'oat.ash':0xc29a63,'carrot.fresh':0xd56d27,'ice.enamel':0xe2ded0
+}
+export function loom(){
+ const P=[],N=[],C=[]
+ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+ const unit=v=>{const l=Math.hypot(v[0],v[1],v[2]);return l>1e-9?[v[0]/l,v[1]/l,v[2]/l]:[0,0,1]}
+ const put=(p,n,s)=>{P.push(p[0]*.001,p[1]*.001,p[2]*.001);N.push(n[0],n[1],n[2]);C.push(s,s,s)}
+ const quad=(p,n,s)=>{for(const k of [0,1,2,0,2,3])put(p[k],n[k],s[k])}
+ // rows[i][j] is a point. loop closes each row into a ring and turns the
+ // skin outward. back gives a sheet its other side and a hem all round.
+ function skin(rows,o={}){
+  const R=rows.length,M=rows[0].length,loop=!!o.loop,t=o.back||0,gain=o.gain??.1,base=o.base??.95,tone=o.tone??1
+  const W=loop?M:M-1,sum=rows.map(r=>r.map(()=>[0,0,0])),mid=[0,0,0]
+  for(const r of rows)for(const p of r)for(let k=0;k<3;k++)mid[k]+=p[k]/(R*M)
+  let vol=0
+  for(let i=0;i<R-1;i++)for(let j=0;j<W;j++){
+   const j1=(j+1)%M,a=rows[i][j],b=rows[i][j1],c=rows[i+1][j1],d=rows[i+1][j],n=cross(sub(c,a),sub(d,b))
+   vol+=dot(n,sub([(a[0]+c[0])/2,(a[1]+c[1])/2,(a[2]+c[2])/2],mid))
+   for(const q of [sum[i][j],sum[i][j1],sum[i+1][j1],sum[i+1][j]])for(let k=0;k<3;k++)q[k]+=n[k]
+  }
+  const flip=o.flip??(loop&&vol<0),sg=flip?-1:1,nor=[],rear=[],fs=[],bs=[]
+  for(let i=0;i<R;i++){
+   nor.push([]);rear.push([]);fs.push([]);bs.push([])
+   for(let j=0;j<M;j++){
+    const p=rows[i][j],n=unit(sum[i][j]).map(v=>v*sg)
+    const jl=loop?(j+M-1)%M:Math.max(0,j-1),jr=loop?(j+1)%M:Math.min(M-1,j+1)
+    // How far the neighbours stand proud of this point: a fold's depth.
+    let h=0
+    for(const e of [rows[Math.max(0,i-1)][j],rows[Math.min(R-1,i+1)][j],rows[i][jl],rows[i][jr]])h+=dot(sub(e,p),n)/4
+    const dim=tone*(o.dim?o.dim(p,i,j):1)
+    nor[i].push(n);rear[i].push([p[0]-n[0]*t,p[1]-n[1]*t,p[2]-n[2]*t])
+    fs[i].push(dim*Math.min(1,Math.max(.45,base-gain*h)));bs[i].push(dim*Math.min(1,Math.max(.45,base+gain*h)))
+   }
+  }
+  for(let i=0;i<R-1;i++)for(let j=0;j<W;j++){
+   const j1=(j+1)%M,k=[[i,j],[i,j1],[i+1,j1],[i+1,j]]
+   if(flip)k.reverse()
+   quad(k.map(([a,b])=>rows[a][b]),k.map(([a,b])=>nor[a][b]),k.map(([a,b])=>fs[a][b]))
+   if(!t)continue
+   k.reverse()
+   quad(k.map(([a,b])=>rear[a][b]),k.map(([a,b])=>nor[a][b].map(v=>-v)),k.map(([a,b])=>bs[a][b]))
+  }
+  if(!t)return
+  const edge=(u,v,q)=>{
+   const p0=rows[u[0]][u[1]],p1=rows[v[0]][v[1]],p2=rear[v[0]][v[1]],p3=rear[u[0]][u[1]]
+   let m=unit(cross(sub(p1,p0),sub(p3,p0)))
+   const s=.9*Math.min(fs[u[0]][u[1]],fs[v[0]][v[1]]),out=dot(m,sub(p0,rows[q[0]][q[1]]))>=0
+   if(!out)m=m.map(x=>-x)
+   quad(out?[p0,p1,p2,p3]:[p0,p3,p2,p1],[m,m,m,m],[s,s,s,s])
+  }
+  for(let j=0;j<W;j++){const j1=(j+1)%M;edge([0,j],[0,j1],[1,j]);edge([R-1,j],[R-1,j1],[R-2,j])}
+  if(!loop)for(let i=0;i<R-1;i++){edge([i,0],[i+1,0],[i,1]);edge([i,M-1],[i+1,M-1],[i,M-2])}
+ }
+ // f(u,v) over the unit square. u runs across the cloth, v along it.
+ const sheet=(nu,nv,f,o={})=>skin(Array.from({length:nv},(_,i)=>Array.from({length:nu},(_,j)=>f(j/(nu-1),i/(nv-1)))),{back:2.5,...o})
+ // (height, radius) pairs turned about an axis through x, y, z.
+ function lathe(x,y,z,profile,n=20,o={}){
+  const ax=o.axis||'z'
+  skin(profile.map(([h,r])=>Array.from({length:n},(_,j)=>{
+   const a=2*Math.PI*j/n,c=r*Math.cos(a),s=r*Math.sin(a)
+   return ax==='x'?[x+h,y+c,z+s]:ax==='y'?[x+s,y+h,z+c]:[x+c,y+s,z+h]
+  })),{loop:true,gain:.03,...o})
+ }
+ // Folded cloth or a filled case: a full rounded edge, w by l, t thick,
+ // standing on z. Its foot is shaded where it bears on what is under it.
+ function slab(x,y,z,w,l,t,turn=0,o={}){
+  const n=o.n||24,c=Math.cos(turn),s=Math.sin(turn),pw=o.square??.42,lump=o.lump||(()=>0)
+  const k=a=>Math.sign(a)*Math.pow(Math.abs(a),pw)
+  const ring=(f,g,q)=>Array.from({length:n},(_,j)=>{
+   const a=2*Math.PI*j/n,u=(w/2+g)*f*k(Math.cos(a)),v=(l/2+g)*f*k(Math.sin(a))
+   return [x+u*c-v*s,y+u*s+v*c,z+q*t+(q>.9?lump(u,v):0)]
+  })
+  skin([ring(.02,-9,0),ring(.8,-9,0),ring(1,-9,.02),ring(1,-2,.16),ring(1,0,.5),ring(1,-2,.84),ring(1,-9,.98),
+        ring(.8,-9,1),ring(.45,-9,1),ring(.02,-9,1)],{loop:true,gain:.05,dim:p=>p[2]<z+.1*t?.6:1,...o})
+ }
+ // Webbing along a path, with its width lying along `across`.
+ function band(path,width,t,across=[1,0,0],o={}){
+  const A=unit(across).map(v=>v*width/2)
+  skin(path.map((p,i)=>{
+   const d=unit(sub(path[Math.min(path.length-1,i+1)],path[Math.max(0,i-1)])),m=unit(cross(d,A)).map(v=>v*t/2)
+   return [[1,1],[-1,1],[-1,-1],[1,-1]].map(([e,f])=>[p[0]+e*A[0]+f*m[0],p[1]+e*A[1]+f*m[1],p[2]+e*A[2]+f*m[2]])
+  }),{loop:true,gain:0,...o})
+ }
+ // Round stock through points, with one radius or one for each point.
+ function tube(path,r,n=10,o={}){
+  let a=null
+  skin(path.map((p,i)=>{
+   const d=unit(sub(path[Math.min(path.length-1,i+1)],path[Math.max(0,i-1)]))
+   a=a?unit(sub(a,d.map(v=>v*dot(a,d)))):unit(cross(d,Math.abs(d[2])<.9?[0,0,1]:[1,0,0]))
+   const b=cross(d,a),q=Array.isArray(r)?r[i]:r
+   return Array.from({length:n},(_,j)=>{
+    const w=2*Math.PI*j/n,c=q*Math.cos(w),s=q*Math.sin(w)
+    return [p[0]+a[0]*c+b[0]*s,p[1]+a[1]*c+b[1]*s,p[2]+a[2]*c+b[2]*s]
+   })
+  }),{loop:true,gain:.03,...o})
+ }
+ function build(){
+  const g=new T.BufferGeometry()
+  for(const [key,data] of [['position',P],['normal',N],['color',C]])g.setAttribute(key,new T.Float32BufferAttribute(data,3))
+  return g
+ }
+ return {skin,sheet,lathe,slab,band,tube,build}
+}
+
+// One cutter for each finish: a loom for soft shapes, a die for square ones.
+// Die parts cut for a stowage material are white. The material colours them.
+export function cutters(){
+ const made=new Map()
+ const cut=key=>{
+  if(!made.has(key)){
+   const l=loom(),q=die()
+   made.set(key,{...l,plate:q.plate,round:q.round,wire:q.wire,parts:[l.build,q.build]})
+  }
+  return made.get(key)
+ }
+ cut.each=fn=>{
+  for(const [key,c] of made)for(const part of c.parts){
+   const g=part()
+   if(g.attributes.position.count)fn(key,g)
+   else g.dispose()
+  }
+ }
+ return cut
+}
+
+// Hang soft goods on a deck root, one mesh for each material aboard. A later
+// fitting joins the same mesh. Every geometry arrives in the root's frame.
+export function stow(root,like,soft){
+ for(const [key,list] of soft){
+  if(!list.length)continue
+  const name='stowage • '+key,old=root.getObjectByName(name)
+  if(old){old.geometry=weld([old.geometry,...list]);continue}
+  const mesh=new T.Mesh(weld(list),new T.MeshStandardMaterial({color:STOW[key]??0x8a8a86,vertexColors:true,metalness:0,roughness:.86}))
+  mesh.name=name;mesh.material.name=key
+  if(like){
+   mesh.castShadow=like.castShadow;mesh.receiveShadow=like.receiveShadow
+   mesh.layers.mask=like.layers.mask
+  }
+  root.add(mesh)
+ }
+}
+
+// ------------------------------------------------------------ what they left
+// Bed frame: x aft from the middle of the mattress, y outboard, z up from the
+// rim. The cover is the one crew_fit lays, slept in or squared away, so what
+// rests on it neither floats nor cuts it. Bunk five is stripped to the foam.
+const SLEPT=[.35,1,0,0,-1,.35],WHITE=0xffffff
+const ease=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
+const bump=(x,w)=>Math.exp(-(x/w)*(x/w))
+function cover(d,n){
+ const am=SLEPT[n-1]
+ return (x,y)=>{
+  if(am<0)return 147
+  const u=d*y*.001,s=36.531+x*.001,inb=Math.min(1,Math.max(0,.5-.5*y/445))
+  let q=.168-.024*ease(.392,.447,Math.abs(u))-.013*ease(.35,1,2*inb-1)*bump(s-36.52,.24)
+  const start=36.03+.10*am,loose=am*(1-ease(start,start+.45,s))
+  const wave=.5+.5*Math.sin(2*Math.PI*(s+.21*u*d)/.094+1.5*Math.sin(8.3*u+1))
+  q+=.021*loose*wave*wave*(.35+.65*inb)+.004*am*Math.sin(17*u+3.1)*bump(s-36.66,.13)
+  q+=.034*am*am*bump(s-36.325+.02*Math.sin(6*u),.033)*(.3+.7*inb)
+  for(const b of [36.40,37.25]){
+   q-=(.011+.007*am)*bump(s-b,.031)
+   q+=(.005+.005*am)*(bump(s-b-.072,.033)+bump(s-b+.072,.033))
+  }
+  return q*1000
+ }
+}
+
+// Something thrown over the lee rail from the bunk. The tube is 22 mm at
+// y -467, z 272. It hangs L down the aisle side, 17 mm inside the rim face
+// and 24 mm from the nearest shutter leaf, then falls back across the cover.
+function drape(S,key,Z,x0,w,L,B,ph,o={}){
+ const yr=-467,zr=272,R=14.5,land=yr+R+70
+ const at=(u,v)=>{
+  const x=x0+(u-.5)*w*(1+.03*Math.sin(7*v+ph))+(o.skew||0)*Math.max(0,1-v/.38)
+  let y,z
+  if(v<.38){
+   const q=1-v/.38,fold=Math.sin(2*Math.PI*(o.folds||3.2)*u+ph+1.3*Math.sin(3*u+ph))
+   y=yr-R-(3+5*(.5+.5*fold))*Math.pow(q,.6)-(o.rib&&q>.88?.8*Math.sin(u*w*.9):0)
+   z=zr-(L+14*Math.sin(4.4*u+2*ph)*q)*q
+  }else if(v<.5){
+   const a=Math.PI*(v-.38)/.12
+   y=yr-R*Math.cos(a);z=zr+R*Math.sin(a)
+  }else if(v<.66){
+   const q=(v-.5)/.16
+   y=yr+R+70*q*q;z=zr+(Z(x,land)+5-zr)*(1-(1-q)*(1-q))
+  }else{
+   const q=(v-.66)/.34
+   y=land+B*(1+.2*Math.sin(3.3*u+ph))*q;z=Z(x,y)+5+1.6*Math.sin(.05*x+9*q+ph)*q
+  }
+  return [x,y,z]
+ }
+ S(key).sheet(Math.max(6,Math.round(w/15)),36,at,{gain:.12})
+ return at
+}
+
+// A bound book lying shut. The boards stand proud of a paler block.
+function book(S,key,x,y,z,w,l,t){
+ S('linen.cream').plate(x+3,y,z+t-2,w-6,l-5,t-4,WHITE,1.5)
+ for(const q of [2.2,t])S(key).plate(x,y,z+q,w,l,2.2,WHITE,3)
+}
+
+// Six people, six ways of leaving a bunk. Everything aft of the ladder, clear
+// of both belts, the folded spare blanket, the lamps and the call keys.
+function dress(B,S,d,n){
+ const Z=cover(d,n)
+ if(n===1){
+  // Bell. Her towel on the rail, the throw she knitted and the book she is in.
+  const at=drape(S,'linen.cream',Z,250,380,200,170,.4)
+  for(const v of [.04,.075])S('blanket.ochre').sheet(26,2,(u,q)=>{const p=at(u,v+.014*q);return [p[0],p[1]-1.4,p[2]]},{back:0,gain:0})
+  const z=Z(215,150)-4
+  S('blanket.ochre').slab(215,150,z,310,250,34,.05,{lump:u=>3*Math.sin(.05*u)})
+  S('blanket.ochre').slab(222,156,z+31,296,238,30,.03,{lump:u=>3*Math.sin(.045*u+1)})
+  book(S,'linen.navy',200,150,z+62,132,186,24)
+ }else if(n===2){
+  // Okoro has just gone on watch. The jersey went over the rail on the way.
+  drape(S,'linen.navy',Z,300,350,186,210,1.7,{rib:true})
+  drape(S,'linen.navy',Z,528,92,205,46,.3,{rib:true,folds:1.4,skew:26})
+  // Chart tube under two loops against the lining, and yesterday's shirt.
+  const zc=Z(350,392)+28
+  S('oat.ash').lathe(40,392,zc,[[0,29],[0,31],[620,31],[620,29]],18,{axis:'x'})
+  for(const x of [34,666])B.round(x,392,zc,33,12,0x141618,20,'x')
+  for(const x of [160,520])S('blanket.char').lathe(x,392,zc,[[0,31.6],[0,33.2],[22,33.2],[22,31.6]],18,{axis:'x'})
+  S('linen.cream').slab(150,60,Z(150,60)-3,250,205,24,.32,{lump:(u,v)=>2.5*Math.sin(.06*u+.04*v)})
+ }else if(n===3){
+  // Tan squares it away: coverall, two shirts, cap and the service book.
+  const z=Z(200,0)-4
+  S('blanket.char').slab(200,0,z,330,262,36)
+  S('linen.cream').slab(200,0,z+34,318,250,24)
+  S('linen.cream').slab(200,0,z+56,318,250,22)
+  S('linen.navy').slab(128,0,z+77,150,92,34,0,{square:.55})
+  book(S,'blanket.char',284,0,z+77,132,186,20)
+ }else if(n===4){
+  // Sen. Work shirt on the rail, the canvas roll and a pair of hide gloves.
+  drape(S,'blanket.char',Z,225,330,198,150,2.6)
+  drape(S,'blanket.char',Z,440,88,182,40,1.1,{folds:1.3,skew:22})
+  const zr=Z(240,170)+43
+  S('oat.ash').lathe(70,170,zr,[[0,2],[3,40],[12,46],[170,47.5],[328,46],[337,40],[340,2]],20,{axis:'x'})
+  for(const x of [150,300])S('leather.tan').lathe(x,170,zr,[[0,47.8],[0,49.6],[15,49.6],[15,47.8]],20,{axis:'x'})
+  const zg=Z(250,-20)-3
+  S('leather.tan').slab(235,-10,zg,205,96,24,.42,{square:.55})
+  S('leather.tan').slab(262,-36,zg+17,205,96,24,-.12,{square:.55})
+ }else if(n===5){
+  // Costa's linen is in the wash. The sack came back before the sheets did.
+  const r=[6,62,86,90,80,62,30,24,31]
+  S('linen.cream').tube([[150,96],[180,92],[262,74],[360,40],[455,4],[535,-28],[588,-50],[612,-60],[640,-72]]
+    .map(([x,y],i)=>[x,y,139+r[i]]),r,14,{gain:.05})
+  S('linen.navy').tube([[606,-52,186],[600,-84,176],[622,-112,153],[664,-126,150],[706,-108,150]],2.6,6)
+  S('linen.navy').tube([[612,-66,186],[640,-100,168],[630,-140,152],[596,-168,150]],2.6,6)
+  // Her camera case rides under its own strap against the footboard.
+  S('blanket.char').slab(835,180,143,130,210,118,0,{square:.6})
+  S('leather.tan').band([[835,64,140],[835,70,200],[835,90,258],[835,180,264],[835,270,258],[835,290,200],[835,296,140]],30,3)
+ }else{
+  // Varga has not unpacked. The kit bag rides where the agent strapped it.
+  const x0=-10,len=450,zc=Z(215,20)+41,rows=[]
+  for(const [t,e] of [[0,.03],[.03,.55],[.08,.86],[.18,.98],[.35,1],[.5,1.03],[.65,1],[.82,.98],[.92,.86],[.97,.55],[1,.03]]){
+   rows.push(Array.from({length:18},(_,j)=>{
+    const a=2*Math.PI*j/18,s=Math.sin(a),k=e*(1+.03*Math.sin(9*t+2*a))
+    return [x0+len*t,20+135*k*Math.cos(a),zc+(s>0?104:47)*k*s-(s>0?7*bump(t-.5,.3):0)]
+   }))
+  }
+  S('blanket.char').skin(rows,{loop:true,gain:.05})
+  B.plate(x0+len/2,20,zc+103,len*.62,9,4,0x0d0e10,2)
+  for(const k of [-1,1]){
+   S('leather.tan').tube([[x0+120,20+70*k,zc+86],[x0+146,20+50*k,zc+104],[x0+len/2,20+15*k,zc+112],
+     [x0+len-146,20+50*k,zc+104],[x0+len-120,20+70*k,zc+86]],6.5,8)
+  }
+  S('linen.cream').plate(x0+len/2+70,-12,zc+106,64,36,1.6,WHITE,3)
+  const strap=[[x0+310,-134,zc-44]]
+  for(let i=0;i<=12;i++){
+   const a=Math.PI+.3-(Math.PI+.6)*i/12,s=Math.sin(a)
+   strap.push([x0+310,20+140*Math.cos(a),zc+(s>0?107:50)*s])
+  }
+  strap.push([x0+310,174,zc-44])
+  S('leather.tan').band(strap,32,3)
+ }
+}
+
 export function fitBerths(hull,spec){
  const deck=spec&&Number.isFinite(spec.deck)?spec.deck:-2.86
  const root=hull.children.find(o=>spec.groups[o.name]?.system==='deck'&&!spec.groups[o.name].gate&&!spec.groups[o.name].screen&&o.name==='inside_86')
@@ -190,29 +476,35 @@ export function fitBerths(hull,spec){
  // face: x aft, y up, z inboard. top: x aft, y outboard, z up. Metres.
  const face=(d,x,s,h)=>new T.Matrix4().set(0,0,-d,d*x, 0,1,0,deck+h, 1,0,0,s, 0,0,0,1)
  const top=(d,x,s,h)=>new T.Matrix4().set(0,d,0,d*x, 0,0,1,deck+h, 1,0,0,s, 0,0,0,1)
- const bins=[[],[]]
- const make=(m,fn)=>{
-  const q=[die(),die()]
-  fn(q[0],q[1])
-  q.forEach((t,i)=>{
-   const g=t.build()
-   if(!g.attributes.position.count)return
-   g.applyMatrix4(m)
-   if(m.determinant()<0)rewind(g)
-   bins[i].push(g)
-  })
- }
- for(const d of [-1,1]){
-  make(face(d,6.425,36.516,0),ladder)
-  for(const h of TIERS){
-   make(top(d,6.589,36.897,h),lee)
-   make(top(d,6.5485,35.9925,h+.039),sill)
-  }
- }
  let like=null
  root.traverse(o=>{if(!like&&o.isMesh)like=o})
  if(root.matrixAutoUpdate)root.updateMatrix()
  const home=root===hull?new T.Matrix4():root.matrix.clone().invert()
+ const bins=[[],[]],soft=new Map()
+ const make=(m,fn)=>{
+  const q=[die(),die()],S=cutters(),turned=m.determinant()<0
+  fn(q[0],q[1],S)
+  const place=g=>{g.applyMatrix4(m);if(turned)rewind(g);return g}
+  q.forEach((t,i)=>{
+   const g=t.build()
+   if(g.attributes.position.count)bins[i].push(place(g))
+   else g.dispose()
+  })
+  // Soft goods go to the root's shared stowage meshes, already in its frame.
+  S.each((key,g)=>{
+   if(!soft.has(key))soft.set(key,[])
+   soft.get(key).push(place(g).applyMatrix4(home))
+  })
+ }
+ for(const d of [-1,1]){
+  make(face(d,6.425,36.516,0),ladder)
+  TIERS.forEach((h,i)=>{
+   make(top(d,6.589,36.897,h),lee)
+   make(top(d,6.5485,35.9925,h+.039),sill)
+   make(top(d,7.056,36.531,h),(A,B,S)=>dress(B,S,d,i+1+(d>0?3:0)))
+  })
+ }
+ stow(root,like,soft)
  const finish=[['berth fittings • alloy',.55,.38],['berth fittings • polymer',0,.7]]
  finish.forEach(([name,metalness,roughness],i)=>{
   const mesh=new T.Mesh(weld(bins[i]),new T.MeshStandardMaterial({vertexColors:true,metalness,roughness}))

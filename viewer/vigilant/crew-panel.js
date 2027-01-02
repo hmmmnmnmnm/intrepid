@@ -62,7 +62,7 @@ export function crewControls(s,jobs,{heading,action,go,row,live,toggleButton,gau
       const n=i+start
       return toggleButton('privacy:'+n,String(n).padStart(2,'0'),()=>p.berth===n)
     }))).join('')+
-    heading(live(()=>berths[p.berth-1]),live(()=>p.berth<=6?'D1':'D3'))+
+    heading(live(()=>'Berth '+String(p.berth).padStart(2,'0')+' · '+berths[p.berth-1]),live(()=>p.berth<=6?'D1':'D3'))+
     gauges([['Picture',()=>selected().picture||'Off'],['Sound',()=>selected().audio||'Off'],['Signal',()=>selected().priority.toUpperCase()||'Quiet']])+
     row(action('privacy:shutter',live(()=>s.gateIndex['privacy'+p.berth]?.open?'Open shutter':'Draw shutter')),gate('privacyWash','D3 wash',true))+
     heading('Priority test','10 seconds')+

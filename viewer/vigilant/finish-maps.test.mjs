@@ -1,7 +1,8 @@
+import {staticLight} from './static-light.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {prepareFinish} from './finish-maps.js'
-import {fitBulkheads} from './bulkhead-fit.js'
+import {fitBulkheads,pressBulkheads} from './bulkhead-fit.js'
 import {packMap} from './texture-transfer.js'
 import {makeWear} from '../stage/wear.js'
 import {makeStock,trafficPlan,exposurePlan} from './stock.js'
@@ -14,9 +15,11 @@ test('worker maps retain every room, sampler and texel of the original finish',a
  let stopped=0
  // A flat test stamping isolates the in-place channel conversion from
  // browser-specific antialiasing. The press still runs at full size.
- globalThis.OffscreenCanvas=class {
+ const Blank=globalThis.OffscreenCanvas=class {
    getContext(){
      return {
+       moveTo(){},lineTo(){},scale(){},setTransform(){},fillRect(){},rect(){},clip(){},rotate(){},closePath(){},stroke(){},
+       createLinearGradient(){return {addColorStop(){}}},createRadialGradient(){return {addColorStop(){}}},
        save(){},restore(){},translate(){},beginPath(){},roundRect(){},arc(){},fill(){},
        getImageData(x,y,w,h){
          const data=new Uint8ClampedArray(4*w*h)
@@ -43,9 +46,11 @@ test('worker maps retain every room, sampler and texel of the original finish',a
  assert.equal(stopped,1)
  const sheet=fitBulkheads({children:[]},spec,maps.bulkheads)
  assert.equal(sheet,maps.bulkheads)
- assert.equal(sheet.image.data.byteLength,2048*2048*4)
- assert.deepEqual([...sheet.image.data.slice(0,4)],[128,128,87,39])
- assert.deepEqual(maps.field,deckField(lightLayout(spec)))
+ assert.equal(sheet.image.data.byteLength,4096*2048*4)
+ const sample=sheet.image.data.slice(0,4)
+ assert.ok(Math.abs(sample[0]-128)<35&&Math.abs(sample[1]-128)<35&&Math.abs(sample[2]-87)<12&&sample[3]===39)
+ assert.deepEqual(packMap(sheet),packMap(pressBulkheads(new Blank(),false)))
+ assert.deepEqual(maps.field,deckField(lightLayout(spec),staticLight))
  assert.deepEqual(packMap(maps.marks),packMap(makeWear()))
  assert.deepEqual(packMap(maps.stock),packMap(makeStock()))
  for(const [map,paint] of [[maps.walked,trafficPlan],[maps.flown,exposurePlan]]){

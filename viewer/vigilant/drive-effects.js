@@ -24,13 +24,30 @@ const fragmentShader=`
  uniform float driveLevel,air,starve,seconds;
  uniform vec3 gas;
  varying vec3 point,eye,extent;
- // Closest approach of the view ray to a soft ellipsoid, and its weight.
- vec4 sheet(vec3 p,vec3 ray,vec3 centre,vec3 size){
+ // Closest approach of the view ray to a soft ellipsoid, and its weight. A
+ // firm lobe keeps a level top and a definite edge across its width and
+ // thickness, as gas does where it has only just left a slot.
+ vec4 lobe(vec3 p,vec3 ray,vec3 centre,vec3 size,float firm){
    vec3 v=ray/size;
    vec3 q=(p-centre)/size;
    float t=max(0.,-dot(v,q)/dot(v,v));
    q+=v*t;
-   return vec4(p+ray*t,exp(-dot(q,q)));
+   q*=q;
+   return vec4(p+ray*t,exp(-mix(q.x,q.x*q.x*q.x,firm)-mix(q.y,q.y*q.y,firm)-q.z));
+ }
+ vec4 sheet(vec3 p,vec3 ray,vec3 centre,vec3 size){
+   return lobe(p,ray,centre,size,0.);
+ }
+ // A thin sheet spreads across its thickness first and hardly at all along
+ // the slot. Find the station where the ray meets it, open the sheet to its
+ // size there and look again. The same flow through a thicker sheet is
+ // fainter. The limits keep every lobe inside the box at full reach.
+ vec4 fan(vec3 p,vec3 ray,vec3 centre,vec3 size,vec2 open,float firm){
+   float z=max(0.,lobe(p,ray,centre,size,firm).z);
+   vec2 grow=min(1.+open*z,vec2(1.5,3.2));
+   vec4 s=lobe(p,ray,centre,size*vec3(grow,1.),firm);
+   s.w*=inversesqrt(grow.y);
+   return s;
  }
  // Take the wide layers to nothing before they reach the sides of the box.
  float kept(vec4 s){
@@ -44,14 +61,22 @@ const fragmentShader=`
    vec3 ray=normalize(point-eye),p=within?eye:point;
    // A burn the bus cannot feed is short and thin, never simply dimmer.
    float reach=extent.z*(1.-.40*starve);
-   vec3 slot=vec3(1.95,.135,reach*.19);
-   vec4 upper=sheet(p,ray,vec3(0.,.28,0.),slot),lower=sheet(p,ray,vec3(0.,-.28,0.),slot);
+   // Vacuum lets each sheet open. An atmosphere holds it to a column.
+   vec2 open=mix(vec2(.03,.42),vec2(.012,.07),air);
+   // Each slot burns evenly from end to end, and the two sheets stay apart
+   // until they have opened into one another.
+   vec3 slot=vec3(2.02,.15,reach*.19);
+   vec4 upper=fan(p,ray,vec3(0.,.28,0.),slot,open,1.),lower=fan(p,ray,vec3(0.,-.28,0.),slot,open,1.);
    float core=upper.w+lower.w;
    // Ambient pressure pinches the sheets into evenly spaced bright cells.
    float station=(upper.z*upper.w+lower.z*lower.w)/max(.0001,core);
    float cell=.5+.5*cos(6.2832*station/(1.30+1.10*driveLevel));
    core*=mix(1.,.64+.70*cell*cell,air);
-   float tail=sheet(p,ray,vec3(0.),vec3(1.56,.47,reach*.39)).w;
+   // The light is thin across a sheet and deep along it.
+   core*=.72+.40*(1.-abs(ray.y));
+   // A starved burn is unsteady as well as short. A fed one holds still.
+   core*=1.-starve*(.10+.22*(.5+.5*sin(seconds*61.+station*2.3)*sin(seconds*23.7)));
+   float tail=fan(p,ray,vec3(0.),vec3(1.56,.47,reach*.39),.5*open,0.).w;
    float flare=sheet(p,ray,vec3(0.),vec3(2.1,.53,1.2)).w;
    float bell=0.,haze=0.;
    if(air<1.){
@@ -132,8 +157,10 @@ export function driveEffects(scene,ship,hull){
    starve.value=shortfall(drive)
    air.value=state.environment&&inAtmosphere(state)?1:0
    jet.blending=air.value?CustomBlending:AdditiveBlending
+   // Only entrained gas and a starved burn move. A fed burn in vacuum is
+   // steady, and its clock stays where it was.
+   if(air.value||starve.value)seconds.value=performance.now()*.001%240
    if(!air.value)return
-   seconds.value=performance.now()*.001%240
    // The haze is the local atmosphere, warm among the Jovian cloud tops.
    if(state.environment==='jovian')gas.value.set(.47,.35,.23)
    else gas.value.set(.33,.35,.39)

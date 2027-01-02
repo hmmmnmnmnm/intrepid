@@ -1,4 +1,4 @@
-import {insertType,keepIndicator,instrumentCase,instrumentPrint} from './insert.js'
+import {insertType,keepIndicator,instrumentParts,instrumentPrint} from './insert.js'
 import * as T from 'three'
 import {status} from './service-state.js'
 import {drawService} from './lcd.js'
@@ -198,11 +198,7 @@ function fittings(){
  for(const [x,w] of [[-210.5,63.4],[-22.5,302.4]])for(const e of [-1,1])for(const t of [-1,1])S(x+e*(w/2-5),206+t*30,35.8,2)
  for(const [y,z] of [[293,18],[313.5,4]]){C(232,y,z+.8,4.6,1.6,satin,14);S(232,y,z+1.6,2.2)}
  W([[232,296.5,19],[232,299.5,25],[232,305,25.5],[232,309.5,15],[232,310.5,5]],2.1,0xa9aaa0,10,8)
- for(let i=0;i<21;i++){
-   const x=218+4.7*i
-   P(x,211,35,2.8,51,2,black,1)
-   P(x+1.55,211,35.3,.7,51,1,satin)
- }
+ // The bay beside the ID rail belongs to the family module. See family() below.
  for(let i=0;i<4;i++){
    const x=[56,111,199,257][i],y=i<2?-43:-47,r=[5,3.1,6.3,6.3][i]
    const mark=[0xba603e,0xe4cf99,0x307996,0x96512c][i],tail=x+(i<2?18:-19)
@@ -238,12 +234,114 @@ function fittings(){
  return build()
 }
 
-// Fixed reference sample for the sliding cartridge family. A sectioned
-// linear bearing, two keepers and a narrow mechanical witness. It is
-// intentionally passive, distinct from the moving shutter below it.
-function reference(){
- const {plate:P,round:C,screw:S,wire:W,build}=die()
+// Fixed reference samples for the five sliding families. Each is the part
+// its own task card sends the worker to check: a sectioned linear bearing,
+// a rod transfer cage, breech contacts, a pawl and ratchet or the recovery
+// drum. All are passive and stay above the moving shutter. The coarse cut
+// keeps the same masses in view down the passage.
+function reference({plate:P,round:C,screw:S,wire:W},kind,lo){
  P(-150,-22,69,232,223,5,0x31373b,5)
+ // Loom channel common to the five: three conductors under three keepers.
+ P(-62,-21,74,6,202,7,anod,1)
+ if(!lo){
+   for(let i=0;i<3;i++){
+     const x=-54+5*i
+     W([[x,70,71],[x,62,77],[x,-85,78],[x,-99,72]],2.2,i===1?0x9a5236:0x171717,9,8)
+   }
+   for(const v of [65,-18,-91]){P(-49,v,82,22,6,14,steel,1);S(-56,v,82,2)}
+   for(const x of [-257,-43])for(const v of [-121,79])S(x,v,69,3)
+ }
+ const n=lo?8:28
+ if(kind==='rod'){
+   // Diamond rod transfer. The carrier runs in a banded cage between two limit switches, over the blanking cap.
+   for(const q of [-1,1])C(-175+q*27,-14,88,4,150,steel,lo?6:12,'y')
+   C(-175,-14,85,14.5,148,satin,n,'y')
+   for(const v of [-70,-14,42])P(-175,v,102,66,9,12,anod,2)
+   C(-175,66,85,19,12,anod,n,'y');C(-175,75,85,24,6,steel,n,'y')
+   C(-175,-94,85,25,8,steel,n,'y');C(-175,-104,85,19,12,anod,n,'y')
+   for(const v of [46,-74]){
+     P(-126,v,90,32,24,21,anod,2.5)
+     if(lo)continue
+     P(-149,v,82,14,4,4,steel,1);C(-157,v,80,3.5,6,black,16)
+     C(-110,v,84,4.5,6,steel,10,'x');S(-126,v,90,2.6)
+     W([[-107,v,84],[-99,v,85],[-92,v-6,82],[-86,v-16,78],[-67,v-20,76]],1.8,0x202122,8,6)
+   }
+   if(!lo){
+     W([[-187,-110,85],[-187,-120,87],[-175,-126,88],[-163,-120,87],[-163,-110,85]],2.2,steel,10,6)
+     for(let j=0;j<5;j++)C(-175,-52+j*19,85,15.2,2.2,iron,28,'y')
+   }
+   return
+ }
+ if(kind==='fixed'){
+   // Breech contacts. Two bus bars on shedded insulators, each with its finger cluster and a braided shunt.
+   for(const v of [34,-66]){
+     P(-170,v,80,158,32,11,ivory,4,1.5)
+     for(const x of [-232,-108]){
+       C(x,v,88,10,16,ivory,lo?8:20)
+       if(!lo)for(let j=0;j<3;j++)C(x,v,83.5+j*4.2,13,1.5,ivory,20)
+     }
+     P(-170,v,101,150,15,5,satin,2,1)
+     if(lo)continue
+     for(const x of [-232,-108])S(x,v,101,3.2)
+     for(let i=0;i<7;i++)P(-188+i*6,v+17,103,4,24,9,steel,1)
+     P(-170,v+30,100,52,5,8,anod,1)
+     W([[-96,v-4,99],[-90,v-10,97],[-87,v-20,90],[-90,v-28,80],[-96,v-30,72]],3,0xa9aaa0,10,8)
+     C(-96,v-31,72,5.5,4,steel,12)
+   }
+   return
+ }
+ if(kind==='anchor'){
+   // Cradle anchor. Ratchet, retention pawl on its spring, the proof bolt and a shackle of the tether pattern.
+   C(-182,-26,80,50,10,anod,lo?16:40)
+   C(-182,-26,88,16,7,steel,lo?8:24)
+   C(-98,40,81,12,24,anod,lo?8:20)
+   W([[-98,40,88],[-112,30,88],[-124,18,88],[-133,8,88]],6,satin,lo?4:8,lo?5:8)
+   C(-92,-84,80,15,22,anod,lo?8:24)
+   if(lo)return
+   for(let i=0;i<20;i++){const a=i*Math.PI/10;C(-182+52*Math.cos(a),-26+52*Math.sin(a),80,5.5,10,steel,3)}
+   C(-182,-26,93.5,9,5,iron,6)
+   for(let i=0;i<6;i++){const a=i*Math.PI/3;C(-182+33*Math.cos(a),-26+33*Math.sin(a),85.2,6,.5,shadow,16)}
+   S(-98,40,93,3.4)
+   for(let j=0;j<3;j++)C(-98,40,72+j*2.6,15,1.3,steel,20)
+   W([[-84,46,76],[-80,56,78],[-84,66,76]],1.3,steel,6,5)
+   C(-84,67,75,3,12,iron,10)
+   C(-92,-84,93,10.5,5,satin,6);C(-92,-84,96.5,4,3,steel,12)
+   for(let j=0;j<3;j++)C(-92,-84,72+j*3,17.5,1.6,steel,24)
+   W([[-232,-108,74],[-232,-92,90],[-216,-84,96],[-200,-92,90],[-200,-108,74]],4.2,steel,12,8)
+   for(const x of [-232,-200])C(x,-110,74,7,10,iron,6)
+   return
+ }
+ if(kind==='sled'){
+   // Recovery receiver. The drum with its lay of line, a capture dog at each flange and the alignment harness below.
+   for(const x of [-232,-100])P(x,-4,88,14,64,19,iron,3)
+   C(-166,-4,90,25,112,anod,lo?10:32,'x')
+   for(const x of [-224,-108])C(x,-4,90,32,5,steel,lo?10:32,'x')
+   for(const q of [-1,1]){
+     const x=-166+q*38
+     C(x,52,82,9,26,steel,lo?8:20)
+     W([[x,52,90],[x-q*10,44,92],[x-q*14,34,95],[x-q*8,27,96]],4.5,satin,lo?4:8,lo?5:8)
+     if(lo)continue
+     S(x,52,95,3)
+     W([[x+q*8,58,80],[x+q*20,62,80],[x+q*30,56,78]],1.2,steel,6,5)
+     C(x+q*31,55,75,2.6,12,iron,8)
+   }
+   if(lo)return
+   for(let i=0;i<13;i++)C(-215+i*8.2,-4,90,26.6,6.6,i%2?0x6f726d:0x85877f,24,'x')
+   W([[-252,-66,74],[-214,-74,76],[-166,-76,76],[-118,-74,76],[-84,-66,74]],2.6,0x1c1d1e,12,6)
+   for(const x of [-214,-166,-118]){P(x,-75,79.5,8,12,2.5,steel,1);S(x,-85,69,1.8)}
+   P(-166,-108,74,150,14,5,anod,2)
+   for(let i=0;i<13;i++)P(-226+i*10,-108,74.5,1.2,i%3?6:10,.5,ivory)
+   return
+ }
+ if(lo){
+   for(const q of [-1,1]){
+     const x=-170+q*48
+     P(x,-21,76,23,198,5,anod,2);C(x,-22,87,5.7,181,satin,8,'y');P(x,-33,100,27,42,23,iron,3)
+     for(const e of [-1,1])P(x,-22+e*84,97,30,22,22,anod,3)
+   }
+   P(-170,-22,83,51,156,11,0x272a2a);P(-170,-33,103,114,18,15,steel,2);P(-83,-20,74,30,196,7,black,1)
+   return
+ }
  P(-170,-22,71,142,210,3,shadow,2)
  P(-169,-22,73,106,202,3,iron,2)
  for(const q of [-1,1]){
@@ -273,16 +371,6 @@ function reference(){
    const long=i%5===0
    P(-92+(long?3:0),66-i*4.3,74.6,long?14:6,long?1.35:.68,1,ivory)
  }
- P(-62,-21,74,6,202,7,anod,1)
- for(let i=0;i<3;i++){
-   const x=-54+5*i
-   W([[x,70,71],[x,62,77],[x,-85,78],[x,-99,72]],2.2,i===1?0x9a5236:0x171717,9,8)
- }
- for(const v of [65,-18,-91]){
-   P(-49,v,82,22,6,14,steel,1);S(-56,v,82,2)
- }
- for(const x of [-257,-43])for(const v of [-121,79])S(x,v,69,3)
- return build()
 }
 
 // All silk-screening is part of a physical carrier. At the packed mesh's
@@ -368,8 +456,7 @@ function sheetMaterial(w,h,lit){
 }
 // Keep the pull, terminal glands and four cable runs at passage scale.
 // At normal working distance the machined assembly takes their place.
-function passageFittings(){
- const {round:C,wire:W,build}=die()
+function passageFittings({round:C,wire:W}){
  for(let i=0;i<4;i++){
    const x=[56,111,199,257][i],y=i<2?-43:-47,r=[5,3.1,6.3,6.3][i]
    const tail=x+(i<2?18:-19)
@@ -378,32 +465,217 @@ function passageFittings(){
  }
  W([[57,-161,69],[61,-161,117],[84,-161,123.5],[231,-161,123.5],[253,-161,117],[257,-161,69]],8,steel,12,6)
  C(157,-161,123.5,14.5,142,0x292927,10,'x')
- return build()
+}
+
+// What the task card at each fitting asks the worker to bring to it: one
+// stowed part per duty, clipped to a tray under the pull. A discharge
+// stick for the mounts, a driver puller, a lock pin with its streamer, a
+// draw rod, a header blank, a bypass jumper, parked line caps, a seal pack
+// or a dog gauge. None is a control and none carries a reading.
+const stowed={beam:'stick',rail:'stick',fixed:'stick',magazine:'puller',em:'puller',decoy:'pin',picket:'pin',gear:'pin',lift:'pin',dock:'pin',
+ anchor:'gauge',sled:'gauge',tracker:'rod',range:'rod',sight:'rod',purge:'rod',scoop:'rod',vent:'blank',thermal:'blank',rod:'blank',
+ cool:'jumper',fin:'caps',torch:'caps',hatch:'caps',transom:'caps',trunk:'caps',fuel:'pack',intake:'pack'}
+function stow({plate:P,round:C,screw:S,wire:W},kind,lo){
+ const tool=stowed[kind]||'caps',y=-250,seg=lo?8:20
+ P(157,y,31.5,246,40,7.5,anod,3,1)
+ // Spring clip: two jaws off a saddle, sprung 1.2 mm clear of the part.
+ const clip=(x,r,z)=>{
+   const f=z+.45*r
+   for(const e of [-1,1])P(x,y+e*(r+1.2),f,9,2.2,f-31.5,steel,.8)
+   P(x,y,32.6,9,2*r+4.6,1.1,steel)
+ }
+ const ring=(x,v,z,R,r,c)=>W(Array.from({length:17},(_,i)=>{const a=i*Math.PI/8;return [x+R*Math.cos(a),v+R*Math.sin(a),z]}),r,c,32,6)
+ if(tool==='stick'){
+   C(127,y,41,7,150,0xc79a3c,seg,'x');C(205,y,41,12,3,black,seg,'x');C(226,y,41,4.2,40,ivory,lo?6:12,'x')
+   if(lo)return
+   for(let i=0;i<5;i++)C(64+i*9,y,41,7.6,2,0x8d6c2a,seg,'x')
+   W([[246,y,41],[255,y,41],[262,y+4,41],[264,y+11,41],[258,y+16,41],[251,y+13,41]],2.6,steel,12,8)
+   W([[52,y,41],[45,y-1,41],[40,y-6,38],[39,y-12,34]],2.4,0x1b1b1c,8,6)
+   S(39,y-13,31.5,2.6);clip(92,7,41);clip(180,7,41)
+ }else if(tool==='puller'){
+   C(150,y,40,3.2,150,steel,lo?6:12,'x');C(72,y,40,6.5,34,black,seg,'y');P(233,y,44,16,22,8,satin,2)
+   if(lo)return
+   for(const e of [-1,1]){P(246,y+e*8,44,12,4,8,satin,1);C(250,y+e*8,40,2.2,10,steel,8,'y')}
+   for(let j=0;j<4;j++)C(72,y-12+j*8,40,7,2.4,0x232425,seg,'y')
+   clip(110,3.2,40);clip(196,3.2,40)
+ }else if(tool==='pin'){
+   C(152,y,41,6,124,satin,seg,'x');C(218,y,41,3.4,8,satin,seg,'x',6);C(86,y,41,9.5,8,steel,seg,'x')
+   P(124,y-15,32.4,104,8,.9,amber,1)
+   if(lo)return
+   ring(66,y,41,15,1.8,steel)
+   W([[58,y-13,41],[70,y-17,37],[80,y-16,33]],1,0x8c8e89,8,5)
+   C(204,y+5.6,41,1.8,2.4,steel,8,'y')
+   clip(120,6,41);clip(190,6,41)
+ }else if(tool==='rod'){
+   C(160,y,46,3.6,190,steel,lo?6:12,'x');C(60,y,46,13,10,black,seg,'x');C(67,y,46,9,4,steel,seg,'x');C(122,y,46,7,8,anod,seg,'x')
+   if(lo)return
+   for(let i=0;i<7;i++)C(236+i*2.8,y,46,4.3,1.1,iron,12,'x')
+   for(let i=0;i<8;i++){const a=i*Math.PI/4;C(60,y+13*Math.sin(a),46+13*Math.cos(a),1.6,10,0x232425,8,'x')}
+   clip(100,3.6,46);clip(200,3.6,46)
+ }else if(tool==='blank'){
+   C(214,y,34.6,18.5,3.2,satin,lo?12:32);P(128,y,36.2,150,14,3.2,satin,2,1)
+   if(lo)return
+   ring(214,y,36.4,13.5,1.4,black)
+   C(66,y,36.3,4.2,.4,shadow,16);S(214,y,36.2,3);S(104,y,36.2,2.6)
+   for(const x of [150,160,170])P(x,y,36.5,1.2,8,.4,shadow)
+ }else if(tool==='jumper'){
+   W([[74,y+2,42],[108,y-7,43],[157,y-10,44],[206,y-7,43],[240,y+2,42]],6.5,0x2b2e31,lo?8:18,lo?6:10)
+   for(const q of [-1,1]){
+     const x=157+q*93
+     C(x,y+2,42,9.5,22,steel,seg,'x')
+     if(lo)continue
+     C(x+q*13,y+2,42,10.5,4,0x2c93ad,seg,'x');C(x+q*17.5,y+2,42,8.5,5,black,seg,'x')
+     for(let j=0;j<3;j++)C(x-q*(2+j*3.4),y+2,42,10,1,iron,seg,'x')
+     clip(x-q*22,6.5,42)
+   }
+ }else if(tool==='caps'){
+   for(const q of [-1,1]){
+     const x=157+q*45
+     C(x,y,36,9,9,anod,seg);C(x,y,45,12,10,steel,seg)
+     if(lo)continue
+     for(let j=0;j<3;j++)C(x,y,42+j*2.6,12.6,.9,iron,24)
+     C(x,y,50.3,8,.6,shadow,20)
+     W([[x-q*11,y-4,44],[x-q*20,y-11,40],[x-q*32,y-13,35],[157,y-13,33.5]],1,0x8c8e89,10,5)
+   }
+   if(!lo)S(157,y-13,31.5,2.2)
+ }else if(tool==='pack'){
+   C(148,y,47,14,124,ivory,seg,'x');C(216,y,47,15.5,12,black,seg,'x');C(83,y,47,14,6,ivory,seg,'x',10)
+   for(const x of [112,184])C(x,y,47,14.7,9,steel,seg,'x')
+   if(lo)return
+   for(let j=0;j<5;j++)C(212+j*2.2,y,47,16,.8,0x1d1e1f,seg,'x')
+   for(const x of [112,184])for(const e of [-1,1])P(x,y+e*17,45,12,6,13.5,steel,1)
+ }else{
+   P(150,y,35.4,176,27,3.4,satin,3,1)
+   if(lo)return
+   for(const [x,w] of [[92,24],[128,18],[160,13],[188,9]])P(x,y+9.6,35.7,w,8,.5,shadow)
+   C(226,y,35.6,5.5,.5,shadow,16);S(76,y-3,35.4,2.6);S(212,y-3,35.4,2.6)
+   for(let i=0;i<9;i++)P(96+i*12,y-9,35.7,1,i%2?4:6,.4,shadow)
+ }
+}
+
+// Family module beside the ID rail, and the dress each family gives the
+// four common leads. Ordnance bleeds its bus through a vitreous resistor
+// over the louvre and bonds a booted power lead. Protection filters and
+// overbraids. Detection breathes through a desiccant cartridge and keeps
+// a fibre service loop on a bend limiter. Handling has a four-point
+// lubricator. Plant carries an accumulator and lags the coolant pair.
+function family({plate:P,round:C,screw:S,wire:W},fam,lo){
+ const seg=lo?8:24,k=lo?6:12,m=lo?6:10
+ const lead=i=>{
+   const x=[56,111,199,257][i],y=i<2?-43:-47,tail=x+(i<2?18:-19)
+   return [[x+1,y-6,94],[(x+tail)/2,y-21,100],[tail,-87,93],[tail,-101,80]]
+ }
+ if(fam==='Ordnance'){
+   if(!lo)for(let i=0;i<21;i++){const x=218+4.7*i;P(x,211,35,2.8,51,2,black,1);P(x+1.55,211,35.3,.7,51,1,satin)}
+   for(const q of [-1,1])P(265+q*40,211,47,7,20,13,steel,1.5)
+   C(265,211,49,9.5,74,0x4f5d4c,seg,'x')
+   W(lead(0),7.4,0x19191b,k,m)
+   if(lo)return
+   for(let i=0;i<10;i++)C(236+i*6.4,211,49,10.5,1.7,0x3a463a,24,'x')
+   for(const q of [-1,1]){
+     C(265+q*39,211,49,5,6,satin,12,'x')
+     W([[265+q*42,211,49],[265+q*49,207,46],[265+q*50,199,40],[265+q*50,194,35]],1.5,satin,8,6)
+   }
+   W([[42,-46,60],[36,-56,64],[35,-74,60],[40,-90,53]],2.2,0xa9aaa0,8,6)
+   C(43,-45,58.5,4,3,satin,10);C(40,-92,51,4.4,1.6,satin,12);S(40,-92,51.6,2.2)
+ }else if(fam==='Protection'){
+   P(265,211,36,104,34,2,steel,2);P(265,211,52,84,28,16,satin,4,1.5)
+   for(const q of [-1,1]){
+     C(265+q*24,211,56.5,6.5,9,ivory,seg)
+     if(lo)continue
+     C(265+q*24,211,62.5,2.6,3,steel,12);C(265+q*24,211,57,8,1.2,ivory,seg);S(265+q*47,211,36,2.4)
+   }
+   for(const i of [0,1])W(lead(i),[6.6,4.7][i],0x8a8d88,k,m)
+   if(lo)return
+   P(265,236,35.2,46,6,1.2,0xa9aaa0,1);S(244,236,35.2,1.8);S(286,236,35.2,1.8)
+ }else if(fam==='Detection'){
+   P(265,208,40,94,26,6,iron,3)
+   C(262,208,53,13,70,ivory,seg,'x');C(303,208,53,14.5,12,black,seg,'x');C(223,208,53,8.5,8,steel,6,'x')
+   for(const q of [-1,1])C(262+q*22,208,53,13.8,5,steel,seg,'x')
+   C(155,-66,57,15,8,anod,seg)
+   if(lo)return
+   for(let j=0;j<5;j++)C(299+j*2.2,208,53,15,.8,0x1d1e1f,24,'x')
+   C(228,237,37,4.5,6,steel,12);C(228,237,42,5.6,5,black,12)
+   W([[233,237,41],[240,233,39],[246,228,35]],.9,0x8c8e89,6,5);S(247,227,34,1.6)
+   C(155,-66,61.6,17.5,1.2,steel,seg);S(155,-66,62.2,2.4)
+   W(Array.from({length:17},(_,i)=>{const a=i*Math.PI/8;return [155+16.4*Math.cos(a),-66+16.4*Math.sin(a),56.4+i*.12]}),1.3,0xd8c23a,32,6)
+   W([[111,-43,80],[116,-46,86],[128,-52,80],[138,-58,62],[142,-61,57.5]],1.3,0xd8c23a,12,6)
+   W([[166,-74,58],[168,-84,58],[163,-93,57],[157,-97,55]],1.3,0xd8c23a,10,6);C(156,-98,54,3.2,3,black,10)
+ }else if(fam==='Handling'){
+   P(265,214,47,88,24,13,steel,3,1.2)
+   for(let i=0;i<4;i++){
+     const x=232+i*22
+     C(x,214,50.5,3.2,7,satin,6)
+     if(lo)continue
+     C(x,214,55,2.2,2.5,satin,12,'z',3)
+     W([[x,203,41],[x,197,41],[x+2,191,38.5],[x+2,187,35]],1.5,0x9a8f78,8,6)
+     C(x+2,186.5,35,2.6,2,black,10)
+   }
+   if(!lo){S(226,222,47,1.8);S(304,222,47,1.8)}
+ }else{
+   P(265,209,41,72,30,7,iron,3)
+   C(265,209,57,17,58,0x5d6a70,seg,'x');C(298,209,57,11,8,0x5d6a70,seg,'x',17);C(232,209,57,17,8,0x5d6a70,seg,'x',11)
+   for(const q of [-1,1])C(265+q*17,209,57,17.8,6,steel,seg,'x')
+   for(const i of [2,3])W(lead(i),9.4,0x9ba19b,k,m)
+   if(lo)return
+   C(305,209,57,4,7,steel,12,'x');C(310.5,209,57,5.2,5,black,12,'x')
+   W([[228,209,57],[220,209,55],[216,203,47],[216,197,37]],3,steel,8,8);C(216,196,36,5,4,anod,6)
+ }
+}
+
+// One geometry per fitting kind: its bay hardware, family module, dressed
+// leads and stowed part. The coarse cut also carries the passage harness.
+function serviceKit(b,lo){
+ const t=die()
+ if(b.slide)reference(t,b.f.kind,lo)
+ else if(b.type)instrumentParts(b.type,t,b.f.kind,lo)
+ if(lo)passageFittings(t)
+ family(t,b.a.kind,lo)
+ stow(t,b.f.kind,lo)
+ return t.build()
 }
 
 export function installCabinets(hull,spec){
  const root=hull.children.find(o=>spec.groups[o.name]?.system==='stations')
  const panels=addresses(spec)
  stripCabinets(root,panels)
- const base=tray(),distant=passageFittings(),fit=fittings(),ref=reference(),print=legends(),card=legends(true),cases=new Map(),window=new T.PlaneGeometry(.240,.097)
+ const base=tray(),fit=fittings(),print=legends(),card=legends(true),coarse=new Map(),kits=new Map(),window=new T.PlaneGeometry(.240,.097)
+ // Stands in for a working kit nobody has walked up to yet. It holds no triangles.
+ const blank=new T.BufferGeometry()
+ blank.setAttribute('position',new T.Float32BufferAttribute([],3))
  const metal=new T.MeshStandardMaterial({vertexColors:true,metalness:.43,roughness:.4})
  metal.name='Deck | machined'
  // One draw call, three finishes. Die colour selects black oxide and rubber, enamel or bare
  // metal. Wipe marks follow cassette millimetres and fade out before they can alias.
  metal.onBeforeCompile=s=>{
-   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDie;').replace('#include <begin_vertex>','#include <begin_vertex>\nvDie=position*1000.;')
+   // Each cassette also carries an age from its own socket, so neighbours along a run are never twins.
+   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDie;\nvarying float vDieAge;').replace('#include <begin_vertex>','#include <begin_vertex>\nvDie=position*1000.;\nvDieAge=fract(sin(dot(modelMatrix[3].xyz,vec3(12.9898,78.233,37.719)))*43758.5453);')
    s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vDie;
+varying float vDieAge;
 float dieHash(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
 float dieNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(mix(dieHash(i),dieHash(i+vec3(1,0,0)),f.x),mix(dieHash(i+vec3(0,1,0)),dieHash(i+vec3(1,1,0)),f.x),f.y),
   mix(mix(dieHash(i+vec3(0,0,1)),dieHash(i+vec3(1,0,1)),f.x),mix(dieHash(i+vec3(0,1,1)),dieHash(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
 {vec3 k=diffuseColor.rgb;float tone=dot(k,vec3(.3,.6,.1)),chroma=max(k.r,max(k.g,k.b))-min(k.r,min(k.g,k.b));
  float bare=smoothstep(.09,.26,tone)*(1.-smoothstep(.1,.3,chroma));
- float wipe=(.65*dieNoise(vDie*vec3(.045,.13,.07))+.35*dieNoise(vDie*vec3(.17,.31,.23))-.5)*clamp(3.-length(fwidth(vDie)),0.,1.);
+ float foot=length(fwidth(vDie));
+ float wipe=(.65*dieNoise(vDie*vec3(.045,.13,.07))+.35*dieNoise(vDie*vec3(.17,.31,.23))-.5)*clamp(3.-foot,0.,1.);
+ // Service patina in cassette millimetres. Gloves burnish the pull, the selector boss and the four
+ // latch studs. Dust beds along the sill, and coolant weeps dry below the IN and RTN couplings.
+ float age=.45+.55*vDieAge,fine=clamp(2.-.12*foot,0.,1.);
+ float grit=mix(.5,dieNoise(vDie*vec3(.08,.06,.07)+37.*vDieAge),fine);
+ vec2 stud=vec2(abs(vDie.x)-315.,abs(vDie.y+50.)-141.);
+ float hand=(1.-smoothstep(34.,84.,length((vDie.xy-vec2(157.,-161.))*vec2(.55,1.))))*step(40.,vDie.z);
+ hand=max(hand,1.-smoothstep(9.,34.,length(stud)));
+ hand=max(hand,(1.-smoothstep(27.,66.,length(vDie.xy-vec2(0.,6.))))*step(70.,vDie.z));
+ float rubbed=age*hand*(.45+.9*grit);
+ float soil=age*(1.-smoothstep(24.5,31.5,vDie.z))*(1.-smoothstep(-296.,-222.,vDie.y))*(.5+.5*grit);
+ float weep=(1.-smoothstep(7.,19.,abs(abs(vDie.x-228.)-29.)))*smoothstep(-126.,-110.,vDie.y)*(1.-smoothstep(-76.,-62.,vDie.y))*(1.-smoothstep(51.,57.,vDie.z));
+ float bloom=age*weep*smoothstep(.38,.66,dieNoise(vec3(vDie.x*.45+91.*vDieAge,vDie.y*.022,3.7)))*fine;
  metalnessFactor=mix(.1,.5,bare);
- roughnessFactor=mix(mix(.52,.45,smoothstep(.006,.03,tone)),.34,bare)+.14*wipe;
- diffuseColor.rgb*=1.04+.12*wipe;}`)
+ roughnessFactor=clamp(mix(mix(.52,.45,smoothstep(.006,.03,tone)),.34,bare)+.14*wipe+.2*soil-.12*rubbed+.14*bloom,.08,.95);
+ diffuseColor.rgb*=(1.04+.12*wipe)*(.97+.07*vDieAge)*(1.+.16*rubbed-.2*soil)*(1.+vec3(.3,.36,.33)*bloom);}`)
  }
  const slots=Array.from({length:4},()=>({plate:sheetMaterial(2048,1520,false),lcd:sheetMaterial(960,388,true)}))
  // Every pooled material must pass through fitMaterials at least once.
@@ -414,15 +686,14 @@ float dieNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
    r.position.set(b.x,b.y,b.z);r.rotation.y=Math.atan2(b.dx,b.dz)
    b.r=r;root.add(r)
    r.add(new T.Mesh(base,metal))
-   b.passage=new T.Mesh(distant,metal)
+   // The passage form is cut per family and fitting at load. The working kit waits for a first visit.
+   b.key=[b.a.kind,b.f.kind,b.type].join('/')
+   if(!coarse.has(b.key))coarse.set(b.key,serviceKit(b,true))
+   b.passage=new T.Mesh(coarse.get(b.key),metal)
    r.add(b.passage)
    const detail=new T.Group()
-   b.detail=detail;r.add(detail);detail.add(new T.Mesh(fit,metal))
-   if(b.slide)detail.add(new T.Mesh(ref,metal))
-   if(b.type){
-     if(!cases.has(b.type))cases.set(b.type,instrumentCase(b.type,die))
-     detail.add(new T.Mesh(cases.get(b.type),metal))
-   }
+   b.kit=new T.Mesh(blank,metal)
+   b.detail=detail;r.add(detail);detail.add(new T.Mesh(fit,metal),b.kit)
    b.plate=new T.Mesh(b.type?card:print,slot.plate)
    b.lcd=new T.Mesh(window,slot.lcd);b.lcd.position.set(.157,.053,.0665)
    detail.add(b.plate,b.lcd);detail.visible=false
@@ -441,7 +712,16 @@ float dieNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
      if(b.d<20&&facing)near.push(b)
    }
    near.sort((a,b)=>a.d-b.d)
+   let cut=false
    for(const b of near.slice(0,slots.length)){
+     if(b.kit.geometry===blank){
+       // One die per frame. The passage form stands in until this cabinet's own kit is cut.
+       if(!kits.has(b.key)){
+         if(cut)continue
+         cut=true;kits.set(b.key,serviceKit(b,false))
+       }
+       b.kit.geometry=kits.get(b.key)
+     }
      let slot=slots.find(t=>t.b===b)
      if(!slot){
        slot=slots.find(t=>!t.b||!near.slice(0,slots.length).includes(t.b))
@@ -461,6 +741,9 @@ float dieNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
      }
    }
  }
- update.dispose=()=>{for(const s of slots)for(const m of [s.plate,s.lcd]){m.map.dispose();m.dispose()}}
+ update.dispose=()=>{
+   for(const s of slots)for(const m of [s.plate,s.lcd]){m.map.dispose();m.dispose()}
+   for(const g of [...coarse.values(),...kits.values(),blank])g.dispose()
+ }
  return update
 }

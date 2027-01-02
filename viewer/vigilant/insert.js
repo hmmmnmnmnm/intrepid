@@ -33,10 +33,13 @@ function each(type,fn){
    for(let i=0;i<count;i++)fn(i,-125+(i%2-.5)*121,-23+(((count-1)>>1)*.5-(i>>1))*55)
  }
 }
-export function instrumentCase(type,die){
- const {plate:P,round:C,wire:W,screw:S,build}=die()
+// Draws into a die the caller owns, so one cabinet's insert, family module
+// and stowed part share a batch. The coarse cut is the bare carrier, which
+// keeps the live lamps and columns on a plate down the passage.
+export function instrumentParts(type,{plate:P,round:C,wire:W,screw:S},kind,lo){
  P(-150,-23,73,238,222,8,anod,4)
  P(-150,-23,76,234,218,4,seal,2)
+ if(lo)return
  for(const x of [-262,-38])for(const y of [81,-127])S(x,y,76.8,2.5)
  each(type,(i,x,y)=>{
    if(type==='columns'){
@@ -67,6 +70,8 @@ export function instrumentCase(type,die){
      C(x,y,90,18.6,5,steel,32)
      C(x,y,93,16,2.5,shadow,32)
      S(x-181,y,77,3);S(x+27,y,77,3)
+     // Saddle over the test pair on its own post, between the terminals and the lamp.
+     C(x-40,y,86.5,2.4,21,steel,8);P(x-40,y,99.4,5,27,2.4,steel,1);S(x-40,y,99.4,1.7)
    }else if(type.startsWith('shutter')){
      C(x,y,83,22,12,iron,8)
      C(x,y,89,19.5,2.5,steel,32)
@@ -89,7 +94,44 @@ export function instrumentCase(type,die){
      S(x-61,y,77,2.5)
    }
  })
- return build()
+ // Fitting-specific parts stand only where no live bore, lamp or witness is bound.
+ if(type==='columns'&&kind==='beam'){
+   // Paired emitter return pockets with armoured tails, outboard of column B.
+   for(const v of [28,-30]){
+     C(-56,v,84,9,16,anod,6);C(-56,v,94,7,4,steel,20);C(-56,v,97,3.2,2.4,seal,12)
+     W([[-56,v-8,88],[-53,v-15,90],[-46,v-20,86],[-42,v-23,79]],1.7,0x8a8d88,8,6)
+     C(-42,v-24,78,3,4,seal,10)
+   }
+ }else if(type==='columns'&&(kind==='thermal'||kind==='torch')){
+   // Cold-side junction for the two temperature references. The torch carries gimbal feedback as well.
+   const h=kind==='torch'?84:64,foot=-2-h/2
+   P(-56,-2,90,26,h,14,iron,3);P(-56,-2,91.5,21,h-6,1.5,anod,2)
+   for(const e of [-1,1]){
+     S(-56,-2+e*(h/2-7),91.5,1.8)
+     C(-56+e*6,foot-3,84,3.4,6,steel,10,'y')
+     W([[-56+e*6,foot-5,84],[-56+e*7,foot-11,83],[-56+e*12,foot-16,79]],1.6,0x202122,6,6)
+   }
+ }else if(type.startsWith('shutter')){
+   const count=Number(type.at(-1)),row=(count-1)>>1
+   if(count%2){
+     // The odd place carries the parking boss for the header blank.
+     const y=-23-row*.5*55
+     C(-64.5,y,83,17,12,anod,6);C(-64.5,y,91,13,4,steel,32);C(-64.5,y,94,5,2.4,seal,6)
+   }else if(count<7){
+     // Differential pressure pickup across the throat, on two impulse lines.
+     P(-150,70,88,40,22,12,anod,3);P(-150,70,89.5,30,14,1.5,seal,2)
+     for(const q of [-1,1]){
+       C(-150+q*23,70,83,3.6,6,steel,6,'x')
+       W([[-150+q*26,70,83],[-150+q*40,70,83],[-150+q*50,66,81],[-150+q*54,60,78]],1.6,steel,8,6)
+       C(-150+q*54,59,78,3,4,seal,10)
+     }
+   }
+ }
+}
+export function instrumentCase(type,die,kind){
+ const tools=die()
+ instrumentParts(type,tools,kind)
+ return tools.build()
 }
 
 // A single print pass with the actual test-point names and channel counts.

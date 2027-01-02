@@ -4,8 +4,9 @@ import * as T from 'three'
 import {houseShift} from './port-blocks.js'
 import {fabricate,lamp,sites} from './apron.js'
 
-// Joints of a 1.76 m adult, boots on and arms down, facing +z. The shell and
-// pack bring the overall height to 1.84 m. Left is +x.
+// Joints of a 1.76 m adult, boots on and arms down, facing +z. A hard hat
+// brings the overall height to 1.81 m. Left is +x. Stature varies about the
+// hips for those who stand free.
 const HIPS=0,CHEST=1,HEAD=2,ARM_L=3,FORE_L=4,HAND_L=5,ARM_R=6,FORE_R=7,HAND_R=8,LEG_L=9,SHIN_L=10,FOOT_L=11,LEG_R=12,SHIN_R=13,FOOT_R=14
 const skeleton=[[-1,0,.94,0],[HIPS,0,.16,0],[CHEST,0,.41,.005],
  [CHEST,.19,.32,0],[ARM_L,.012,-.29,0],[FORE_L,0,-.255,0],[CHEST,-.19,.32,0],[ARM_R,-.012,-.29,0],[FORE_R,0,-.255,0],
@@ -37,68 +38,124 @@ function loft(kit,sections,seg=12,cap=false){
 }
 const at=(kit,joint)=>kit.bone(kit.figure+joint)
 
-function dress(kit,{suit,vest,shell,print,bare,wands}){
- const cloth=[suit,.94,0,.55],hi=[vest,.8,0,.45]
- // Trousers blouse over the boot. Knees are padded and slightly broader.
+// Work gloves: a cuff over the sleeve end, a palm with the fingers a little
+// curled and a thumb lying forward. A closed fist holds a wand.
+function glove(kit,s,fore,hand,fist){
+ const y=.202*s,t=y-.004*s
+ at(kit,hand).finish([0x6d5a3c,.86,0,.6])
+ loft(kit,[[.846,y,.001,.0335,.038,hand],[.866,y,0,.0375,.041,hand],[.898,y,0,.0405,.0435,hand,fore,.6],[.903,y,0,.036,.039,fore]],10)
+ if(fist){
+   loft(kit,[[.746,y,.02,.004,.012,hand],[.754,y,.02,.0195,.036,hand],[.79,y,.016,.022,.041,hand],[.83,y,.008,.021,.041,hand],[.86,y,.002,.019,.037,hand]],10)
+   at(kit,hand).box(y-.006*s,.802,.052,.024,.034,.026,.009)
+   return
+ }
+ loft(kit,[[.69,y,.034,.004,.014,hand],[.7,y,.032,.0095,.03,hand],[.73,y,.026,.0115,.036,hand],[.765,y,.017,.0125,.039,hand],[.8,y,.009,.0145,.042,hand],
+   [.835,y,.004,.0165,.041,hand],[.86,y,.001,.018,.037,hand]],10)
+ loft(kit,[[.77,t,.062,.003,.004,hand],[.78,t,.06,.0095,.0105,hand],[.815,t,.052,.011,.012,hand],[.85,t,.036,.0125,.0145,hand]],8)
+}
+
+// A coverall under a hi-vis vest, built over a body of adult proportions.
+// Every closed end is a real surface: hems turn under and caps are drawn.
+function dress(kit,{suit,vest,shell,skin=0x8c6650,hair=0x241d19,print,bare,wands}){
+ const cloth=[suit,.94,0,.55],hi=[vest,.8,0,.45],flesh=[skin,.6,0,0],locks=[hair,.9,0,0]
  for(const [s,leg,shin,foot] of [[1,LEG_L,SHIN_L,FOOT_L],[-1,LEG_R,SHIN_R,FOOT_R]]){
    const x=.095*s
+   // Trousers break over the boot. The calf sits behind the line of the shin.
    kit.finish(cloth)
-   loft(kit,[[.15,x,0,.056,.06,shin],[.19,x,0,.069,.072,shin],[.29,x,-.008,.066,.071,shin],[.38,x,-.004,.06,.064,shin],
-     [.45,x,.002,.064,.07,shin,leg,.3],[.5,x,.004,.067,.073,shin,leg,.7],[.62,x,.002,.076,.082,leg],[.76,x,-.002,.088,.098,leg],[.87,x*.96,-.006,.093,.112,leg,HIPS,.5],[.95,x*.8,-.006,.09,.112,HIPS]])
-   at(kit,shin).finish('basalt').box(x,.475,.066,.088,.13,.032,.014)
-   at(kit,foot).finish('rubber').box(x,.015,.045,.1,.03,.288,.008)
-   kit.finish([0x2a2521,.78,0,.9]).box(x,.066,.01,.092,.075,.2,.028).box(x,.056,.125,.095,.056,.115,.025)
-   loft(kit,[[.08,x,-.022,.046,.054,foot],[.14,x,-.022,.05,.056,foot,shin,.6],[.2,x,-.012,.053,.057,shin]])
+   loft(kit,[[.185,x,-.014,.06,.066,shin],[.215,x,-.016,.066,.072,shin],[.25,x,-.016,.06,.068,shin],[.31,x,-.017,.061,.072,shin],[.37,x,-.01,.058,.066,shin],
+     [.43,x,-.003,.0585,.064,shin,leg,.2],[.475,x,.003,.062,.067,shin,leg,.5],[.52,x,.004,.0645,.07,shin,leg,.8],[.6,x,.002,.072,.08,leg],[.7,x,0,.082,.092,leg],
+     [.79,x,-.004,.09,.102,leg],[.865,x*.97,-.007,.093,.111,leg,HIPS,.5],[.93,x*.85,-.007,.09,.112,HIPS],[.96,x*.72,-.006,.086,.112,HIPS]])
+   // Bellows pocket and flap on the outside of the thigh.
+   at(kit,leg).box(x+.083*s,.69,-.004,.016,.15,.105,.006).box(x+.089*s,.748,-.004,.008,.034,.111,.003)
+   // Strapped knee pad. It stays with the shin when the knee goes down.
+   kit.finish('basalt')
+   loft(kit,[[.402,x,.024,.044,.044,shin],[.42,x,.03,.054,.05,shin],[.475,x,.037,.058,.052,shin],[.53,x,.03,.054,.05,shin],[.548,x,.024,.044,.044,shin]],10)
+   // Welted boot: sole, toe cap and a shaft that shares the ankle.
+   kit.finish('rubber')
+   loft(kit,[[.003,x,.046,.045,.136,foot],[.012,x,.046,.05,.142,foot],[.035,x,.046,.05,.142,foot]],14)
+   kit.finish([0x2a2521,.78,0,.9])
+   loft(kit,[[.031,x,.044,.047,.136,foot],[.06,x,.04,.047,.13,foot],[.082,x,.022,.046,.106,foot],[.105,x,-.004,.047,.074,foot],[.135,x,-.016,.049,.06,foot,shin,.5],
+     [.17,x,-.018,.051,.057,shin],[.215,x,-.016,.052,.057,shin]],14)
  }
  kit.finish(cloth)
- loft(kit,[[.83,0,-.004,.163,.118,HIPS],[.9,0,-.004,.172,.126,HIPS],[1,0,0,.163,.121,HIPS,CHEST,.4],[1.06,0,0,.16,.12,CHEST]],14)
+ loft(kit,[[.83,0,-.006,.16,.116,HIPS],[.88,0,-.006,.172,.126,HIPS],[.94,0,-.004,.17,.124,HIPS],[1,0,-.002,.162,.119,HIPS,CHEST,.4],[1.06,0,0,.158,.117,CHEST]],16)
+ // The vest stands off the coverall: narrow waist, full chest, sloped shoulders.
  kit.finish(hi)
- loft(kit,[[.985,0,0,.176,.133,HIPS,CHEST,.4],[1.06,0,0,.171,.13,CHEST],[1.18,0,.002,.178,.134,CHEST],[1.3,0,.004,.193,.14,CHEST],[1.39,0,.002,.197,.132,CHEST],[1.445,0,0,.166,.111,CHEST],[1.482,0,0,.1,.086,CHEST],[1.5,0,.002,.07,.07,CHEST]],14,true)
+ loft(kit,[[.966,0,-.003,.168,.125,HIPS,CHEST,.3],[.968,0,-.003,.178,.134,HIPS,CHEST,.3],[1,0,-.002,.176,.133,HIPS,CHEST,.45],[1.06,0,0,.17,.128,CHEST],[1.13,0,.002,.172,.13,CHEST],
+   [1.2,0,.004,.18,.136,CHEST],[1.29,0,.006,.192,.142,CHEST],[1.36,0,.004,.197,.138,CHEST],[1.405,0,0,.192,.126,CHEST],[1.44,0,-.002,.164,.108,CHEST],
+   [1.468,0,-.002,.118,.088,CHEST],[1.49,0,0,.078,.074,CHEST]],16,true)
+ // Patch pockets with flaps, and a zip that follows the chest.
+ at(kit,CHEST)
+ for(const s of [1,-1])kit.push(.092*s,1.168,.1265,.325*s).box(0,0,0,.086,.098,.009,.003).box(0,.04,.003,.09,.026,.009,.003).pop()
+ kit.finish('basalt').box(0,1.065,.1315,.011,.13,.006,.002).push(0,1.215,.1405,0,.1).box(0,0,0,.011,.17,.006,.002).pop()
  // Two reflective bands. They answer the floodlights and stay dark at rest.
  kit.lamp(0xb9c0b4,lamp.steady,.22)
- loft(kit,[[1.065,0,0,.177,.136,CHEST],[1.11,0,.001,.179,.138,CHEST]],14)
- loft(kit,[[1.245,0,.003,.193,.144,CHEST],[1.285,0,.004,.196,.145,CHEST]],14)
- at(kit,HIPS).finish('basalt').box(0,.945,0,.352,.05,.262,.012).box(.172,.9,.02,.05,.13,.1,.014).box(-.178,.915,-.02,.045,.1,.12,.014)
+ loft(kit,[[1.075,0,.001,.1745,.132,CHEST],[1.118,0,.002,.1755,.133,CHEST]],16)
+ loft(kit,[[1.243,0,.005,.1895,.1425,CHEST],[1.287,0,.006,.1955,.1455,CHEST]],16)
+ // Belt with a buckle, a pouch and a holster. Its edges turn in to the cloth.
+ kit.finish('basalt')
+ loft(kit,[[.918,0,-.005,.169,.123,HIPS],[.922,0,-.005,.1775,.1315,HIPS],[.96,0,-.005,.1775,.1315,HIPS],[.964,0,-.005,.169,.123,HIPS]],16)
+ at(kit,HIPS).box(.176,.895,.018,.046,.125,.1,.014).box(-.18,.91,-.02,.042,.1,.115,.014).finish('zinc').box(0,.941,.1285,.05,.034,.01,.003)
  at(kit,CHEST)
  // Radio at the shoulder strap, filter pack between the shoulder blades.
- kit.finish('basalt').box(.088,1.335,.146,.052,.1,.03,.008).rod(.1,1.385,.15,.1,1.49,.15,.005,6)
- kit.finish([0x4b524f,.66,.05,.6]).box(0,1.29,-.166,.25,.27,.075,.026)
+ kit.finish('basalt').box(.088,1.335,.147,.052,.1,.03,.008).rod(.1,1.385,.15,.1,1.49,.15,.005,6)
+ kit.finish([0x4b524f,.66,.05,.6]).box(0,1.29,-.168,.25,.27,.075,.026)
  kit.finish('basalt').box(0,1.155,-.16,.16,.035,.06,.01)
- kit.finish(hi).print(0,1.31,-.2045,.215,.06,print,Math.PI)
+ kit.finish(hi).print(0,1.31,-.2065,.215,.06,print,Math.PI)
+ // Stand collar of the coverall, clear of the neck.
+ kit.finish(cloth)
+ loft(kit,[[1.47,0,-.002,.074,.074,CHEST],[1.5,0,-.004,.068,.071,CHEST],[1.516,0,-.004,.061,.066,CHEST]],12)
  for(const [s,arm,fore,hand] of [[1,ARM_L,FORE_L,HAND_L],[-1,ARM_R,FORE_R,HAND_R]]){
-   const x=.19*s,y=.202*s
+   const x=.19*s,y=.202*s,m=.198*s
+   // Forearm, elbow crease and a sleeve head that rounds over the shoulder.
    kit.finish(cloth)
-   loft(kit,[[.885,y,0,.034,.037,fore],[.92,y,0,.04,.043,fore],[1.02,y,0,.045,.049,fore],[1.1,y,-.002,.047,.05,fore,arm,.3],[1.16,y,-.003,.05,.052,fore,arm,.72],
-     [1.25,x,0,.055,.059,arm],[1.36,x,0,.062,.067,arm],[1.425,x*.97,0,.06,.067,arm,CHEST,.4],[1.47,x*.8,0,.04,.05,CHEST]],10,true)
+   loft(kit,[[.868,y,0,.031,.034,fore],[.888,y,0,.036,.039,fore],[.94,y,-.001,.04,.043,fore],[1.01,y,-.003,.0445,.048,fore],[1.07,y,-.004,.0465,.05,fore],
+     [1.1,y,-.004,.0465,.05,fore,arm,.25],[1.13,y,-.004,.047,.051,fore,arm,.5],[1.16,y,-.003,.048,.052,fore,arm,.75],[1.2,m,-.002,.0515,.0555,arm],[1.25,x,0,.055,.059,arm],
+     [1.33,x,0,.0605,.065,arm],[1.385,x+.003*s,0,.064,.068,arm],[1.425,x*.97,0,.061,.067,arm,CHEST,.4],[1.47,x*.8,0,.04,.05,CHEST]],10,true)
    kit.lamp(0xb9c0b4,lamp.steady,.18)
-   loft(kit,[[1.215,x,0,.0565,.0585,arm],[1.25,x,0,.0575,.061,arm]],10)
-   at(kit,hand).finish([0x6d5a3c,.86,0,.6]).cyl(y,.872,0,.041,.05,'y',10)
-   kit.box(y,.822,.006,.034,.08,.078,.014)
-   kit.push(y,.772,.016,0,-.5).box(0,0,0,.036,.055,.07,.014).pop()
-   kit.rod(y-.012*s,.842,.036,y-.02*s,.797,.064,.012,6)
+   loft(kit,[[1.207,m,-.002,.0555,.0595,arm],[1.247,x,0,.0585,.0625,arm]],10)
+   glove(kit,s,fore,hand,wands)
    if(wands){
-     kit.finish('basalt').rod(y,.8,0,y,.72,.06,.016,8)
+     at(kit,hand).finish('basalt').rod(y,.8,0,y,.72,.06,.016,8)
      kit.lamp(0xff7a32,lamp.wand,3).rod(y,.72,.06,y,.5,.225,.019,8).cyl(y,.49,.232,.018,.02,'y',8)
    }
  }
+ // Neck and head. Chin, jaw, cheek, brow and crown are separate sections.
+ kit.finish(flesh)
+ loft(kit,[[1.462,0,-.004,.052,.056,CHEST],[1.5,0,-.002,.05,.054,CHEST,HEAD,.5],[1.538,0,.004,.05,.055,HEAD]],12)
+ loft(kit,[[1.526,0,.024,.03,.046,HEAD],[1.545,0,.016,.052,.074,HEAD],[1.575,0,.018,.064,.082,HEAD],[1.61,0,.012,.071,.092,HEAD],[1.65,0,.006,.0745,.097,HEAD],
+   [1.69,0,.002,.076,.099,HEAD],[1.725,0,-.002,.073,.096,HEAD],[1.75,0,-.004,.062,.082,HEAD],[1.768,0,-.006,.038,.052,HEAD]],14,true)
+ // Hair at the nape, below a cap line or the rim of a shell.
+ kit.finish(locks)
+ loft(kit,[[1.575,0,-.02,.06,.05,HEAD],[1.6,0,-.028,.0705,.054,HEAD],[1.65,0,-.034,.0775,.064,HEAD],[1.688,0,-.034,.078,.066,HEAD]],14)
  at(kit,HEAD)
  if(bare){
-   kit.finish([0x8c6650,.62,0,0])
-   loft(kit,[[1.47,0,0,.05,.052,HEAD],[1.53,0,.008,.053,.06,HEAD],[1.56,0,.02,.062,.08,HEAD],[1.62,0,.012,.073,.094,HEAD],[1.68,0,.004,.076,.097,HEAD]],12)
-   kit.finish([0x241d19,.9,0,0])
-   loft(kit,[[1.645,0,-.02,.079,.088,HEAD],[1.7,0,-.004,.081,.103,HEAD],[1.745,0,-.006,.07,.088,HEAD],[1.772,0,-.008,.038,.048,HEAD]],12,true)
-   kit.finish('basalt').cyl(.083,1.64,0,.031,.026,'x',12).cyl(-.083,1.64,0,.031,.026,'x',12).rod(.083,1.625,.02,.03,1.575,.1,.004,6)
+   // The two who work indoors: ears, nose, brow, eyes and a full head of hair.
+   loft(kit,[[1.652,0,-.03,.0735,.058,HEAD],[1.655,0,-.03,.0775,.078,HEAD],[1.7,0,-.004,.0795,.098,HEAD],[1.728,0,-.005,.077,.103,HEAD],[1.752,0,-.006,.0685,.092,HEAD],
+     [1.772,0,-.008,.05,.066,HEAD],[1.785,0,-.01,.026,.034,HEAD]],14,true)
+   at(kit,HEAD).box(.031,1.671,.098,.032,.008,.01,.003).box(-.031,1.671,.098,.032,.008,.01,.003)
+   kit.finish(flesh).box(.0765,1.632,-.006,.012,.056,.03,.005).box(-.0765,1.632,-.006,.012,.056,.03,.005).box(0,1.618,.107,.027,.05,.03,.011)
+   kit.finish('seal').box(.031,1.654,.097,.02,.009,.008,.003).box(-.031,1.654,.097,.02,.009,.008,.003).box(0,1.574,.0975,.034,.005,.008,.002)
+   // Headset: two cups, a band over the crown and a boom to the mouth.
+   kit.finish('basalt').cyl(.085,1.638,-.004,.031,.026,'x',12).cyl(-.085,1.638,-.004,.031,.026,'x',12)
+   kit.path([[-.09,1.655,-.004],[-.083,1.715,-.005],[-.066,1.762,-.007],[-.036,1.788,-.009],[0,1.796,-.01],[.036,1.788,-.009],[.066,1.762,-.007],[.083,1.715,-.005],[.09,1.655,-.004]],.006,6)
+   kit.rod(.085,1.622,.018,.034,1.578,.104,.004,6)
    return
  }
- kit.finish('seal')
- loft(kit,[[1.47,0,0,.066,.068,HEAD],[1.53,0,.006,.072,.08,HEAD],[1.6,0,.01,.086,.1,HEAD]],12)
+ // Goggles wrap the eyes and a half mask carries two filters. Their straps
+ // run round the head. The face shows between them.
+ kit.finish('glass')
+ loft(kit,[[1.632,0,.03,.066,.074,HEAD],[1.638,0,.03,.076,.083,HEAD],[1.669,0,.03,.076,.083,HEAD],[1.675,0,.03,.066,.074,HEAD]],14)
+ kit.finish('basalt')
+ loft(kit,[[1.645,0,.006,.0795,.105,HEAD],[1.662,0,.005,.0795,.105,HEAD]],14)
+ loft(kit,[[1.582,0,.0168,.0674,.086,HEAD],[1.596,0,.0144,.0702,.09,HEAD]],14)
+ at(kit,HEAD).box(0,1.58,.103,.08,.07,.05,.02).cyl(.05,1.562,.113,.026,.03,'z',12).cyl(-.05,1.562,.113,.026,.03,'z',12)
+ // Ear defenders clip to a hard hat with a short peak. The rim turns under.
+ kit.cyl(.084,1.64,-.004,.034,.03,'x',12).cyl(-.084,1.64,-.004,.034,.03,'x',12).rod(.094,1.655,-.004,.096,1.7,-.004,.006,6).rod(-.094,1.655,-.004,-.096,1.7,-.004,.006,6)
  kit.finish([shell,.36,0,.3])
- loft(kit,[[1.575,0,-.014,.112,.118,HEAD],[1.61,0,-.006,.121,.134,HEAD],[1.68,0,0,.123,.145,HEAD],[1.745,0,-.002,.111,.132,HEAD],[1.79,0,-.006,.081,.098,HEAD],[1.812,0,-.008,.036,.046,HEAD]],14,true)
- // Peak, hinge and a curved visor. The jaw stays inside the filter mask.
- kit.add(new T.SphereGeometry(1,16,7,Math.PI/2-1.12,2.24,1.16,.84).scale(.126,.157,.152).translate(0,1.668,.002).toNonIndexed())
- kit.finish('glass').add(new T.SphereGeometry(1,16,6,Math.PI/2-1.02,2.04,1.24,.66).scale(.1285,.157,.1555).translate(0,1.668,.002))
- kit.finish('basalt').cyl(.126,1.652,-.008,.033,.026,'x',14).cyl(-.126,1.652,-.008,.033,.026,'x',14)
- kit.box(0,1.557,.108,.086,.066,.062,.022).cyl(.047,1.545,.122,.027,.034,'z',12).cyl(-.047,1.545,.122,.027,.034,'z',12)
+ loft(kit,[[1.686,0,.002,.0775,.1005,HEAD],[1.688,0,.002,.094,.118,HEAD],[1.7,0,.002,.0965,.121,HEAD],[1.74,0,0,.094,.117,HEAD],[1.775,0,-.002,.082,.102,HEAD],
+   [1.797,0,-.003,.058,.074,HEAD],[1.808,0,-.004,.026,.034,HEAD]],14,true)
+ loft(kit,[[1.683,0,.034,.004,.006,HEAD],[1.685,0,.034,.088,.124,HEAD],[1.693,0,.034,.088,.124,HEAD]],14,true)
 }
 
 const turnTowards=(from,to,most)=>{
@@ -107,12 +164,50 @@ const turnTowards=(from,to,most)=>{
 }
 // A pose writes joint angles in place. Flexion forward is negative x.
 const set=(f,i,x=0,y=0,z=0)=>f.joint[i].rotation.set(x,y,z)
-function rest(f,time){
- const sway=Math.sin(time*.71+f.seed),breath=Math.sin(time*1.46+f.seed*2)
- f.joint[HIPS].position.set(.012*sway,.934,0)
- set(f,HIPS,0,.03*sway,.014*sway);set(f,CHEST,.035+.009*breath,0,-.016*sway);set(f,HEAD,.05,.2*Math.sin(time*.23+f.seed*3),0)
- set(f,LEG_L,-.03,0,.035-.014*sway);set(f,SHIN_L,.05);set(f,FOOT_L,-.02);set(f,LEG_R,-.05,0,-.045-.014*sway);set(f,SHIN_R,.08);set(f,FOOT_R,-.03)
- set(f,ARM_L,-.08+.012*breath,0,.1);set(f,FORE_L,-.24);set(f,HAND_L,0);set(f,ARM_R,-.06,0,-.1);set(f,FORE_R,-.28);set(f,HAND_R,0)
+const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+// Something done now and then: eased in, held and eased out once a period.
+const spell=(time,period,start,length,edge=.8)=>{
+ const u=((time-start)%period+period)%period
+ return u>=length?0:ease(Math.min(u,length-u)/edge)
+}
+// Standing easy. Weight settles on one leg and later the other: that hip
+// rises, the free knee gives and the shoulders level themselves. Both feet
+// stay where they were put, flat on the ground.
+function rest(f,time,calm=1){
+ const s=Math.sin(time*f.pace+f.seed),side=calm*s/Math.sqrt(s*s+.05),breath=Math.sin(time*1.46+f.seed*2)
+ const d=.026*side,roll=.03*side,lean=-d/.815,l=Math.max(0,-side),r=Math.max(0,side)
+ f.joint[HIPS].position.set(d*f.tall,(.9373-.004*Math.abs(side))*f.tall,0)
+ set(f,HIPS,0,.05*side,roll);set(f,CHEST,.032+.008*breath,-.04*side,-roll-.012*side);set(f,HEAD,.04,0,.012*side)
+ set(f,LEG_L,-.03-.13*l,.1+.08*l,.035+lean-roll);set(f,SHIN_L,.05+.26*l);set(f,FOOT_L,-.02-.13*l,0,-.035-lean)
+ set(f,LEG_R,-.05-.13*r,-.1-.08*r,-.045+lean-roll);set(f,SHIN_R,.08+.26*r);set(f,FOOT_R,-.03-.13*r,0,.045-lean)
+ set(f,ARM_L,-.07+.012*breath,0,.09+.012*side);set(f,FORE_L,-.22-.05*l);set(f,HAND_L,-.06,-.3,0)
+ set(f,ARM_R,-.05+.012*breath,0,-.09+.012*side);set(f,FORE_R,-.26-.05*r);set(f,HAND_R,-.06,.3,0)
+}
+// The head leads a look and the chest gives a share of it.
+function gaze(f,dt,yaw,nod,share=.25){
+ const k=1-Math.exp(-4.2*dt)
+ f.look+=(clamp(yaw,-1.2,1.2)-f.look)*k;f.nod+=(clamp(nod,-.6,.7)-f.nod)*k
+ const head=f.joint[HEAD].rotation
+ head.x=f.nod;head.y=(1-share)*f.look
+ f.joint[CHEST].rotation.y+=share*f.look
+}
+// Bearing of a point from a standing figure, to its left. Null when the
+// point is out of reach or behind.
+function bearing(f,x,z,reach){
+ const dx=x-f.x,dz=z-f.z,d=Math.hypot(dx,dz)
+ if(d>reach||d<.6)return null
+ const a=wrap(Math.atan2(dx,dz)-f.turn)
+ return Math.abs(a)<1.9?a:null
+}
+// One pose held while another is written, then carried part of the way to it.
+const held=Array.from({length:15},()=>new T.Euler()),heldAt=new T.Vector3()
+function keep(f){
+ for(let i=0;i<15;i++)held[i].copy(f.joint[i].rotation)
+ heldAt.copy(f.joint[HIPS].position)
+}
+function carry(f,k){
+ for(let i=0;i<15;i++){const a=held[i],b=f.joint[i].rotation;b.set(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,a.z+(b.z-a.z)*k)}
+ f.joint[HIPS].position.lerpVectors(heldAt,f.joint[HIPS].position,k)
 }
 // One stride pair covers 1.38 m, so feet hold the ground at any speed.
 function stride(f,distance,amount){
@@ -125,18 +220,55 @@ function stride(f,distance,amount){
  }
  set(f,ARM_L,.72*a*s-.05,0,.09);set(f,FORE_L,-.3-.14*amount);set(f,ARM_R,-.72*a*s-.05,0,-.09);set(f,FORE_R,-.3-.14*amount)
 }
+// Solve in chest space after any look or stride. The grip is measured on
+// the inside of each glove, between the palm and the base of the fingers.
+const target=new T.Vector3(),jointEnd=new T.Vector3(),elbow=new T.Vector3(),heading=new T.Vector3(),axis=new T.Vector3(),inverse=new T.Quaternion()
+function seatGrip(f,side,x,y,z,weight=1,tips=false){
+ const root=f.joint[HIPS],chest=f.joint[CHEST],i=side>0?ARM_L:ARM_R
+ const arm=f.joint[i],fore=f.joint[i+1],hand=f.joint[i+2]
+ target.set(x,y,z).sub(root.position).divideScalar(f.tall).applyQuaternion(inverse.copy(root.quaternion).invert())
+ target.sub(chest.position).applyQuaternion(inverse.copy(chest.quaternion).invert()).sub(arm.position)
+ if(tips)jointEnd.set(0,-.185,.034)
+ else jointEnd.set(-.012*side,-.089,.024)
+ jointEnd.applyQuaternion(hand.quaternion).add(hand.position)
+ const l=fore.position.length(),r=jointEnd.length(),d=clamp(target.length(),Math.abs(l-r)+.001,l+r-.001)
+ const a=(l*l-r*r+d*d)/(2*d)
+ heading.copy(target).normalize()
+ elbow.set(.28*side,-1,-.3)
+ elbow.addScaledVector(heading,-elbow.dot(heading)).setLength(Math.sqrt(Math.max(0,l*l-a*a))).addScaledVector(heading,a)
+ inverse.setFromUnitVectors(axis.copy(fore.position).normalize(),elbow.normalize())
+ arm.quaternion.slerp(inverse,weight)
+ target.copy(heading).multiplyScalar(d).addScaledVector(elbow,-l).applyQuaternion(inverse.copy(arm.quaternion).invert())
+ inverse.setFromUnitVectors(jointEnd.normalize(),target.normalize())
+ fore.quaternion.slerp(inverse,weight)
+}
+// Place the lower boot's sole on the apron through push-off and heel strike.
+const footPose=new T.Quaternion(),footPoint=new T.Vector3()
+function plantFoot(f,i){
+ const j=f.joint
+ footPose.copy(j[HIPS].quaternion)
+ let y=footPoint.copy(j[i].position).applyQuaternion(footPose).y
+ for(let a=i;a<i+2;a++){
+   footPose.multiply(j[a].quaternion)
+   y+=footPoint.copy(j[a+1].position).applyQuaternion(footPose).y
+ }
+ footPose.multiply(j[i+2].quaternion)
+ y+=footPoint.set(0,-.082,.046).applyQuaternion(footPose).y
+ const x=footPoint.set(.045,0,0).applyQuaternion(footPose).y,z=footPoint.set(0,0,.136).applyQuaternion(footPose).y
+ return y-Math.hypot(x,z)
+}
 const both=(f,arm,fore,out=.06,inward=0)=>{
  set(f,ARM_L,arm,0,out);set(f,FORE_L,fore,0,-inward);set(f,ARM_R,arm,0,-out);set(f,FORE_R,fore,0,inward)
 }
 function sit(f,time){
- rest(f,time);f.joint[HIPS].position.set(0,.57,0)
- set(f,HIPS,-.08);set(f,CHEST,.05)
- set(f,LEG_L,-1.34,0,.1);set(f,SHIN_L,1.16);set(f,FOOT_L,.1);set(f,LEG_R,-1.34,0,-.1);set(f,SHIN_R,1.16);set(f,FOOT_R,.1)
+ rest(f,time,0);f.joint[HIPS].position.set(0,.57,0)
+ set(f,HIPS,-.08);set(f,CHEST,.05+.008*Math.sin(time*1.46+f.seed*2))
+ set(f,LEG_L,-1.464,0,.1);set(f,SHIN_L,1.414);set(f,FOOT_L,.13);set(f,LEG_R,-1.464,0,-.1);set(f,SHIN_R,1.414);set(f,FOOT_R,.13)
 }
 function kneel(f,time){
- rest(f,time);f.joint[HIPS].position.set(0,.51,0)
+ rest(f,time,0);f.joint[HIPS].position.set(0,.5405*f.tall,0)
  set(f,HIPS,.06);set(f,CHEST,.3+.02*Math.sin(time*.6))
- set(f,LEG_L,-1.6,0,.12);set(f,SHIN_L,1.54);set(f,FOOT_L,0);set(f,LEG_R,.16,0,-.09);set(f,SHIN_R,1.5);set(f,FOOT_R,.62)
+ set(f,LEG_L,-1.564,0,.12);set(f,SHIN_L,1.504);set(f,FOOT_L,0);set(f,LEG_R,.16,0,-.09);set(f,SHIN_R,1.5);set(f,FOOT_R,.37)
 }
 
 // Tarn vehicles use pressed fenders and round lamps. A profile is drawn from
@@ -182,6 +314,11 @@ function dolly(kit,second){
  for(const s of [-1,1])kit.box(.73*s,.47,0,.05,.13,3,.01).finish('zinc').rod(.38*s,.42,1.46,0,.4,2.24,.026,8).finish('verd')
  kit.finish('zinc').rod(-.56,.2,1,.56,.2,1,.028,8).rod(-.56,.2,-1,.56,.2,-1,.028,8).box(0,.33,1,.3,.24,.3,.02).box(0,.33,-1,.5,.24,.2,.02)
  kit.add(new T.TorusGeometry(.045,.016,6,14).rotateX(Math.PI/2).translate(0,.4,2.28))
+ if(!second){
+   // A second clevis carries the bottle cart. The eye moves between the cheeks.
+   kit.finish('zinc').box(0,.46,-1.55,.17,.035,.2,.008).box(0,.34,-1.55,.17,.035,.2,.008)
+   kit.box(0,.4,-1.46,.12,.15,.06,.01).finish('bright').cyl(0,.42,-1.56,.019,.23,'y',10)
+ }
  if(second){
    // Six purge bottles upright in a caged rack.
    for(const x of [-.34,0,.34])for(const z of [.58,.94]){
@@ -286,19 +423,25 @@ function advance(f,dt,facing,pace=1.12){
 
 // Where the rod technician stands for each receiver, just outboard of it, and
 // the heading that puts the cradle guide beneath the socket.
-const rodStops={reactS:[11.85,47.83,-2.206],reactS2:[12.06,56.83,-1.637],reactP:[-11.85,47.83,2.206],reactP2:[-12.06,56.83,1.637]}
+// Approach the forward starboard socket from aft of the water line. A rapid
+// change to the hose then clears the returning technician's trailing boot.
+const rodStops={reactS:[11.651,48.037,-2.48],reactS2:[12.06,56.83,-1.637],reactP:[-11.85,47.83,2.206],reactP2:[-12.06,56.83,1.637]}
 const people=[
  {suit:0x3a4244,vest:0xb39a35,shell:0xd9d5c6,wands:true,at:[-.6,-15.2,0]},          // marshaller
- {suit:0x39443f,vest:0x2b625a,shell:0xd9d5c6,at:[29.25,47.85,Math.PI]},               // water hose
+ {suit:0x39443f,vest:0x2b625a,shell:0xd9d5c6,at:[28.27,46.29,2.46]},               // water hose
  {suit:0x514a40,vest:0x8d8f88,shell:0xc79a2f,at:[5.5,72.35,.23]},                     // gear inspection, S3
  {suit:0x39443f,vest:0x2b625a,shell:0xd9d5c6,at:[...sites.hold,.62]},                 // stores, case 351-7
  {suit:0x4b4034,vest:0xb39a35,shell:0x7d8382},                                        // tug driver
  {suit:0x514a40,vest:0xb39a35,shell:0xc79a2f},                                        // boom inspection
- {suit:0x33423f,vest:0x33423f,shell:0xd9d5c6,bare:true,at:[44.7+houseShift,1.7,-1.5,5.38]},      // berth controller
+ {suit:0x33423f,vest:0x33423f,shell:0xd9d5c6,bare:true,at:[44.285+houseShift,1.7,-Math.PI/2,5.38]},      // berth controller
  {suit:0x45494c,vest:0x8d8f88,shell:0xb9bdb7,at:[...sites.rod,-2.4]},                 // rod cradle
- {suit:0x4b4034,vest:0x4b4034,shell:0x7d8382,bare:true,at:[51.95+houseShift,-4.6,1.5,.15]},      // fitter at the bench
- {suit:0x39443f,vest:0x2b625a,shell:0xd9d5c6,at:[-31.3,45.35,Math.PI]}                // carbon line
+ {suit:0x4b4034,vest:0x4b4034,shell:0x7d8382,bare:true,sleeve:true,at:[51.95+houseShift,-5.2,Math.PI/2,.154]},      // fitter at the bench
+ {suit:0x39443f,vest:0x2b625a,shell:0xd9d5c6,at:[-31.22,45,Math.PI]}                // carbon line
 ]
+// Complexion, hair and stature of the same ten, in the order listed above.
+// Anyone who holds a handle, a wheel or a rail keeps the standard height.
+const looks=[[0xa8745a,0x241d19,1],[0x6b4a38,0x15110f,.965],[0xc49a7c,0x5a4632,1.03],[0x8c6650,0x241d19,1],[0xb98768,0x3a2c22,1],
+ [0x7a523c,0x120e0c,1],[0xc08e70,0x77736b,.955],[0x9a6a4e,0x2a211b,1],[0x74503c,0x17120f,1.02],[0xd0a483,0x8a6a42,1.035]].map(([skin,hair,tall])=>({skin,hair,tall}))
 export function makeCrew(group,finish,film,track){
  const kit=fabricate(true),bones=[],rig=new T.Group()
  kit.region=finish.region
@@ -307,8 +450,14 @@ export function makeCrew(group,finish,film,track){
    const root=new T.Group(),joint=[]
    rig.add(root)
    for(const [p,x,y,z] of skeleton)joint.push(bone(p<0?root:joint[p],x,y,z))
-   kit.figure=i*15;dress(kit,{...role,print:kit.region.vest})
-   return {root,joint,seed:i*1.73,x:0,z:0,turn:0,facing:-2.4,speed:0,run:0,leg:0,route:[],goal:''}
+   kit.figure=i*15;dress(kit,{...role,...looks[i],print:kit.region.vest})
+   if(role.sleeve){
+     // A flanged sleeve resting in the fitter's left glove.
+     at(kit,HAND_L).finish('bright').turn(.19,.786,.024,[[.019,-.035],[.038,-.035],[.038,-.022],[.030,-.022],[.030,.032],[.019,.032],[.019,-.035]],14,'x')
+   }
+   // Pace of the weight shift, stature, where the head is turned and the
+   // bearing of the ship from the working position.
+   return {root,joint,seed:i*1.73,pace:.17+.05*(i*.37%1),tall:looks[i].tall,look:0,nod:0,ship:0,x:0,z:0,turn:0,facing:-2.4,speed:0,run:0,leg:0,route:[],goal:''}
  })
  const [marshal,water,gear,runner,driver,inspector,controller,rodder,fitter,carbon]=crew
  const machine=(parent,x,y,z,make)=>{const b=bone(parent,x,y,z);kit.bone(bones.length-1);make(kit);return b}
@@ -328,7 +477,7 @@ export function makeCrew(group,finish,film,track){
  const rod=machine(ram,0,0,0,k=>k.finish('bright').cyl(0,1.2,1.6,.046,1.6,'z',14))
  // The dry break's handle lies across the line when shut, along it when open.
  const [hx,hz]=sites.hydrant
- const lever=machine(rig,hx-1.55,.56,hz+.02,k=>{k.push(hx-1.55,.56,hz+.02).finish('bright').cyl(0,0,0,.045,.08,'y',14).finish('ochre').rod(0,.03,0,0,.06,.34,.017,8).cyl(0,.061,.36,.026,.1,'z',10).pop()})
+ const lever=machine(rig,hx-1.55,.56,hz+.02,k=>{k.push(hx-1.55,.56,hz+.02).finish('bright').cyl(0,.265,0,.025,.53,'y',14).cyl(0,.50,0,.045,.08,'y',14).finish('ochre').rod(0,.53,0,0,.56,.265,.017,8).cyl(0,.561,.285,.026,.1,'z',10).pop()})
  const sock=machine(rig,46.1+houseShift,11.35,3.4,k=>{k.push(46.1+houseShift,11.35,3.4).finish('ochre').turn(0,0,0,[[.2,0],[.165,.55]],14,'z').finish('bone').turn(0,0,0,[[.165,.55],[.13,1.1]],14,'z').finish('ochre').turn(0,0,0,[[.13,1.1],[.1,1.6]],14,'z').pop()})
  tug.add(driver.root);driver.root.position.set(0,0,0)
  rig.updateMatrixWorld(true)
@@ -337,7 +486,13 @@ export function makeCrew(group,finish,film,track){
  group.add(rig,mesh)
  cage.add(inspector.root);inspector.root.position.set(.1,-.527,.5)
  driver.root.position.set(0,.41,-.24)
- crew.forEach((f,i)=>{const p=people[i].at;if(p){f.x=p[0];f.z=p[1];f.turn=p[2];f.root.position.set(p[0],p[3]||0,p[1]);f.root.rotation.y=p[2]}})
+ crew.forEach((f,i)=>{
+   const p=people[i].at
+   if(p){f.x=p[0];f.z=p[1];f.turn=p[2];f.root.position.set(p[0],p[3]||0,p[1]);f.root.rotation.y=p[2]}
+   // Stature is applied after the bind, so it scales the body about the hips.
+   f.joint[HIPS].scale.setScalar(f.tall)
+   f.ship=clamp(wrap(Math.atan2(-f.x,40-f.z)-f.turn),-1.1,1.1)
+ })
  both(driver,-.62,-.62,.1);sit(driver,0)
 
  // A soft contact blot travels with each moving thing that touches ground.
@@ -367,6 +522,15 @@ export function makeCrew(group,finish,film,track){
    body.position.set(x,0,z);body.rotation.y=turn;blot(i,x,z,turn,w,d)
    return turn
  }
+ // Each eye stays on its own tow pin. Aim the trailing axle along the
+ // lane, limiting articulation to leave the inside corners clear.
+ function tow(lead,offset,body,s,i){
+   const angle=lead.rotation.y,x=lead.position.x-offset*Math.sin(angle),z=lead.position.z-offset*Math.cos(angle)
+   locate(s,b)
+   const turn=turnTowards(angle,Math.atan2(x-b.x,z-b.z),.70)
+   body.position.set(x-2.28*Math.sin(turn),0,z-2.28*Math.cos(turn))
+   body.rotation.y=turn;blot(i,body.position.x,body.position.z,turn,1.2,2.1)
+ }
  function haul(w){
    const dt=w.dt
    // Yield to a landing ship and to anyone walking into the next six metres.
@@ -393,10 +557,19 @@ export function makeCrew(group,finish,film,track){
    locate(s+.7,c)
    const steer=clamp(wrap(Math.atan2(c.x-a.x,c.z-a.z)-turn),-.6,.6)
    tyres[0].rotation.y=tyres[1].rotation.y=steer
-   couple(carts[0].body,s-3.57,2,7,1.2,2.1);couple(carts[1].body,s-7.37,2,8,1.2,2.1)
-   sit(driver,w.time);both(driver,-.62,-.62,.1)
-   driver.joint[FORE_L].rotation.y=-steer*.5;driver.joint[FORE_R].rotation.y=-steer*.5
-   driver.joint[HEAD].rotation.y=drive.wait>0?.5*Math.sin(w.time*.4):steer*.7
+   tow(tug,1.53,carts[0].body,s-5.62,7);tow(carts[0].body,1.56,carts[1].body,s-9.46,8)
+   // Hands at nine and three follow the wheel and the eyes lead the turn.
+   // Parked, the driver looks about and back along the load.
+   sit(driver,w.time);both(driver,-.5,-.9,.1,.35)
+   driver.joint[ARM_L].rotation.x+=.14*steer;driver.joint[ARM_R].rotation.x-=.14*steer
+   set(driver,HAND_L,0,-.9,0);set(driver,HAND_R,0,.9,0)
+   const parked=drive.wait>0
+   gaze(driver,dt,parked?.45*Math.sin(w.time*.4)+.8*spell(w.time,16,3,4.5,1):steer*.9,parked?.05:.02,.3)
+   // The rim leans towards the driver's lap. Keep the grip on its plane.
+   for(const s of [-1,1]){
+     const h=s*.165*Math.sin(steer)
+     seatGrip(driver,s,s*.165*Math.cos(steer),.75+h*Math.cos(.95),.42-h*Math.sin(.95))
+   }
    finish.levels[lamp.tug]=drive.speed>.02?.16+.84*Math.max(0,Math.sin(w.time*7.4))**3:.05
  }
 
@@ -413,62 +586,137 @@ export function makeCrew(group,finish,film,track){
    cage.rotation.x=p;cage.rotation.y=wrap(-Math.PI/2-yaw)
    const y=1.72-.24*Math.cos(p)+2.35*Math.sin(p)-1.2,q=.24*Math.sin(p)+2.35*Math.cos(p)-.6
    ram.rotation.x=-Math.atan2(y,q);rod.position.z=Math.hypot(y,q)-1.8
-   rest(inspector,w.time)
-   const trace=Math.sin(w.time*.55)
-   set(inspector,CHEST,.16,.14*trace);set(inspector,ARM_R,-1.32-.1*trace,.1*trace,-.08);set(inspector,FORE_R,-.38);set(inspector,ARM_L,-.7,0,.16);set(inspector,FORE_L,-.9)
+   // The inspector traces the hull with one hand. Both hands go to the rail
+   // while the boom moves, and now and then to check the platform controls.
+   rest(inspector,w.time,.5)
+   const trace=Math.sin(w.time*.55),grip=Math.max(spell(reach,46,13,8.5,1),spell(reach,46,37,8.5,1),spell(w.time,23,6,5,1)),free=1-grip
+   set(inspector,CHEST,.16-.05*grip,.14*trace*free)
+   set(inspector,ARM_R,-1.32-.1*trace*free+.62*grip,.1*trace*free,-.08-.08*grip);set(inspector,FORE_R,-.38-.52*grip)
+   set(inspector,ARM_L,-.7,0,.16);set(inspector,FORE_L,-.9)
+   gaze(inspector,w.dt,(.16*trace-.2)*free+.1*grip,-.2*free+.3*grip,0)
+   seatGrip(inspector,1,.278,1.077,.38)
+   if(grip)seatGrip(inspector,-1,-.25,1.077,.38,grip)
  }
 
- function push(f){
-   const amount=Math.min(1,f.speed/1.05)
-   if(f.speed>.03)stride(f,f.run,amount)
-   else rest(f,0)
-   f.joint[CHEST].rotation.x=.08+.05*amount
-   both(f,-.78,-.46,.02)
+ // A passer-by draws a look now and then. So does the tug while it is close
+ // and moving. Otherwise the eyes stay with the work.
+ function regard(f,w,yaw,nod,share=.25){
+   const who=w.walker?bearing(f,w.walker[0],w.walker[2],6.5):null
+   const glance=who===null?0:spell(w.time,9.5+f.seed%3,f.seed*4,3.4,.6)
+   const tugAt=drive.speed>.3?bearing(f,traffic[0].x,traffic[0].z,11):null
+   if(glance>0){yaw+=(who-yaw)*glance;nod+=(.02-nod)*glance}
+   else if(tugAt!==null){yaw+=(tugAt-yaw)*.8;nod+=(.08-nod)*.8}
+   gaze(f,w.dt,yaw,nod,share)
  }
- function tend(f,busy,time){
+ // Both hands stay on the handle, palms down, elbows bent at the sides.
+ // Standing gives way to the stride as the load starts to roll.
+ function push(f,w){
+   const amount=Math.min(1,f.speed/1.05),go=ease(f.speed/.35)
+   rest(f,w.time,.45)
+   if(go>0){
+     keep(f);stride(f,f.run,amount);carry(f,go)
+     f.joint[HIPS].position.y=-Math.min(plantFoot(f,LEG_L),plantFoot(f,LEG_R))*f.tall
+   }
+   f.joint[CHEST].rotation.x=.1+.05*amount
+   both(f,-.39,-1.09,.02);set(f,HAND_L,0,-1.2,0);set(f,HAND_R,0,1.2,0)
+   regard(f,w,.28*(1-go)*Math.sin(w.time*.19+f.seed),.05,0)
+   for(const s of [-1,1])seatGrip(f,s,s*.193,1.06,.44)
+ }
+ // One hand stays at the dead-man handle while its coupling is off its seat.
+ // Between times the tender watches the line out to the ship and now and
+ // then bends to read the set.
+ function tend(f,busy,w){
+   const time=w.time,read=busy>0?0:spell(time,21+f.seed,f.seed*5,4.6)
+   let yaw=f.ship*(.62+.2*Math.sin(time*.13+f.seed)),nod=.04
    rest(f,time)
-   if(busy>0){set(f,CHEST,.17);set(f,ARM_R,-.92*busy,0,-.05);set(f,FORE_R,-.5);set(f,HEAD,.24,.12*Math.sin(time*.33))}
+   if(busy>0){
+     set(f,CHEST,.17);set(f,ARM_R,-.92*busy,0,-.05);set(f,FORE_R,-.5);set(f,HAND_R,0,1.1*busy,0)
+     yaw=.12*Math.sin(time*.33);nod=.24
+   }else if(read>0){
+     f.joint[CHEST].rotation.x+=.15*read
+     set(f,ARM_R,-.05-.4*read,0,-.09);set(f,FORE_R,-.26-.55*read)
+     yaw=yaw*(1-read)-.18*read;nod+=.3*read
+   }
+   if(f===water){
+     // Reach around the valve without pulling the hand off the turning grip.
+     set(f,CHEST,.34+.43*busy)
+     set(f,HAND_R,0,1.1,0)
+     regard(f,w,yaw,nod,0)
+     const u=lever.rotation.y,c=Math.cos(f.turn),s=Math.sin(f.turn)
+     const dx=lever.position.x+.285*Math.sin(u)-f.x,dz=lever.position.z+.285*Math.cos(u)-f.z
+     seatGrip(f,-1,c*dx-s*dz,lever.position.y+.561,s*dx+c*dz)
+   }else{
+     regard(f,w,yaw,nod)
+     // Check the carbon board at its edge. Keep both lamps visible.
+     if(busy>0)seatGrip(f,-1,-.20,1.16,.598+.035*busy,ease(busy),true)
+   }
  }
- let signal=0
+ let signal=0,poise=1
  function update(w){
    const {time,dt}=w
    haul(w);lift(w)
    // Landing: slow the descent, then cross wands and hold. Later stand easy.
    signal=w.landing?8:Math.max(0,signal-dt)
-   rest(marshal,time)
+   // Signalling, the stance is square and the eyes are on the ship. At
+   // ease the marshaller watches the apron.
+   poise+=((w.landing||signal>0?.3:1)-poise)*(1-Math.exp(-2*dt))
+   rest(marshal,time,poise)
+   let scan=.5*Math.sin(time*.21)+.22*Math.sin(time*.53+1),tip=.03
    if(w.landing){
      const beat=.28*Math.sin(time*2.5)
      set(marshal,ARM_L,-.25,0,1.42+beat);set(marshal,ARM_R,-.25,0,-1.42-beat);set(marshal,FORE_L,0,0,.3+beat);set(marshal,FORE_R,0,0,-.3-beat)
+     marshal.joint[CHEST].rotation.x=-.04;scan=0;tip=-.38
    }else if(signal>0){
      const up=Math.min(1,signal,8.6-signal)
      set(marshal,ARM_L,-2.72*up,0,-.3*up+.09);set(marshal,ARM_R,-2.72*up,0,.3*up-.09);set(marshal,FORE_L,-.24);set(marshal,FORE_R,-.24)
+     marshal.joint[CHEST].rotation.x=.032-.07*up;scan*=1-up;tip=.03-.2*up
    }
+   if(w.landing||signal>0)gaze(marshal,dt,scan,tip,.15)
+   else regard(marshal,w,scan,tip)
    finish.levels[lamp.wand]=signal>0?1:.1
 
    // One hand stays at the dead-man handle while its coupling is off its seat.
-   tend(water,w.water,time);tend(carbon,w.carbon,time)
    lever.rotation.y=w.water*.5*Math.PI
+   tend(water,w.water,w);tend(carbon,w.carbon,w)
+   // The gear inspector works up the leg with a raised hand, then looks
+   // down at the other to note what was found.
    kneel(gear,time)
-   set(gear,ARM_R,-1.08+.06*Math.sin(time*.8),0,-.05);set(gear,FORE_R,-.42);set(gear,ARM_L,-.92,0,.1);set(gear,FORE_L,-.95);set(gear,HEAD,.1,.1*Math.sin(time*.4))
+   const note=spell(time,17,3,5.5,1),sweep=Math.sin(time*.8)*(1-note)
+   set(gear,ARM_R,-1.08+.06*sweep+.6*note,0,-.05);set(gear,FORE_R,-.42-.5*note);set(gear,ARM_L,-.92+.2*note,0,.1);set(gear,FORE_L,-.95-.2*note)
+   regard(gear,w,(.1*Math.sin(time*.4)-.1*sweep)*(1-note)+.28*note,-.2+.62*note,.15)
 
    // Case 351-7 waits behind the line until the boarding platform is proved
    // down, then stops short of its edge and leaves the bow side open.
    const call=w.lift?'lift':'hold'
    if(runner.goal!==call){runner.goal=call;walkTo(runner,...sites[call])}
-   advance(runner,dt,.62);push(runner)
+   advance(runner,dt,.62);push(runner,w)
    if(rodder.goal!==w.door){
-     const stop=rodStops[w.door],from=rodder.x<0?-1:1,to=stop?Math.sign(stop[0]):1,hub=[sites.rod[0]-1.3,56.5]
+     // Keep the loaded cradle clear while the stores trolley turns at its stop.
+     const stop=rodStops[w.door],from=rodder.x<0?-1:1,to=stop?Math.sign(stop[0]):1,hub=[sites.rod[0]-1.3,56.12]
      const [x,z,facing]=stop||[...sites.rod,-2.4]
      rodder.goal=w.door;rodder.facing=facing
      if(from===to)walkTo(rodder,hub[0]*to,hub[1],x,z)
      else walkTo(rodder,hub[0]*from,hub[1],hub[0]*to,hub[1],x,z)
    }
-   advance(rodder,dt,rodder.facing,1.28);push(rodder)
+   advance(rodder,dt,rodder.facing,1.28);push(rodder,w)
    finish.levels[lamp.rod]=w.door?.14+.86*Math.max(0,Math.sin(time*6.1))**3:.04
 
-   rest(controller,time);set(controller,ARM_R,-.72,0,-.06);set(controller,FORE_R,-.9);set(controller,ARM_L,-.5,0,.1);set(controller,FORE_L,-.7)
-   rest(fitter,time);const turn=Math.sin(time*1.9)
-   set(fitter,CHEST,.24);set(fitter,ARM_L,-.72,0,.05);set(fitter,FORE_L,-.72);set(fitter,ARM_R,-.66,.1*turn,-.08);set(fitter,FORE_R,-.78+.12*turn)
+   // The controller keys the desk and looks out at the berth, steadily
+   // while a ship is coming down.
+   rest(controller,time,.6)
+   const key=Math.sin(time*.9)*spell(time,9,1,5.5),out=w.landing?1:spell(time,26,8,7,1.2)
+   set(controller,ARM_L,-.5,0,.1);set(controller,FORE_L,-.7)
+   set(controller,HAND_L,0,-1.1,0);set(controller,HAND_R,0,1.1,0)
+   gaze(controller,dt,controller.ship*out+(.2*Math.sin(time*.31)-.12)*(1-out),.24-.18*out,.2)
+   seatGrip(controller,-1,-.125+.05*key,1.024,.588+.018*key,1,true)
+   // The fitter turns a sleeve over the vice and lifts it for inspection.
+   rest(fitter,time,.5)
+   const look=spell(time,15,4,4.6,1),stroke=Math.sin(time*5.4)*(1-look)
+   set(fitter,CHEST,.24+.018*stroke)
+   regard(fitter,w,.16*look,.3+.1*look,.1)
+   set(fitter,HAND_L,-.12,-.45+.36*stroke)
+   seatGrip(fitter,1,.2-.08*look,1.225+.28*look,.51-.15*look)
+   seatGrip(fitter,-1,.067,1.045,.36)
    const gust=Math.sin(time*.37)+.6*Math.sin(time*.93)
    sock.rotation.y=.62+.16*gust;sock.rotation.x=.3-.1*gust
    for(let i=0;i<grounded.length;i++){const f=grounded[i];blot(i,f.x,f.z,f.turn,.42,f===gear?.56:.36)}

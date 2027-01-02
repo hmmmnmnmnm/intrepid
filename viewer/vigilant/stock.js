@@ -18,8 +18,10 @@ export const layers={enamel:0,rolled:1,cast:2,woven:3,hide:4,timber:5,tread:6,qu
 // film    paint that can chip, -1 for clear sheet  seal  dull elastomer gap
 // hand    polish within reach of a hand            dirt  gathers in corners
 // value   keeps the painted ship as dark as it was now that paint is dielectric
+// plating hull armour laid in strakes and bays    strake, bay  their pitch in metres
+// age     weather and service since the yard, none on a legend
 const plain={maker:'yard',layer:'enamel',pitch:.3,relief:0,tone:0,stretch:0,scar:0,hand:0,gloss:0,
- film:0,seal:0,value:1,sheen:0,span:.74,mottle:0,dirt:0,flat:0}
+ film:0,seal:0,value:1,sheen:0,span:.74,mottle:0,dirt:0,flat:0,plating:0,strake:1.7,bay:6.4,age:1}
 const processes={
  enamel:{pitch:.128,relief:.11,tone:.065,scar:.31,hand:.68,gloss:.076,film:1,mottle:.055,dirt:.44,metal:0,rough:.46},
  powder:{layer:'cast',pitch:.044,relief:.19,tone:.135,scar:.24,hand:.70,gloss:.084,film:1,mottle:.08,dirt:.6,metal:0,rough:.52},
@@ -81,13 +83,16 @@ export const finishKey=name=>name.replace(/^Deck *\| */,'').split('.')[0]
 // response alone and only add a quiet coat.
 function fitting(name){
  const coat=/^Red Watch \| (.+)$/.exec(name)?.[1]
- if(coat)return ['armour',{value:.88,...livery[coat]}]
+ // A legend is paint on the plating and never plating. It stays whole and clean.
+ const laid=/letter|legend|stencil|mark|decal|label|sign|numeral|number|logo|emblem|insignia|placard|print|hazard|caution/i.test(name)
+   ?{plating:0,age:0}:{plating:1}
+ if(coat)return ['armour',{value:.88,...livery[coat],...laid}]
  if(/rubber|gasket|\bseal\b/i.test(name))return ['elastomer',{}]
  if(/brass|bronze|copper/i.test(name))return ['turned',{rough:.34}]
  if(/graphite|ceramic|black/i.test(name))return ['refractory',{}]
  if(/steel|alloy|titanium|nickel|tungsten/i.test(name))return ['rolled',{span:.30}]
- if(/^(Panel|Slate|Denim|Blue|Navy)$/.test(name))return ['armour',{value:.88}]
- return ['armour',{metal:undefined,rough:undefined}]
+ if(/^(Panel|Slate|Denim|Blue|Navy)$/.test(name))return ['armour',{value:.88,...laid}]
+ return ['armour',{metal:undefined,rough:undefined,...laid}]
 }
 export function recipe(name){
  const key=finishKey(name)
@@ -101,7 +106,9 @@ export function finishUniforms(r){
    stockCut:{value:new T.Vector4(layers[r.layer],1/r.pitch,r.relief,r.tone)},
    stockWork:{value:new T.Vector4(r.stretch,r.scar,r.hand,r.gloss)},
    stockSkin:{value:new T.Vector4(r.film,r.seal,r.value,r.sheen)},
-   stockWide:{value:new T.Vector4(r.span,r.mottle,r.dirt,r.flat)}
+   stockWide:{value:new T.Vector4(r.span,r.mottle,r.dirt,r.flat)},
+   // Read by the hull pass alone. Every other program leaves it unbound.
+   stockPlate:{value:new T.Vector4(r.plating,r.strake,r.bay,r.age)}
  }
 }
 
@@ -399,16 +406,25 @@ export function trafficPlan(spec){
  return plan
 }
 
-// The flight hull. R and G are the shade a mount throws on the plate that
-// carries it, above and below. B marks ground crew at the ventral services,
-// heaviest on the starboard water coupling. A is the heated stern.
+// The flight hull, on two sheets stacked along the ship. In the first, R and
+// G are the shade a mount throws on the plate that carries it, above and
+// below. B marks ground crew at the ventral services, heaviest on the
+// starboard water coupling. A is the heated stern. The second is what a
+// fitting leaves in its wake. R and G are soot above and below the chine,
+// B and A the paint a warm fitting has cooked.
 export function exposurePlan(spec){
- const plan=sheet(192,384,-23,-1,46,98),{data,visit}=plan
- const stain=(x,z,r,channel,shape)=>visit(x-r,z-r,x+r,z+r,(o,u,v)=>{
-   const value=Math.round(255*Math.max(0,Math.min(1,shape(Math.hypot(u-x,v-z),u,v))))
-   data[4*o+channel]=Math.max(data[4*o+channel],value)
+ const nx=192,nz=384,plan=sheet(nx,nz,-23,-1,46,98),wake=sheet(nx,nz,-23,-1,46,98)
+ const mark=(to,a,b,c,d,channel,shape)=>to.visit(a,b,c,d,(o,u,v)=>{
+   const value=Math.round(255*Math.max(0,Math.min(1,shape(u,v))))
+   to.data[4*o+channel]=Math.max(to.data[4*o+channel],value)
  })
- const scuffs={fuel:.72,rod:.5,dock:.6,lift:.85,scoop:.3}
+ const stain=(x,z,r,channel,shape)=>mark(plan,x-r,z-r,x+r,z+r,channel,(u,v)=>shape(Math.hypot(u-x,v-z),u,v))
+ const scuffs={fuel:.72,rod:.5,dock:.6,lift:.85,scoop:.3,anchor:.4}
+ // Reach of the trail aft, its half width at the fitting and its weight.
+ const trails={purge:[7.5,.42,.85],vent:[5.5,.7,.5],thermal:[4.5,1,.45],cool:[6,.8,.45],intake:[3,.6,.4],
+   decoy:[3.2,.5,.6],transom:[1.6,1.5,.5],magazine:[3,1.7,.32]}
+ // Radius and weight of the paint a warm fitting has cooked around itself.
+ const warmth={vent:[1.9,.5],thermal:[2.5,.6],cool:[2.3,.5],transom:[2,.45],decoy:[1.1,.5]}
  for(const {kind,p,id,exit} of spec.hull||[]){
    const [x,y,z]=p
    if(kind==='beam'||kind==='rail'){
@@ -420,11 +436,29 @@ export function exposurePlan(spec){
    }else if(kind==='torch'&&exit){
      stain(x,exit[2],6,3,(d,u,v)=>ease((v-exit[2]+2.1)/2.3)*ease((5.6-Math.abs(u-x))/1.2))
    }
+   // A trail starts at the fitting, widens as it runs aft and thins to nothing.
+   const low=y<0?1:0
+   if(Object.hasOwn(trails,kind)){
+     const [reach,width,gain]=trails[kind]
+     mark(wake,x-6*width,z-.12*reach-.3,x+6*width,z+reach,low,(u,v)=>{
+       const s=(v-z)/reach,spread=width*(1+1.4*Math.max(0,s))
+       return gain*ease((s+.1)/.12)*Math.max(0,1-s)**1.4*Math.exp(-((u-x)**2)/(2*spread*spread))
+     })
+   }
+   if(Object.hasOwn(warmth,kind)){
+     const [r,gain]=warmth[kind]
+     mark(wake,x-2.6*r,z-2.6*r,x+2.6*r,z+2.6*r,2+low,(u,v)=>gain*Math.exp(-((u-x)**2+(v-z)**2)/(2*r*r)))
+   }
  }
  for(const [x,z] of spec.feet||[])for(const side of [-1,1]){
    stain(side*x,z,2.3,1,(d,u,v)=>.55*ease((1.9-Math.hypot(Math.max(0,Math.abs(u-side*x)-.9),Math.max(0,Math.abs(v-z)-1.2)))/1.5))
  }
- return plan
+ // One texture, twice as long. The hull pass reads each half with the frame
+ // of a single sheet and keeps half a texel clear of the join.
+ const data=new Uint8Array(8*nx*nz)
+ data.set(plan.data)
+ data.set(wake.data,4*nx*nz)
+ return {data,nx,nz:2*nz,frame:plan.frame}
 }
 export function planTexture({data,nx,nz}){
  const map=new T.DataTexture(data,nx,nz)

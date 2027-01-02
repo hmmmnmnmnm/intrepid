@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {die} from './cabinet.js'
+import {cutters,stow,weld} from './berth-fittings.js'
 
 // D8 bench, mm from the first tool board centreline. X runs aft,
 // Y is height above deck and Z projects into the shop from the wall.
@@ -129,6 +130,85 @@ function fittings(a,b){
  }
 }
 
+// ------------------------------------------------------------- hand tools
+// What the boards have no outline for. A magnet bar on the bare lining above
+// the parts tray takes the files, hammer, brush, rule and scribe. The rag is
+// on its hook beside them and the apron on a peg forward of jig 01. All of it
+// lies within 60 mm of the wall, inside X 3.36, so the handover case still
+// lands, and below the boards, so no tool outline or legend is covered.
+const WHITE=0xffffff,bright=0xf0f0ee,cut=0x7d8284
+const ease=(p,q,x)=>{const t=Math.min(1,Math.max(0,(x-p)/(q-p)));return t*t*(3-2*t)}
+
+// Cloth over a peg: gathered at the top, loose and uneven at the hem.
+function hang(S,key,x,y,w,l,folds,o={}){
+ S(key).sheet(15,12,(u,v)=>{
+  const a=u-.5,spread=.42+.58*ease(0,.55,v)
+  return [x+w*a*spread,y-l*v*(1-.06*Math.sin(5*a+.6))+4.8*(1-4*a*a)*(1-v),
+          8+11*(1-.55*v)+7.5*Math.sin(2*Math.PI*folds*a+1.1)*(1-.35*v)]
+ },{flip:true,gain:.14,...o})
+}
+
+function handTools(q,S){
+ const {plate:P,round:C,screw:W}=q,ash=S('oat.ash'),hide=S('leather.tan'),M=S('alloy')
+ P(1270,1197,14,650,22,10,gun,3)
+ P(1270,1197,15.5,642,7,1.5,bright,1)
+ for(const x of [958,1582])W(x,1197,14,3.5)
+ // A hide thong through each handle drops over a peg on the bar.
+ const thong=(x,top,z)=>{
+  C(x,1197,21,2.4,14,bright,8)
+  hide.tube([[x-4,top-3,z],[x-6,top+12,z],[x-3,1199,z],[x,1201.5,z],[x+3,1199,z],[x+6,top+12,z],[x+4,top-3,z]],1.7,6)
+ }
+ // Three files: flat, hand and rat-tail. Turned ash, a ferrule, cut steel.
+ const file=(x,len,w,rat)=>{
+  const top=1172,z=22
+  thong(x,top,z)
+  ash.lathe(x,top,z,[[0,4],[-6,10.5],[-26,13],[-62,12.2],[-88,9.5],[-94,6.5]],12,{axis:'y'})
+  C(x,top-100,z,7,13,zinc,12,'y')
+  if(rat)C(x,top-106-len/2,z,w/2,len,cut,8,'y',w/4)
+  else P(x,top-106-len/2,z+2,w,len,4,cut,1.5)
+ }
+ file(980,165,21);file(1040,150,15);file(1094,140,7,true)
+ // Ball-peen hammer, head up across two pegs. The face is the bright end.
+ C(1170,1168,26,12,74,steel,14,'x')
+ C(1129,1168,26,13.5,8,bright,14,'x')
+ M.lathe(1207,1168,26,[[0,9],[7,11.5],[15,9.5],[20,1]],12,{axis:'x'})
+ for(const x of [1150,1190])C(x,1152,17,3,24,bright,8)
+ ash.lathe(1170,1158,26,[[0,7],[-8,9],[-110,9.5],[-200,11.5],[-238,10.5],[-245,4]],12,{axis:'y'})
+ // Bench brush, a 300 mm rule on the magnet, a scribe and a roll of tape.
+ thong(1262,1176,26)
+ ash.plate(1262,1076,34,30,200,16,WHITE,8,2)
+ S('blanket.char').slab(1262,1012,34,36,92,20,0,{square:.6})
+ P(1330,1039,9,25,290,1.2,bright,2)
+ C(1330,1176,10,2,6,gun,8)
+ C(1375,1100,10,2.2,170,bright,8,'y',.5)
+ C(1375,1150,10,3.4,36,gun,10,'y')
+ S('linen.cream').lathe(1432,1150,4,[[0,20],[0,38],[19,38],[19,20]],20)
+ C(1432,1166,14,4,28,bright,8)
+ // The rag has wiped two hubs since it was last washed.
+ const stain=p=>1-.36*Math.exp(-((p[0]-1508)**2+(p[1]-1060)**2)/1500)-.28*Math.exp(-((p[0]-1556)**2+(p[1]-1005)**2)/900)
+ C(1530,1193,14,3,28,bright,8)
+ hang(S,'linen.cream',1530,1190,170,235,2.7,{dim:stain})
+ // Apron by its neck loop, short of the dock lead and the bench top.
+ C(195,1216,14,3.5,28,bright,8)
+ hang(S,'blanket.char',195,1212,120,285,2.4)
+ hide.tube([[180,1205,12],[172,1222,12],[195,1232,14],[218,1222,12],[210,1205,12]],2.2,6)
+}
+
+// Bench frame: x toward the wall, y forward, z up from the steel, in the gap
+// between jig 01 and the parts tray. A notebook and pencil, and a mug in its
+// landing ring with the ear turned to the aisle.
+function benchTop(S){
+ const E=S('ice.enamel')
+ S('linen.cream').plate(49,0,12,142,90,10,WHITE,1.5)
+ for(const z of [2.2,14])S('linen.navy').plate(46,0,z,148,96,2.2,WHITE,3)
+ S('oat.ash').lathe(-22,22,17.7,[[0,.6],[13,3.6],[138,3.6],[140,2.4]],6,{axis:'x'})
+ S('blanket.char').lathe(-130,0,0,[[0,36],[3,40],[9,40],[12.5,37],[12.5,32],[4.5,29.5]],20)
+ E.lathe(-130,0,5,[[0,25.5],[2,28.5],[6.5,28.5],[9,26.5],[12.5,28.5],[30,34.2],[60,37.8],[91,39.8],[94.5,41],[98,41],
+   [100,39.6],[98.5,38],[93,36.8],[60,34.7],[30,31.1],[15.5,25.8],[13.5,1]],20)
+ E.tube([[-166,0,84],[-184,0,79],[-191,0,58],[-185,0,38],[-165,0,31]],4.5,8)
+ S('leather.tan').lathe(-130,0,5,[[70,35],[70.6,1]],16)
+}
+
 // One enamel sheet atlas. Peg pitch follows the cast 130 mm slots.
 // The rules sit on the vertical apron below the work surface.
 function enamel(){
@@ -176,14 +256,27 @@ function enamel(){
 export function fitWorkshop(hull,spec){
  const root=hull.children.find(o=>o.name==='inside_86'&&spec.groups[o.name]?.system==='deck'&&!spec.groups[o.name].gate&&!spec.groups[o.name].screen)
  if(!root||root.getObjectByName('workshop • alloy'))return
- const a=die(),b=die()
- fittings(a,b)
- const meshes=[a,b].map((q,i)=>new T.Mesh(q.build(),new T.MeshStandardMaterial({vertexColors:true,metalness:i?0:.55,roughness:i?.72:.38})))
- if(typeof document!=='undefined')meshes.push(enamel())
  let like=null
  root.traverse(o=>{if(!like&&o.isMesh)like=o})
  if(root.matrixAutoUpdate)root.updateMatrix()
- const m=root.matrix.clone().invert().multiply(new T.Matrix4().set(0,0,-1,3.572,0,1,0,spec.deck,1,0,0,63.590,0,0,0,1))
+ const home=root.matrix.clone().invert()
+ const m=home.clone().multiply(new T.Matrix4().set(0,0,-1,3.572,0,1,0,spec.deck,1,0,0,63.590,0,0,0,1))
+ // Level frame on the bench top between jig 01 and the parts tray.
+ const level=home.clone().multiply(new T.Matrix4().set(1,0,0,3.272,0,0,1,spec.deck+.890,0,-1,0,64.551,0,0,0,1))
+ const a=die(),b=die(),S=cutters(),L=cutters(),alloy=[],soft=new Map()
+ fittings(a,b)
+ handTools(a,S)
+ benchTop(L)
+ const keep=(key,g)=>{
+  if(!soft.has(key))soft.set(key,[])
+  soft.get(key).push(g)
+ }
+ // Bright loom parts join the alloy mesh in its own frame. The rest is stowage.
+ S.each((key,g)=>key==='alloy'?alloy.push(g):keep(key,g.applyMatrix4(m)))
+ L.each((key,g)=>keep(key,g.applyMatrix4(level)))
+ stow(root,like,soft)
+ const meshes=[weld([a.build(),...alloy]),b.build()].map((g,i)=>new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,metalness:i?0:.55,roughness:i?.72:.38})))
+ if(typeof document!=='undefined')meshes.push(enamel())
  meshes.forEach((o,i)=>{
   o.name=o.material.name='workshop • '+['alloy','polymer','enamel'][i]
   o.applyMatrix4(m)

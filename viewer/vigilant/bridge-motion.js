@@ -1,7 +1,7 @@
 import {fitCockpit} from './cockpit-fit.js'
 import {throttle as settings} from './bridge.js'
 import {bindThrustDisplay} from './thrust-pod.js'
-import {bindGripFrame,bridgeControls,thrustUnit,throttleTravel,stick as gimbal} from './bridge-layout.js'
+import {bindGripFrame,bindOwners,bridgeControls,thrustUnit,throttleTravel,stick as gimbal} from './bridge-layout.js'
 
 const degrees=Math.PI/180
 const rakeUp=Math.sin(gimbal.rake),rakeAft=Math.cos(gimbal.rake)
@@ -153,6 +153,96 @@ function register(hull,spec){
  return {parts,node}
 }
 
+// Whether a point lies on one triangle of a live buffer, to within 5 µm.
+function touches(p,a,b,c,x,y,z){
+ const ax=p.getX(a),ay=p.getY(a),az=p.getZ(a)
+ const ux=p.getX(b)-ax,uy=p.getY(b)-ay,uz=p.getZ(b)-az
+ const vx=p.getX(c)-ax,vy=p.getY(c)-ay,vz=p.getZ(c)-az
+ const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx
+ const nn=nx*nx+ny*ny+nz*nz
+ if(!(nn>1e-22))return false
+ const wx=x-ax,wy=y-ay,wz=z-az
+ const lift=wx*nx+wy*ny+wz*nz,slack=25e-12*nn
+ if(lift*lift>slack)return false
+ // Weights of the second and third corners, both scaled by nn. Compare
+ // each shortfall with the length of the edge it crosses.
+ const beta=(wy*vz-wz*vy)*nx+(wz*vx-wx*vz)*ny+(wx*vy-wy*vx)*nz
+ const gamma=(uy*wz-uz*wy)*nx+(uz*wx-ux*wz)*ny+(ux*wy-uy*wx)*nz
+ const alpha=nn-beta-gamma
+ return !(beta<0&&beta*beta>slack*(vx*vx+vy*vy+vz*vz)||
+          gamma<0&&gamma*gamma>slack*(ux*ux+uy*uy+uz*uz)||
+          alpha<0&&alpha*alpha>slack*((vx-ux)**2+(vy-uy)**2+(vz-uz)**2))
+}
+
+// Picking asks which solid owns the triangle under the pointer. The survey
+// above is the only record of that. Every vertex of the fitted assembly is
+// part of one moving solid, a fixed casting or a passive fitting. A lamp that
+// rides on a key answers for the key it is on. Annunciators give no orders.
+function ownership(node,parts){
+ const tables=new Map()
+ node.traverse(m=>{
+   if(m.isMesh)tables.set(m.geometry.attributes.position,m.userData.seatTrim||m.userData.passive?false:null)
+ })
+ parts.forEach((part,number)=>{
+   for(const {p,indices} of part.groups){
+     let table=tables.get(p)
+     if(!table)tables.set(p,table=new Uint16Array(p.count))
+     for(const i of indices)table[i]=number+1
+   }
+ })
+ function owner(p,i){
+   const table=tables.get(p)
+   if(!table)return table
+   const part=parts[table[i]-1]
+   if(!part)return null
+   const control=part.type==='lamp'?part.value:part.a
+   return control.id?control:false
+ }
+ // A caller with only the contact point must get the same answer. List the
+ // triangles of each moving solid on first use and test them where they are
+ // now. Fixed faces are not listed, so a point on one finds nothing.
+ let faces
+ function collect(){
+   faces=parts.map(()=>[])
+   const add=(number,p,a,b,c)=>{
+     const runs=faces[number-1]
+     let run=runs.at(-1)
+     if(run?.p!==p)runs.push(run={p,corners:[]})
+     run.corners.push(a,b,c)
+   }
+   const seen=new Set()
+   node.traverse(m=>{
+     if(!m.isMesh)return
+     const p=m.geometry.attributes.position,table=tables.get(p)
+     if(!table||seen.has(p))return
+     seen.add(p)
+     const index=m.geometry.index?.array,count=index?index.length:p.count
+     for(let t=0;t+2<count;t+=3){
+       const a=index?index[t]:t,b=index?index[t+1]:t+1,c=index?index[t+2]:t+2
+       const i=table[a],j=table[b],k=table[c]
+       if(i)add(i,p,a,b,c)
+       if(j&&j!==i)add(j,p,a,b,c)
+       if(k&&k!==i&&k!==j)add(k,p,a,b,c)
+     }
+   })
+ }
+ const found=[null,0,0,0]
+ function locate(x,y,z){
+   if(!faces)collect()
+   for(let number=0;number<parts.length;number++){
+     // No solid reaches 300 mm from its control, at any lean or detent.
+     const [u,h,v]=parts[number].a.point
+     if((x-u)**2+(y-h)**2+(z-v)**2>.09)continue
+     for(const {p,corners} of faces[number])for(let t=0;t<corners.length;t+=3){
+       if(!touches(p,corners[t],corners[t+1],corners[t+2],x,y,z))continue
+       found[0]=p;found[1]=corners[t];found[2]=corners[t+1];found[3]=corners[t+2]
+       return found
+     }
+   }
+ }
+ return {owner,locate}
+}
+
 // Always reconstruct from the rest pose. No new meshes, draw calls or
 // per-frame buffers. Only dirty the affected part of each GLB attribute.
 function upload(attr,indices){
@@ -250,6 +340,11 @@ export function bindBridge(hull,spec,state,audit){
  }
  bindGripFrame(spec.groups[node.name],gripFrame)
  bindGripFrame(node.userData,gripFrame)
+ // From here on a pick answers to the solid that owns its triangle. The
+ // exported regions remain for the pads and for a model with no motion.
+ const {owner,locate}=ownership(node,parts)
+ bindOwners(spec.groups[node.name],owner,locate)
+ bindOwners(node.userData,owner,locate)
  return function updateBridge(dt){
    const {bridge:b,drive,units,alert,trip}=state.os
    if(!b)return false

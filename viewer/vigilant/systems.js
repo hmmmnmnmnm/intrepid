@@ -35,7 +35,10 @@ export function systems(state){
  const leaves=gates.filter(g=>g.rect)
  const pairs={lift:['liftIn','liftAft'],dock:['liftAft','dockIn'],liftIn:['lift'],liftAft:['lift','dock'],dockIn:['dock']}
  const active=id=>g[id]&&(g[id].open||g[id].progress>0||g[id].pending)
- const onDeck=(a,zone=state.zone)=>(a.zone||'deck')===(spec.levels[zone]?zone:'deck')
+ // Keep the two lift approaches protected on the apron. A walker below
+ // the hull does not occupy a pressure door six metres above the concrete.
+ const onDeck=(a,zone=state.zone)=>zone==='apron'?pairs.lift.includes(a.id):
+   (a.zone||'deck')===(spec.levels[zone]?zone:'deck')
  function occupied(a){
    if(state.passage.caseAt===a.id)return true
    if(state.climbing?.slot===1&&a.id==='shopGuard'&&a.open)return true
@@ -83,6 +86,7 @@ export function systems(state){
    if((a.kind==='ground'||a.id==='lift')&&!state.landed)return 'Land on Caldera 09 first'
    if(a.kind==='ground'&&!a.open)return groundReason(a.id,g,state.os)
    if(a.id==='lift'&&state.zone==='car'&&state.mode==='walk'&&!state.ghost&&(Math.abs(state.position[0])>.57||state.position[2]<63.04||state.position[2]>65.79))return 'Move to the centre of the platform'
+   if(a.open&&state.passage?.party?.gate===a.id)return 'Tube exit in use · walk out or retrieve in Access / Safety'
    if(a.open&&occupied(a))return 'Clear the threshold'
    return ''
  }
@@ -96,18 +100,35 @@ export function systems(state){
    a.progress=+open
    if(a.members)for(const m of a.members)m.progress=+m.open
  }
+ const cycle=a=>a.id==='lift'||a.id==='dock'||pairs[a.id]?.some(active)
+ // A request for an inner door may have to return the lift or seal
+ // the transfer hatch. Honour the same interlocks as a direct order.
+ function commandBlock(a,opening=!(a.open||a.pending)){
+   if(a.pending&&!opening)return ''
+   const reason=restriction(a)
+   if(reason||!opening||!pairs[a.id]||!cycle(a))return reason
+   if(state.inTube)return 'Clear the docking tube first'
+   for(const id of pairs[a.id]){
+     const peer=g[id]
+     if(!peer)continue
+     if(peer.open){
+       const refusal=restriction(peer)
+       if(refusal)return refusal
+     }
+     if(occupied(peer))return 'Clear the opposite threshold first'
+   }
+   return ''
+ }
  function request(id,open){
    const a=g[id]
    if(!a)return false
-   a.blocked=restriction(a)
-   if(a.blocked)return false
    if(open===undefined)open=!(a.open||a.pending)
+   a.blocked=commandBlock(a,open)
+   if(a.blocked)return false
    if(!open){set(a,false);return true}
    if(a.open&&!a.pending&&!a.members)return true
-   const peers=pairs[id]||[]
-   if(peers.some(active)||id==='lift'||id==='dock'){
-     if(peers.some(p=>g[p]&&occupied(g[p]))||state.inTube)return false
-     for(const p of peers)if(g[p])set(g[p],false)
+   if(cycle(a)){
+     for(const p of pairs[id])if(g[p])set(g[p],false)
      a.pending=true;a.wait=1.35;return true
    }
    set(a,true);return true
@@ -163,7 +184,7 @@ export function systems(state){
    for(const a of gates){
      if(a.pending&&!(pairs[a.id]||[]).some(active)){
        a.wait-=dt
-       if(a.wait<=0)set(a,!restriction(a))
+       if(a.wait<=0)set(a,!commandBlock(a,true))
      }
      if(a.id==='gear'&&a.progress===1)state.landing=false
      if(a.autoClose&&a.open&&a.progress===1&&!state.holdDoors){
@@ -182,7 +203,7 @@ export function systems(state){
        }
      }else if(a.id!=='cargoHoist'&&!(occupied(a)&&!a.open))a.progress=a.open?Math.min(1,a.progress+step):Math.max(0,a.progress-step)
      if(a.id==='sled'&&state.order&&a.progress>0)state.order.check=true
-     a.blocked=restriction(a)
+     a.blocked=commandBlock(a)
      if(state.pose[a.id]!==a.progress)state.gateMoving=true
      state.pose[a.id]=a.progress
    }
@@ -226,15 +247,26 @@ export function systems(state){
    const [x,,z]=state.position
    if(state.mode!=='walk')return state.focus
    if(state.ghost||state.seat||state.inTube)return ''
-   if(state.zone==='deck'&&state.environment==='dock'&&Math.hypot(x,z-68.61)<1.38)return 'dock'
-   if(state.zone==='car'&&g.lift.progress===0){
-     if(z<liftRect[1]+.48)return 'liftIn'
-     if(z>liftRect[3]-.48)return 'liftAft'
+   const angle=(state.heading||0)*Math.PI/180,forward=Math.cos(angle)
+   // Let the operator face a pressure door from outside its pack clearance.
+   // Keep the platform control in the centre at berth and through its cycle.
+   if(state.zone==='deck'&&state.environment==='dock'&&Math.hypot(x,z-68.61)<1.38){
+     if(z>69.2&&forward<-.5&&!active('dock'))return 'dockIn'
+     return 'dock'
+   }
+   if(state.zone==='car'&&!active('lift')){
+     const reach=state.landed?1.02:1.9
+     if(z<liftRect[1]+reach&&forward>.5)return 'liftIn'
+     if(z>liftRect[3]-reach&&forward<-.5)return 'liftAft'
+   }
+   if(state.id==='shutter'&&state.zone==='deck'&&!state.start){
+     const {eye,target,open}=state.view
+     const dx=target[0]-x,dz=target[2]-z
+     if(Math.hypot(x-eye[0],z-eye[2])<.42&&dx*Math.sin(angle)-dz*forward>.8*Math.hypot(dx,dz))return open[0]
    }
    if(state.zone==='car'||(state.zone==='apron'&&inside(liftRect,x,z,1.4)))return 'lift'
    if(state.zone==='apron')return ''
    let nearest='',dist=Infinity
-   const angle=(state.heading||0)*Math.PI/180
    // The torch and field hatches share a corner. At the elbow, the edge
    // of one leaf may stop the next step while the other lies straight ahead.
    const aheadX=x+.1*Math.sin(angle),aheadZ=z-.1*Math.cos(angle)
@@ -246,7 +278,8 @@ export function systems(state){
      // At a D1 crossing a nearer shutter behind the observer should
      // yield to the door in view. An obstruction in the next step wins above.
      const facing=(((u+w)/2-x)*Math.sin(angle)-((v+t)/2-z)*Math.cos(angle))/Math.max(d,.001)
-     const score=d+(a.zone==='service'?Math.min(1.4,2*d)*(1-along):state.zone==='deck'?1.25*(1-facing):0)
+     // An off-axis branch can lie closer than the door straight ahead.
+     const score=d+(a.zone==='service'?Math.min(1.4,2*d)*(1-along):state.zone==='deck'?1.25*(1-facing)-(facing>.97?.75:0):0)
      if(score<dist){nearest=a.id;dist=score}
    }
    return nearest

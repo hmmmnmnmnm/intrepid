@@ -4,7 +4,7 @@
 
 ## Loading and performance
 
-The viewer preloads the original ship and fetches the terminal mesh and concrete texture on a landing visit. Publish the entire generated directory together. The portable build carries all four binary assets in its local script. Short-lived workers decode the ship and prepare surface maps. On capable desktops the sky worker prepares the five sky maps and per-world reflection panoramas. The build fits the service boards and stencils against the packed hull and stores their measured positions and axes inline. The viewer assembles them with live instruments and computes wear against the actual hull. Small devices and browsers without workers use the same generators locally. The viewer prepares click ranges in idle slices and resolves missing ranges on demand.
+The viewer preloads the original ship and fetches the terminal mesh and concrete texture on a landing visit. Publish the entire generated directory together. The portable build carries both ship models, the terminal mesh and concrete texture, and twelve regional images in its local script. Short-lived workers decode the ship and prepare surface maps. On capable desktops the sky worker prepares the five sky maps and per-world reflection panoramas. The build fits the service boards and stencils against the packed hull and stores their measured positions and axes inline. The viewer assembles them with live instruments and computes wear against the actual hull. Small devices and browsers without workers use the same generators locally. The viewer prepares click ranges in idle slices and resolves missing ranges on demand.
 
 For a performance check, use a fresh browser context for each build and the same viewport and GPU. Measure first paint with the ship visible, the first visit and return to Command, D1 plan, section, lunar orbit, approach and the terminal. Include time until the terminal is complete. Compare idle CPU separately from frame intervals while dragging the camera. Confirm the default and high settings still draw the same feed and instrument detail.
 
@@ -115,6 +115,12 @@ python3 -m http.server --bind 127.0.0.1 --directory docs 8786
 For Vigilant alone, use `node viewer/vigilant/build.mjs`. Before checking or releasing the site, run `node site/build.mjs` to refresh the picker and its links. The [Intrepid guard](../../AGENTS.md) verifies the scout against the merged Gersham commit.
 
 For a copy that opens directly from disk, run `node viewer/vigilant/build.mjs --portable=/absolute/path/to/new-folder`. Keep the resulting directory together. Open `viewer/vigilant/index.html` in that copy. The portable build includes both models as local scripts for browsers with file access restrictions. The hosted edition uses binary glTF.
+
+## Viewer R18 and hull R15
+
+The registration names the exported hull. The tab title and watch manual identify the viewer revision. Keep the same ship export and service tags when rebuilding the runtime fittings. The page includes the hardpoint schedule, cabinet positions, workers, optical effects and nearby sky assets. Host the versioned JPEG surveys beside the Vigilant viewer. The portable build embeds the same plates in its local data script.
+
+Exercise the orbit, dock, moon, coast, gas giant, belt, rings, canyon, yard, deep space and warp views. Check the Earth's horizon from high orbit and the feed after changing locations. A slow response from a previous location must never displace a later selection. Check the orbit and the same view with a survey missing. A damaged survey should leave global coverage in place. Over Earth the global pass uses separate low cloud and ice layers. The Atlantic composite uses an estimated cloud height of 2.2 km. Both are visual approximations. The guide thumbnails and field photographs must come from the rendered viewer.
 
 ## Maintain the viewer
 

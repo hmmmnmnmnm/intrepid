@@ -1,3 +1,4 @@
+import {earthWeather,earthWeatherPars} from './earth-weather.js'
 import {DataTexture,LinearFilter,LinearMipmapLinearFilter,RedFormat,Vector3} from 'three'
 import {ringPlane} from '../stage/rings.js'
 import {bodies,passes} from './worlds.js'
@@ -5,6 +6,9 @@ import {bodies,passes} from './worlds.js'
 // Earth from about 500 km, the Moon from 50 km and the ringed world from seven
 // of its own radii. The survey maps give continents and weather systems. Below
 // one map texel the coast, cloud cells and relief are built here.
+//
+// Radiance is set for the film curve the ship is drawn with. Cloud tops, ice
+// and sunlit regolith sit under white, so their own shading reaches the screen.
 
 // Lights of the Nile, the Levant and the Gulf under the dusk pass.
 // Latitude, longitude, brightness.
@@ -79,7 +83,7 @@ export function nightLights(){
 const planet=`
   uniform sampler2D terrain,weather;
   uniform bool hasMaps;
-  uniform mat3 globe;
+  uniform mat3 globe,groundAxes;
   uniform vec3 planetAxis;
   uniform float planetRadius;
   // Equirectangular survey. The third pair closes the seam in longitude.
@@ -99,9 +103,6 @@ export const earth=planet+`
   vec3 sunPath(float mu,float density){
     return exp(-scatter*.62*density/(max(0.,mu)+.038))*smoothstep(-.11,.035,mu);
   }
-  float seaMask(vec3 soil){
-    return smoothstep(.0015,.011,soil.b-1.02*soil.r)*(1.-smoothstep(.16,.34,soil.g));
-  }
   // A short column of air scatters blue. A long one has scattered every colour
   // and pales to the white of a horizon.
   vec3 airLight(vec3 depth,float glare){
@@ -109,7 +110,97 @@ export const earth=planet+`
     vec3 hue=mix(vec3(.46,.66,1.),vec3(.86,.93,1.),smoothstep(.45,.95,gas.r));
     return gas*mix(hue,vec3(1.),glare);
   }
+  uniform bool hasSurvey;
+  uniform sampler2D widePass,nearPass;
+  // North-up VIIRS surveys centered at 24.5 N, 76 W. Fade to the wide
+  // survey over 35 km and match the footprint at oblique angles.
+  vec3 atlanticRGB(vec2 degrees,vec2 dx,vec2 dy){
+    vec2 scale=vec2(1./54.,-1./47.);
+    vec3 rgb=textureGrad(widePass,.5+degrees*scale,dx*scale,dy*scale).rgb;
+    float edge=max(abs(degrees.x),abs(degrees.y));
+    if(edge<5.){
+      scale=vec2(.10,-.10);
+      vec3 local=textureGrad(nearPass,.5+degrees*scale,dx*scale,dy*scale).rgb;
+      rgb=mix(local,rgb,smoothstep(4.64,5.,edge));
+    }
+    return rgb;
+  }
+  // Neutral highlights separate trade cumulus from the blue-green banks.
+  float cloudSignal(vec3 c){
+    return min(c.r,min(c.g,c.b));
+  }
+  vec3 atlanticLight(vec3 n,vec3 ray,float cosine,float mu){
+    vec2 degrees=(surveyUV(n)-.5)*vec2(360.,-180.)-vec2(-76.,24.5);
+    vec2 dx=dFdx(degrees),dy=dFdy(degrees);
+    vec3 color=atlanticRGB(degrees,dx,dy);
+    // The source is a composite. Subtract the neutral contribution once
+    // before reprojecting it at an estimated cloud altitude. The floor
+    // keeps the low signal in deep water and the colour of the shoals.
+    float cloud=max(0.,cloudSignal(color)-.082);
+    vec3 ground=max(color-cloud,vec3(0.));
+    float sea=1.-smoothstep(.035,.16,ground.r-ground.b+.046);
+    ground=ground*ground*1.15+vec3(.014,.024,.036)*sea;
+    // Intersect both the view and sunlight with a 2.2 km weather shell.
+    // The derivative of lon/lat at n maps both offsets into the same datum.
+    vec3 g=n*globe;
+    vec3 east=normalize(vec3(-g.y,g.x,0.)),north=cross(g,east);
+    mat3 frame=mat3(east,north,g);
+    vec2 scale=57.29578*vec2(1./length(g.xy),1.);
+    float height=2.2/6371.;
+    float ds=2.*height/(sqrt(cosine*cosine+2.*height)+cosine);
+    vec2 offset=((ray*globe)*frame).xy*scale;
+    vec2 sun=((sunAxis*globe)*frame).xy*scale*height/max(.15,mu);
+    vec3 top=atlanticRGB(degrees-offset*ds,dx,dy);
+    float light=cloudSignal(top);
+    float shade=cloudSignal(atlanticRGB(degrees+sun,dx,dy));
+    float depth=max(0.,light-.082);
+    float glint=pow(max(0.,dot(n,normalize(sunAxis-ray))),245.);
+    ground+=vec3(.88,.83,.75)*sea*.82*glint;
+    vec3 incoming=sunPath(mu,1.)*(.33+1.18*max(0.,mu));
+    vec3 lit=ground*incoming*(1.-.60*smoothstep(.10,.73,shade));
+    // Measured brightness already carries the cloud's own light and shade.
+    // Increase extinction for longer paths without thresholding the image.
+    float path=inversesqrt(max(.20,cosine));
+    float opacity=1.-exp(-depth*depth*2.58*path);
+    vec3 bright=vec3(.91,1.,1.12)*incoming*(.31+.87*light*light);
+    return mix(lit,bright,opacity);
+  }
 
+  // North-up NOAA-20 VIIRS survey. Never warp the geographic footprint.
+  vec3 nileRGB(vec2 p,vec2 dx,vec2 dy){
+    float edge=max(abs(p.x),abs(p.y));
+    vec2 nearScale=vec2(1.,-1.)/12.;
+    vec2 farScale=vec2(1./56.,-1./48.);
+    if(edge>=6.)return textureGrad(widePass,.5+p*farScale,dx*farScale,dy*farScale).rgb;
+    vec3 local=textureGrad(nearPass,.5+p*nearScale,dx*nearScale,dy*nearScale).rgb;
+    if(edge<=5.5)return local;
+    vec3 wide=textureGrad(widePass,.5+p*farScale,dx*farScale,dy*farScale).rgb;
+    return mix(local,wide,smoothstep(5.5,6.,edge));
+  }
+  vec3 nileLight(vec3 n,vec3 ray,float mu,out float cover){
+    // surveyUV already applies passes.dock.frame, including its 28 degree bearing.
+    vec2 p=(surveyUV(n)-.5)*vec2(360.,-180.)-vec2(30.5,27.5);
+    vec2 dx=dFdx(p),dy=dFdy(p);
+    vec3 rgb=nileRGB(p,dx,dy);
+    // Preserve the source's own relief, light and shadow. The near-neutral
+    // highlights over water and land are an estimate for obscuring night lights.
+    float lo=min(rgb.r,min(rgb.g,rgb.b)),hi=max(rgb.r,max(rgb.g,rgb.b));
+    cover=smoothstep(.46,.88,lo)*(1.-smoothstep(.065,.205,hi-lo));
+    // Deep water in the satellite image is almost black.
+    float sea=(1.-smoothstep(.12,.35,rgb.r))*smoothstep(.010,.066,rgb.b-rgb.r);
+    vec3 albedo=rgb*rgb*vec3(.94,.99,1.05)+vec3(.003,.018,.047)*sea;
+    float glint=max(0.,dot(n,normalize(sunAxis-ray)));
+    albedo+=vec3(.75,.69,.62)*sea*pow(glint,180.);
+    float elevation=max(0.,mu);
+    vec3 direct=1.95*elevation*sunPath(mu,1.);
+    vec3 skylight=vec3(.030,.056,.105)*smoothstep(-.12,.30,mu);
+    vec3 ground=albedo*(direct+skylight);
+    // High cloud still sees the low sun after the ground has lost it.
+    vec3 top=rgb*rgb*(sunPath(mu+.018,.80)*(.16+1.64*elevation)+1.35*skylight);
+    return mix(ground,top,cover);
+  }
+
+  ${earthWeatherPars}
   vec3 lowOrbit(vec3 ray){
     vec3 sky=night(ray);
     float along=dot(ray,planetAxis);
@@ -128,99 +219,51 @@ export const earth=planet+`
     vec3 path=scatter*42.*thin+.6*exp(-height/.0008);
     vec3 day=sunPath(over+.055+1.9*sqrt(height),.60*thin+.10);
     sky=sky*exp(-path*.9)+airLight(path,.35*pow(toward,6.))*day*(.62+1.5*pow(toward,10.));
+    // Above the weather a shelf of dust and ice shows as its own fine line.
+    sky+=vec3(.050,.080,.128)*exp(-squared((height-.0046)/.0010))*day;
     if(dusk)sky+=vec3(.021,.040,.015)*exp(-squared((d-1.0152)/.0017))*(1.-smoothstep(-.24,.03,over));
     if(d>1.+border)return sky;
 
     float cosine=sqrt(max(0.,1.-d*d));
     vec3 n=normalize(radial/planetRadius-ray*cosine);
     float mu=dot(n,sunAxis);
-    vec3 up=-planetAxis,right=normalize(cross(vec3(0.,0.,-1.),up)),ahead=cross(up,right);
-    // Plane coordinates in Earth radii. Smooth over the whole visible cap.
-    vec2 q=vec2(dot(n,right),dot(n,ahead));
-    vec2 toSun=vec2(dot(sunAxis,right),dot(sunAxis,ahead));
+    vec3 groundPoint=groundAxes*n;
+    vec2 q=groundPoint.xy;
+    vec2 toSun=(groundAxes*sunAxis).xy;
     toSun/=max(.0001,length(toSun));
-
-    vec2 curl=texture2D(grain,q*7.3).rg-.5;
-    vec2 a=texture2D(grain,q*23.+.35*curl).rg;
-    vec2 b=texture2D(grain,q*71.+.50*(a-.5)).rg;
-    vec2 a1=texture2D(grain,(q+toSun*.0021)*23.+.35*curl).rg;
-    vec2 b1=texture2D(grain,(q+toSun*.0008)*71.+.50*(a-.5)).rg;
-    float cells=abs(texture2D(grain,q*29.+.22*curl.yx).g-.5)*2.;
-    // Trade-wind rows and the ice fibres of high cloud both lie along the flow.
-    vec2 flow=vec2(dot(q,vec2(.819,.574)),dot(q,vec2(-.574,.819)));
-    float rows=texture2D(grain,flow*vec2(13.,61.)+.7*curl).g;
-    float fibre=texture2D(grain,flow*vec2(5.3,31.)+1.1*curl.yx).b;
-
-    vec3 soil=vec3(.004,.013,.036),shelf=soil;
-    float system=.34+.9*curl.x;
-    if(hasMaps){
-      vec2 uv=surveyUV(n);
-      vec2 dx=surveyStep(dFdx(uv)),dy=surveyStep(dFdy(uv));
-      // Less than a texel of displacement gives a smooth coast real inlets.
-      vec2 inlet=(a-.5)*vec2(.0009,.0018)+(b-.5)*vec2(.0005,.0010);
-      soil=textureGrad(terrain,uv+inlet,dx*.6,dy*.6).rgb;
-      shelf=textureLod(terrain,uv,3.).rgb;
-      system=textureGrad(weather,uv+curl*vec2(.0030,.0060),dx*.8,dy*.8).r;
+    vec3 lit;
+    float cloudCover=0.;
+    vec2 relativeGeo=(surveyUV(n)-.5)*vec2(360.,-180.)-(dusk?vec2(30.5,27.5):vec2(-76.,24.5));
+    vec2 extent=abs(relativeGeo)/(dusk?vec2(28.,24.):vec2(27.,23.5));
+    // Altitude and ground track can take the ship beyond either survey.
+    // Transition back to the full globe before reaching a map border.
+    float blend=hasSurvey?1.-smoothstep(.90,.995,max(extent.x,extent.y)):0.;
+    vec3 measured=vec3(0.);
+    if(blend>0.){
+      if(dusk)measured=nileLight(n,ray,mu,cloudCover);
+      else measured=atlanticLight(n,ray,cosine,mu);
     }
-    float sea=smoothstep(.36,.64,seaMask(soil)+.34*(b.g-.5));
-    float shallows=(1.-seaMask(shelf))*smoothstep(.30,.72,.6*a.g+.4*b.r);
-    vec3 water=mix(vec3(.0032,.0190,.0580),vec3(.010,.135,.165),.82*shallows);
-    water*=.84+.36*a.g;
-    // Currents carry a greener water. Far out the sea mirrors the pale sky.
-    water*=mix(vec3(1.),vec3(.82,1.22,1.04),.55*smoothstep(-.08,.30,curl.y));
-    water=mix(water,vec3(.050,.085,.125),.45*pow(1.-cosine,4.));
-    // Broad swell and wind lanes spread the sun's track on the water.
-    vec3 halfway=normalize(sunAxis-ray);
-    float glint=pow(max(0.,dot(n,halfway)),mix(70.,320.,a.g));
-    water+=vec3(1.,.86,.66)*glint*(.05+.95*pow(1.-clamp(dot(-ray,halfway),0.,1.),5.))*9.;
-    float grey=dot(soil,vec3(.24,.66,.10));
-    vec3 land=mix(vec3(grey),soil,1.14)*(.62+.50*b.g+.34*a.r)*vec3(1.05,1.,.93);
-    // Ranges take the sun on one flank. The lower it stands the deeper they cut.
-    float ridge=(a.g-a1.g)*1.25+(b.g-b1.g)*.95;
-    land*=clamp(1.+ridge*(2.5-1.6*max(0.,mu)),.50,1.55);
-    vec3 ground=mix(land,water,sea);
-
-    // Frontal systems follow the map. Closed cells and fair-weather cumulus
-    // fill in beneath them, each row lit and shaded along the sun's bearing.
-    float torn=.36*(a.r-.5)+.24*(b.r-.5);
-    float deck=smoothstep(.07,.80,system+torn);
-    float marine=sea*smoothstep(.10,.26,system)*(1.-smoothstep(.34,.58,system));
-    deck=max(deck,marine*.72*smoothstep(.05,.24,cells+.30*(b.g-.5))*smoothstep(.38,.60,a.g));
-    float lane=.16*system+.26*(rows-.5);
-    float puffs=smoothstep(.61,.72,b.g+.34*(a.g-.5)+lane)*(1.-deck);
-    float cover=clamp(deck+.78*puffs,0.,1.);
-    float upwind=smoothstep(.07,.80,system+.36*(a1.r-.5)+.24*(b1.r-.5));
-    // Every small cloud lays its own shadow on the sea, down-sun of it.
-    float fallen=smoothstep(.61,.72,b1.g+.34*(a1.g-.5)+lane)*(1.-upwind);
-    float dim=clamp(.66*upwind+.50*fallen,0.,.80);
-    float facing=mix((a.r-a1.r)*1.5+(b.r-b1.r)*1.15,(b.g-b1.g)*2.1+(a.g-a1.g)*.8,puffs);
-    float crown=clamp(.70+facing*(2.9-1.9*max(0.,mu))+.22*(b.g-.5),.16,1.3);
-
-    vec3 sunlight=sunPath(mu,1.)*(dusk?1.95:1.34);
-    float height0=max(0.,mu);
-    vec3 dome=vec3(.030,.056,.105)*smoothstep(-.12,.30,mu);
-    vec3 lit=ground*(sunlight*height0*(1.-dim)+dome);
-    vec3 cloud=vec3(.79,.815,.85)*(sunlight*(.06+.94*height0)*crown*smoothstep(-.06,.05,mu)+dome*1.25);
-    lit=mix(lit,cloud,cover*(.50+.46*smoothstep(.16,.62,deck+.5*puffs)));
-    // High ice cloud is thin enough to see through and is the last to lose the sun.
-    float wisps=.40*smoothstep(.52,.80,fibre+.20*(a.r-.5))*smoothstep(.10,.44,system+.30*curl.y)*(1.-.55*cover);
-    vec3 icy=vec3(.84,.87,.92)*(sunlight*(.16+.84*height0)*smoothstep(-.09,.03,mu)+dome*1.25);
-    lit=mix(lit,icy,wisps);
-
+    lit=measured;
+    if(blend<1.){
+      vec3 right=vec3(1.,0.,0.)*groundAxes,ahead=vec3(0.,1.,0.)*groundAxes;
+      ${earthWeather}
+      cloudCover=mix(cover,cloudCover,blend);
+      lit=mix(lit,measured,blend);
+    }
     if(dusk&&mu<.10){
+      vec2 b=texture2D(grain,q*71.).rg;
       float dark=1.-smoothstep(-.055,.060,mu);
-      float glow=texture2D(cities,q*1.1904762+.5+(b-.5)*.0032).r;
+      float glow=step(0.,groundPoint.z)*texture2D(cities,q*1.1904762+.5+(b-.5)*.0032).r;
       float street=texture2D(grain,q*143.).r;
       street=.30+3.4*squared(max(0.,street-.43)*2.1);
       vec3 lamp=mix(vec3(1.,.47,.15),vec3(1.,.83,.61),smoothstep(.42,.62,b.g));
-      lit+=lamp*glow*glow*street*dark*1.55*(1.-.84*cover);
-      lit+=vec3(.0011,.0015,.0027)*dark*(.5+cover);
+      lit+=lamp*glow*glow*street*dark*1.55*(1.-.84*cloudCover);
+      lit+=vec3(.0011,.0015,.0027)*dark*(.5+cloudCover);
     }
-
     // Air between the ship and the ground. The far cloud fields pale first and
     // the last of them sink into the white of the horizon.
     vec3 haze=scatter*1.08/(cosine+.034);
-    vec3 veil=airLight(haze,0.)*sunPath(mu+.05,.62)*(.50+.9*pow(toward,8.));
+    vec3 veil=airLight(haze,0.)*sunPath(mu+.05,.62)*(.45+.9*pow(toward,8.));
     lit=lit*exp(-haze*.78)+veil;
     return mix(lit,sky,smoothstep(1.-border,1.+border,d));
   }
@@ -288,48 +331,42 @@ export const lunar=planet+`
     float along=dot(ray,moonAxis);
     vec3 radial=ray*along-moonAxis;
     float d2=dot(radial,radial);
-    // Ground speed. Everything on the surface shares it, peaks included.
-    vec2 drift=vec2(.00021,.00192)*seconds;
-    vec2 skyline=radial.xz*inversesqrt(max(d2,.000001))-drift;
+    // Perspective supplies the ground track. Only sidereal spin remains.
+    vec2 skyline=(groundAxes*radial).xz*inversesqrt(max(d2,.000001));
     float peaks=squared(texture2D(grain,skyline*5.3).r)*.0024+texture2D(grain,skyline*27.).g*.0007;
-    float radius=moonRadius*(1.-.0009+peaks);
+    float radius=moonRadius*(1.+(peaks-.0009)*smoothstep(.86,.94,d2));
     float disc=radius*radius-d2;
     float edge=max(fwidth(disc),.00001);
     if(along<=0.||disc<-edge)return sky;
     float cosine=sqrt(max(0.,disc));
     vec3 normal=normalize(radial-ray*cosine);
-    vec2 track=normal.xz-drift;
+    vec2 track=(groundAxes*normal).xz;
     vec2 east=normalize(-sunAxis.xz);
     vec2 q=vec2(dot(track,east),dot(track,vec2(-east.y,east.x)));
-    vec2 uv=q*4.1+vec2(.523,.633);
-    vec4 large=texture2D(regolith,uv,-.3);
-    vec4 middle=texture2D(regolith,uv*4.63+.243);
-    vec4 small=texture2D(regolith,uv*19.9+.611);
-    vec2 folds=texture2D(grain,q*2.51+.16).rg-.5;
-    vec2 massif=texture2D(grain,uv*.73+folds*.39).rg-.5;
-    // Lava stopped against the old relief, so the shore follows it.
-    float highland=smoothstep(-.16,.22,folds.x+.32*folds.y+.20*(large.b-.5));
-
-    // Basalt plains stay smoother and darker. Low wrinkle ridges cross them.
-    float seams=texture2D(grain,q*11.7+.6*massif).r-.5;
-    float wrinkle=(1.-highland)*exp(-squared(seams*21.));
-    float rock=(.66+.60*large.b)*(.74+.34*middle.b+.16*small.b);
-    rock*=.76+.50*highland+.30*massif.y;
-    vec2 relief=(large.rg-.502)*1.62+(middle.rg-.502)*(.56+.46*highland)+(small.rg-.502)*.42;
-    float slope=relief.x+.073*massif.x-.13*wrinkle*sign(seams);
-    float shade=(.05+.95*smoothstep(.02,.86,large.a))*(.44+.56*smoothstep(0.,.9,middle.a))*(.66+.34*small.a);
-
-    // Two sizes of impact between the survey's relief and the pixel. The old
-    // highlands carry far more of them than the plains.
+    // SLDEM2015. One survey at its ground scale, 142 by 114 km after
+    // feathering. The Sun is on the left of each scan line.
+    vec2 uv=q*vec2(12.2300,15.2789)+vec2(.5401,.9270);
+    vec4 survey=texture2D(regolith,uv,-.20);
+    vec2 relief=(survey.rg*255.-128.)/127.;
+    float slope=relief.x;
     float sun=dot(sunAxis,normal);
+    float tangent=sun*inversesqrt(max(.03,1.-sun*sun));
+    float shade=.035+.965*smoothstep(survey.a-.014,survey.a+.014,tangent);
+    // Approximate albedo from elevation, exposed scarps and fine dust.
+    float highland=smoothstep(.18,.68,survey.b);
+    float rock=.79+.31*highland+.16*survey.b+.23*smoothstep(.10,.52,length(relief));
+    rock+=.09*(texture2D(grain,q*62.).a-.5);
+
+    // Keep the three impact populations below the dominant surveyed basins.
     vec2 span=fwidth(q);
     float pixel=max(span.x,span.y);
-    float lowSun=2.5*max(0.,sun)*inversesqrt(max(.03,1.-sun*sun));
-    vec3 bowlA=pit(q+vec2(.113,.271),.0155,lowSun,pixel,.12+.78*highland);
-    vec3 bowlB=pit(q+vec2(.517,.839),.0046,lowSun,pixel,.30+.62*highland);
-    slope+=bowlA.x+bowlB.x;
-    shade*=(1.-.92*bowlA.y)*(1.-.92*bowlB.y);
-    rock*=1.+bowlA.z+bowlB.z;
+    float lowSun=2.5*max(0.,tangent);
+    vec3 bowlA=pit(q+vec2(.113,.271),.0022,lowSun,pixel,.30+.36*highland);
+    vec3 bowlB=pit(q+vec2(.517,.839),.00084,lowSun,pixel,.51+.37*highland);
+    vec3 bowlC=pit(q+vec2(.771,.133),.0055,lowSun,pixel,.14+.19*highland);
+    slope+=bowlA.x+bowlB.x+bowlC.x;
+    shade*=(1.-.92*bowlA.y)*(1.-.92*bowlB.y)*(1.-.92*bowlC.y);
+    rock*=1.+bowlA.z+bowlB.z+1.4*bowlC.z;
 
     // One fresh crater to a stretch of track. Rays make it legible from the
     // horizon, then terraces and a shadowed wall as it passes under the keel.
@@ -355,62 +392,61 @@ export const lunar=planet+`
       rock=mix(rock*.90,rock,keep);
     }
 
-    float direct=max(0.,sun-slope)*inversesqrt(1.+dot(relief,relief));
+    // Project the relief gradient into the tangent plane of the curved Moon.
+    vec2 offset=east*slope+vec2(-east.y,east.x)*relief.y;
+    vec3 tilt=vec3(offset.x,0.,offset.y);
+    vec3 localNormal=normalize(normal+tilt-normal*dot(tilt,normal));
+    float direct=max(0.,dot(sunAxis,localNormal));
     // Dust scatters back towards the sun, so the ground keeps its value out to
     // the limb and brightens around the point opposite the sun.
     float lunarLaw=direct*(.62+.55/(direct+.55+cosine));
     float surge=1.+.55*exp(-9.*(1.-max(0.,-dot(ray,sunAxis))));
     float daylit=smoothstep(-.088,.081,sun);
-    float light=.017+daylit*(.037+shade*(.052+1.07*lunarLaw*surge));
+    float light=.008+daylit*(.014+shade*(.068+.91*lunarLaw*surge));
     // Sunlit highland is held below the point where it burns out, so its
     // relief stays in the picture. Highland dust is warm and the basalt cooler.
     float value=rock*light;
-    value*=(1.+.12*value)/(1.+.34*value);
+    value*=(1.+.10*value)/(1.+.44*value);
     vec3 stone=mix(vec3(.452,.460,.470),vec3(.486,.462,.428),highland)*value;
-    stone+=vec3(.0020,.0032,.0056)*(.5+.5*large.a);
+    stone+=vec3(.0020,.0032,.0056)*(.5+.5*shade);
     return mix(sky,stone,smoothstep(-edge,edge,disc));
   }
 `
 
 export const ringed=`
   ${ringPlane}
-  uniform vec3 iceAxis;
+  uniform vec3 iceAxis,giantStart;
   uniform float iceRadius;
 
+  uniform sampler2D cloudBelts,iceShell;
+  uniform bool hasRingSurvey;
+
+  // Shortest longitude differences prevent a broad, blurred meridian.
+  vec3 ringSample(sampler2D map,vec2 uv){
+    vec2 dx=dFdx(uv),dy=dFdy(uv);
+    dx.x-=floor(dx.x+.5);
+    dy.x-=floor(dy.x+.5);
+    return textureGrad(map,uv,dx,dy).rgb;
+  }
+
   vec3 giantFace(vec3 n){
-    float lat=dot(n,ringPole);
-    vec3 front=normalize(-giantAxis+ringPole*dot(giantAxis,ringPole));
+    float lat=clamp(dot(n,ringPole),-1.,1.);
+    vec3 front=normalize(-giantStart+ringPole*dot(giantStart,ringPole));
     vec3 side=cross(ringPole,front);
-    float lon=atan(dot(n,side),dot(n,front))*.15915494;
-    // Neighbouring jets run at different speeds and fray where they meet.
+    float lon=atan(dot(n,side),dot(n,front)+.000001)*.15915494;
+    // The deck rotates and the neighbouring jets move past one another.
+    // Bound the relative drift so a long visit cannot stretch a storm flat.
     float jet=.55*sin(lat*19.)+.45*sin(lat*41.+1.3);
-    float at=lon+seconds*(.00016+.00009*jet);
-    // Eddies are strongest in the shear between two jets, where they break
-    // the long threads of cloud into short ones.
-    float shear=abs(.55*cos(lat*19.)+.45*cos(lat*41.+1.3));
-    vec2 wave=texture2D(grain,vec2(at*3.,lat*1.9)).rg-.5;
-    vec2 eddy=texture2D(grain,vec2(at*9.+.18*wave.x,lat*5.3+.22*wave.y)).rg-.5;
-    float y=lat+.021*wave.x*(1.+.8*jet)+.0075*eddy.y*(1.+1.6*shear);
-    float band=texture2D(grain,vec2(at*.9+.05*eddy.x,y*3.9)).b;
-    float threads=texture2D(grain,vec2(at*2.+.11*wave.y+.07*eddy.x*shear,y*15.7)).g;
-    float hazeBand=texture2D(grain,vec2(.23,y*1.27)).r;
-    float gold=smoothstep(.20,.78,.40*band+.32*threads+.46*hazeBand+.15*eddy.x-.04);
-    vec3 face=mix(vec3(.325,.318,.270),vec3(.985,.715,.430),gold);
-    face+=vec3(.24,.205,.140)*smoothstep(.47,.74,threads+.24*eddy.y)*(1.-.5*abs(lat));
-    // A white storm head and the churned wake it has drawn round one latitude.
-    float trail=fract(at-.31);
-    vec2 storm=vec2((trail-.62)*5.2,(y-.34)*15.);
-    float head=exp(-dot(storm,storm));
-    float wake0=smoothstep(.02,.58,trail)*(1.-smoothstep(.60,.66,trail))*exp(-squared((y-.34)*19.));
-    face=mix(face,vec3(1.08,1.01,.86),clamp(head*.9+wake0*smoothstep(.44,.66,threads+.5*eddy.x)*.8,0.,1.));
-    // Cooler, clearer gas at the winter pole.
-    face=mix(face,vec3(.145,.315,.345)*(.8+.5*threads),.82*smoothstep(.50,.94,abs(lat)));
-    return face*(.72+.30*threads+.24*band);
+    float at=lon+.64-seconds/38376.-.0048*jet*sin(.000625*seconds);
+    vec2 uv=vec2(at,.5-asin(lat)*.31830989);
+    if(!hasRingSurvey)return mix(vec3(.74,.53,.32),vec3(.21,.32,.33),smoothstep(.42,.98,abs(lat)));
+    vec3 belt=ringSample(cloudBelts,uv);
+    return belt*belt*1.12;
   }
 
   vec4 iceAt(vec3 offset){
     vec2 uv=ringUV(offset);
-    float mip=clamp(log2(max(.001,fwidth(uv.x)*1400.)),0.,4.);
+    float mip=clamp(log2(max(.001,fwidth(uv.x)*2048.)),0.,7.);
     if(uv.x<.05||uv.x>.962)return vec4(0.);
     return textureLod(divisions,uv,mip);
   }
@@ -443,18 +479,16 @@ export const ringed=`
     if(d>1.+border)return sky;
     vec3 n=normalize(radial-ray*sqrt(max(0.,1.-d*d)));
     vec3 body=vec3(dot(n,across),dot(n,south),-dot(n,iceAxis));
-    // The survey wraps the globe, so the fractures crowd together at the limb.
-    float rim=length(body.xy);
-    vec2 uv=body.xy*(asin(min(rim,.9995))/max(rim,.001))+vec2(.31,.17);
-    vec2 warp=texture2D(grain,uv*.9).rg-.5;
-    float crack=abs(texture2D(grain,uv*1.3+.35*warp).r-.5);
-    float stripe=abs(texture2D(grain,vec2(uv.x*2.9+.3*warp.y,uv.y*.7)+.19).g-.5);
-    float fissure=(1.-smoothstep(.004,.022,crack))*.6+(1.-smoothstep(.006,.030,stripe))*smoothstep(.15,.7,body.y);
-    float frost=texture2D(grain,uv*5.1+.6*warp).r;
-    // Hairline cracks run between the great ones. The frost itself lies even.
-    fissure+=.32*(1.-smoothstep(.004,.026,abs(frost-.5)));
-    float day=dot(n,sunAxis)+.07*(frost-.5)-.10*fissure;
-    vec3 shell=mix(vec3(.80,.83,.87),vec3(.36,.52,.63),clamp(fissure,0.,1.)*.75)*(.85+.24*frost);
+    // North-up, full-turn Cassini mosaic. The meridians converge at the vents.
+    vec2 uv=vec2(.54+atan(body.x,body.z+.000001)*.15915494,
+                 .5+asin(clamp(body.y,-1.,1.))*.31830989);
+    float rock=hasRingSurvey?ringSample(iceShell,uv).r:.39;
+    // The recorded relief already includes oblique illumination. Keep that
+    // contrast in the crust while the ship's sun sets the day-night boundary.
+    float relief=clamp((rock-.39)*2.6,-.65,.56);
+    float day=dot(n,sunAxis);
+    vec3 shell=mix(vec3(.68,.74,.80),vec3(.83,.86,.89),smoothstep(-.31,.12,relief));
+    shell*=1.+relief;
     // The giant behind the ship lights the night side a dull gold.
     vec3 shine=vec3(.060,.046,.030)*pow(max(0.,.5+.5*dot(n,-iceAxis+.6*giantAxis)),2.);
     vec3 face=shell*(vec3(1.28,1.19,1.05)*max(0.,day)+shine);
@@ -467,15 +501,17 @@ export const ringed=`
     float t=ringDistance(ray);
     vec3 offset=(ray*max(t,0.)-giantAxis)/giantRadius;
     // How much of the ring plane one pixel spans. Far lanes blur. They never crawl.
-    float reach=clamp(log2(max(1.,fwidth(min(length(offset),40.))*110.)),0.,8.);
+    float span=fwidth(min(length(offset),40.));
     if(t>0.){
       // The outer sheet is nearly transparent and gains along a shallow path.
+      // Like everything in the plane it lies in lanes round the giant.
       float rr=length(offset);
+      float turn=atan(offset.z,offset.x)*.15915494;
       float sheet=smoothstep(2.9,3.8,rr)*(1.-smoothstep(5.6,9.8,rr));
-      vec2 lane=vec2(rr*.43,atan(offset.z,offset.x)*.95492966);
-      float lumps=textureLod(grain,lane,max(1.,reach)).r*.6+textureLod(grain,lane*vec2(5.3,1.),max(2.,reach+2.4)).g*.4;
+      float lanes=textureLod(grain,vec2(rr*1.9,turn),max(1.,log2(max(1.,span*486.)))).r*.6
+        +textureLod(grain,vec2(rr*7.3,turn*2.),max(2.,log2(max(1.,span*1869.)))).g*.4;
       float scatter=.10+1.25*pow(max(0.,.5+.5*dot(ray,sunAxis)),5.);
-      sky+=vec3(.031,.037,.046)*sheet*(.44+.98*lumps)*scatter/max(.16,abs(slant));
+      sky+=vec3(.022,.029,.043)*sheet*(.40+1.05*lanes)*scatter/max(.16,abs(slant));
     }
     sky=iceMoon(sky,ray);
     float along=dot(ray,giantAxis);
@@ -513,9 +549,11 @@ export const ringed=`
       }
     }
     if(t>0.&&t<nearFace){
-      // Density waves and faint radial spokes ride on the main divisions.
       float rr=length(offset);
       float turnAt=atan(offset.z,offset.x);
+      // The measured radial profile carries the narrow divisions. Choose
+      // the mip by footprint so the near and distant arcs stay registered.
+      // Density waves and faint radial spokes ride on the main divisions.
       float spoke=textureLod(grain,vec2(turnAt*1.9098593,.61+rr*.11),1.).r;
       ice.a*=1.-.16*smoothstep(.55,.72,spoke)*smoothstep(1.50,1.64,rr)*(1.-smoothstep(1.86,1.95,rr));
       // A shallow line of sight passes more ice, so the thin rings fill in.
@@ -526,11 +564,21 @@ export const ringed=`
       float glare=.90+.34*pow(max(0.,dot(ray,sunAxis)),4.)+.16*pow(max(0.,-dot(ray,sunAxis)),8.);
       // The last light into the shadow has crossed the giant's air and is amber.
       vec3 dawn=mix(vec3(1.,.50,.22),vec3(1.),smoothstep(.10,.90,lit));
-      vec3 light=mix(vec3(.018,.026,.045),vec3(.70,.655,.60)*glare*dawn,lit);
-      // One shepherd keeps the gap outside the bright ring. It casts a shadow.
+      vec3 light=mix(vec3(.018,.026,.045),vec3(.64,.60,.55)*glare*dawn,lit);
+      // The shepherd orbits in the gap outside the bright ring.
       sky=mix(sky,ice.rgb*light,ice.a);
-      vec2 moonlet=vec2(rr-2.0395,(turnAt-.94)*rr);
-      sky+=vec3(.82,.79,.74)*(1.-smoothstep(.0095,.0145,length(moonlet)))*lit;
+      if(abs(rr-2.0395)<.16&&abs(turnAt-.94)<.12){
+        vec3 center=vec3(cos(.94),0.,sin(.94));
+        center.y=-dot(center,ringPole)/ringPole.y;
+        center=normalize(center)*2.0395;
+        vec3 delta=offset-center;
+        vec3 disc=(delta-ray*dot(delta,ray))/.012;
+        float r=length(disc);
+        float edge=clamp(fwidth(r)*.5,.02,1.);
+        vec3 normal=normalize(disc-ray*sqrt(max(0.,1.-r*r)));
+        vec3 rock=vec3(.79,.74,.66)*(.065+lit*max(0.,dot(normal,sunAxis)));
+        sky=mix(sky,rock,1.-smoothstep(1.-edge,1.+edge,r));
+      }
     }
     return sky;
   }

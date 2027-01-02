@@ -1,3 +1,8 @@
+import {fitBridgeArchitecture} from './bridge-architecture.js'
+import {fitCare} from './care-fittings.js'
+import {fitEngines} from './engine-fit.js'
+import {loadHardpoints} from './hardpoints.js'
+import {flightLens,fitShadows} from './exterior-optics.js'
 import {fitSeats} from './seat-fittings.js'
 import {fitWings} from './wing-fittings.js'
 import {trimIndex} from './trim-index.js'
@@ -15,6 +20,7 @@ import {waterRun} from './apron.js'
 import {mountCrew,bunkHit} from './crew-visual.js'
 import {reliefHit} from './relief.js'
 import {doorFocus} from './door-focus.js'
+import {fitDoorSeals} from './door-seals.js'
 import {bowWindow} from './window.js'
 import {mountFixtures,fixtureHit} from './fixtures.js'
 import {makeWatchMarks} from './watch-marks.js'
@@ -30,7 +36,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import {makeEnvironment,makeGrain} from '../stage/textures.js'
 import {makeOptics} from './cabin-optics.js'
-import {makeBelt} from '../stage/belt.js'
+import {makeDrift} from './skyline.js'
 import {planet} from '../planet.js'
 import {makeCosmos} from './cosmos.js'
 import {makeWorldLight} from './world-light.js'
@@ -70,6 +76,12 @@ async function load(index){
  await MeshoptDecoder.ready
  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'')).scene
 }
+// The collar, outer plugs, legs and lift are service geometry. A sealed
+// ship at the pier needs the same hull as a sealed ship in orbit. Keep
+// the full interior from the first movement of any access cover until it
+// seats again, including each of the six ground service covers.
+const openings=Object.keys(spec.gates).filter(id=>
+ ['lift','dock','ground','mission','scoops','station'].includes(spec.gates[id].kind))
 const serviceSystems=new Set(['serviceDeck','stations','tubes','harness'])
 const networkSystems=new Set([...serviceSystems,'ordnance','distribution','ladders'])
 const v=(...a)=>new T.Vector3(...a)
@@ -99,13 +111,15 @@ export async function stage(canvas,state,camera,progress){
  const scene=new T.Scene(),grain=makeGrain(),axes=new T.Matrix3(),sun=worlds.earth.sun.clone()
  // Ground and cloud are mostly seen at a shallow angle.
  grain.anisotropy=matchMedia('(pointer: coarse)').matches?1:4
- const sky=makeCosmos(scene,grain,sun,axes)
+ const sky=makeCosmos(scene,grain,sun,axes,state.track,renderer.capabilities.maxTextureSize,
+    name=>{canvas.dataset.region=name;lastFeed=-1;stillView=null})
  planet(sky).then(()=>{lastFeed=-1})
  const hdr=!!renderer.extensions.has('EXT_color_buffer_float')
- // Only walk uses the HDR contact and diffusion pass. The section camera,
- // navigation feeds and low-memory path render straight to their targets.
+ // Share the HDR lens between exterior, walk and section cameras.
+ // Navigation feeds and the low-memory path keep direct rendering.
  let optics
- const useOptics=()=>hdr&&(state.high||(!matchMedia('(pointer: coarse)').matches&&size.x*size.y<=4608000))
+ const desktop=()=>!matchMedia('(pointer: coarse)').matches
+ const useOptics=()=>hdr&&(state.high||(desktop()&&size.x*size.y<=4608000))
  if(hdr)scene.environment=makeEnvironment()
  const key=new T.DirectionalLight(0xffefd9,4),fill=new T.HemisphereLight(0xe7f0ff,0xb0cbee,1),rim=new T.DirectionalLight(0xc4ddff,2)
  key.target.position.set(0,0,48);rim.target=key.target
@@ -113,7 +127,7 @@ export async function stage(canvas,state,camera,progress){
  key.castShadow=true
  // At dusk her shadow runs more than 70 m across the apron.
  Object.assign(key.shadow.camera,{left:-57,right:57,bottom:-54,top:54,near:24,far:205});key.shadow.camera.updateProjectionMatrix()
- key.shadow.mapSize.set(2048,2048);key.shadow.normalBias=.012;key.shadow.bias=-.00004
+ const fineShadows=desktop()&&renderer.capabilities.maxTextureSize>=4096
  // The slab keeps its 10 m concrete tile. Beyond the yard it becomes the ash
  // plain, which fades into the air before its far edge.
  const floor=new T.Mesh(new T.PlaneGeometry(2600,2600),new T.MeshStandardMaterial({color:0x707780,roughness:.86}))
@@ -157,8 +171,8 @@ export async function stage(canvas,state,camera,progress){
  // and deck studies use the same compiled programs for the same materials.
  const openPlane=new T.Plane(v(0,-1,0),1e6)
  const lamp=new T.PointLight(0xd4e8ff,5,9,1.6);scene.add(lamp)
- const world=makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp,reflection:sky.reflection})
- const weather=makeWeather(scene,grain,axes),traffic=makeTraffic(scene,axes)
+ const world=makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp,reflection:sky.reflection,track:state.track})
+ const weather=makeWeather(scene,grain,axes,state.track.offset),traffic=makeTraffic(scene,axes,state.track)
  const port=makePort(scene,spec)
  const station=makeStation(scene,spec)
  const feedCamera=new T.PerspectiveCamera(47,1296/368,.1,2200);feedCamera.layers.set(1)
@@ -197,6 +211,7 @@ export async function stage(canvas,state,camera,progress){
  hose.traverse(o=>o.layers.enable(1))
  for(let i=0;i<10;i++)trim(scaleBar,new T.BoxGeometry(.099,.056,.066),[-6.37+i*.1,1.44,31.14],i%2?0xfed681:0x15232c)
 
+ fitDoorSeals(hull,spec)
  const cabinets=installCabinets(hull,spec)
  trimIndex(hull,spec)
  fitWings(hull,spec)
@@ -207,6 +222,10 @@ export async function stage(canvas,state,camera,progress){
  fitGalley(hull,spec)
  fitWorkshop(hull,spec)
  const maps=await finishReady
+ const hardpoints=await loadHardpoints(hull,spec)
+ fitEngines(hull,spec)
+ fitCare(hull,spec)
+ fitBridgeArchitecture(hull,spec)
  const updateFinish=fitMaterials(hull,scene,spec,grain,maps)
  progress(81)
  await breathe()
@@ -375,11 +394,15 @@ export async function stage(canvas,state,camera,progress){
        continue
      }
      if(shield&&!['panel/DEPOSITION','panel/SPINDLE'].includes(tags.screen))return shield
+     // A fitting stops the ray. It inherits its carrier's travel, never its command.
+     if(hit.object.userData.passive)return {passive:true}
      if(state.mode==='walk'&&!state.ghost&&!state.chase&&!state.eva.exterior&&hit.distance<4&&!tags.gate&&!tags.suit){
        const local=reliefHit(tags,hit.uv)
        if(local)return {action:local}
-       if(hit.object.userData.passive||hit.object.userData.seatTrim)return tags
-       const control=bridgeHit(hit.point,tags)
+       if(hit.object.userData.seatTrim)return tags
+       // The triangle goes with the point. On the fitted Bridge its owner
+       // decides, so the casting beside a key stays silent.
+       const control=bridgeHit(hit.point,tags,hit)
        if(control)return {control}
        const action=fixtureHit(hit.point,tags)||bunkHit(hit.point,tags)||machinery.pick(hit.point,tags)
        if(action)return {action}
@@ -394,7 +417,7 @@ export async function stage(canvas,state,camera,progress){
    renderer.setSize(canvas.clientWidth,canvas.clientHeight,false)
    renderer.getDrawingBufferSize(size);sky.resize(size.y)
    if(optics&&!useOptics()){optics.dispose();optics=null}
-   optics?.resize(size.x,size.y,state.high)
+   optics?.resize(size.x,size.y,state.high||desktop())
  }
  // In the exploded study each deck has its own cutting plane, measured
  // above its own sole. Material copies are only needed during that study.
@@ -413,7 +436,7 @@ export async function stage(canvas,state,camera,progress){
    }
    mesh.deckMaterial=original;mesh.material=variants.get(offset)
  }
- let lastWatch=-1,lastVersion=-1
+ let lastWatch=-1,lastVersion=-1,lastGlass=-1
  let lighting=''
  const feedAxes=new T.Matrix3(),attitude=new T.Matrix4(),surveyed=v()
  const feedGap=matchMedia('(pointer: coarse)').matches?.076:.05
@@ -430,6 +453,10 @@ export async function stage(canvas,state,camera,progress){
    const room=updateFinish(camera,inside,state)
    const place=state.environment==='dock'?'earth':state.environment
    const where=worldFor(state.environment,state.landed)
+   if(where!==lastWorld){
+     delete canvas.dataset.region
+     sky.selectRegion(where)
+   }
    earthDetail.value=place==='earth'&&!state.landed
    // At rest her frame is the place's frame, inside and out. Only a helm
    // input turns one against the other, so sitting down moves no planet.
@@ -452,6 +479,9 @@ export async function stage(canvas,state,camera,progress){
    panels.frame(clock,sig)
    if(sig!==prev){
      prev=sig;lastFeed=lastWatch=-1
+     const priorSize=key.shadow.mapSize.x
+     fitShadows(key.shadow,fineShadows,!!state.view.formation)
+     if(key.shadow.mapSize.x!==priorSize)renderer.shadowMap.needsUpdate=true
      const mode=inside?'inside':cut?'cut':'outside'
      if(lighting!==where+mode){
        lighting=where+mode
@@ -508,12 +538,18 @@ export async function stage(canvas,state,camera,progress){
    else if(axis==='s')cutPlane.normal.set(0,0,1)
    else cutPlane.normal.set(0,-1,0)
    cutPlane.constant=axis?-state.section:state.section
+   // The yard tram and transfers cast moving shadows even when the
+   // hull itself is still. Do not dirty every star-lit view for an
+   // empty move tag on a hidden apron.
+   if(state.landed||state.environment==='dock'||cut)renderer.shadowMap.needsUpdate=true
+   const servicing=(state.landed||state.environment==='dock')&&
+     (state.mode!=='orbit'||state.inTube||state.order.lost||openings.some(id=>state.pose[id]>0))
    const bankOpen=state.pose.forward>0||state.pose.aft>0||state.pose.strike>0
    for(const {obj,tags,origin,motion,plug} of parts){
      const g=tags.gate
      const visible=obj.visible
      obj.visible=!(tags.suit&&Number(tags.suit)===state.eva.suit)&&!(g==='sled'&&state.order.lost)&&(!tags.shell||!cut&&!walk||state.zone==='apron')&&
-       (tags.layer!=='inside'||state.eva.exterior||walk||cut||state.landed||state.environment==='dock'||
+       (tags.layer!=='inside'||state.eva.exterior||walk||cut||servicing||
          (bankOpen&&(tags.system==='cells'||tags.system==='ordnance')))&&
        (g!=='station'||state.environment==='dock')&&(g!=='apron'||state.landed)
      if(cut&&state.id==='nozzle'&&tags.machine&&tags.machine!=='Torch pack P')obj.visible=false
@@ -576,13 +612,14 @@ export async function stage(canvas,state,camera,progress){
      lamp.position.copy(camera.position)
    }
    if(place==='belt'&&!belt){
-     belt=makeBelt(scene,grain,sun,axes)
-     field=makeBeltField(scene,grain,sun,axes)
+     belt=makeDrift(scene,grain,sun,axes,state.track)
+     field=makeBeltField(scene,grain,sun,axes,state.track)
    }
-   belt?.update(place==='belt'&&!cut,clock)
-   field?.update(place==='belt'&&!cut,clock)
-   traffic.update(where,clock,!cut,size.y/980)
-   weather.update(where,clock,sun,!cut,!inside)
+   const time=state.track.free||state.track.body?state.track.time:clock
+   belt?.update(place==='belt'&&!cut,time)
+   field?.update(place==='belt'&&!cut,time)
+   traffic.update(where,time,!cut,size.y/980)
+   weather.update(where,time,sun,!cut,!inside)
    port.update(state,clock,place,cut)
    station.update(state,clock,place,cut)
    if(station.visible&&canvas.dataset.station!=='ready')canvas.dataset.station='ready'
@@ -596,8 +633,11 @@ export async function stage(canvas,state,camera,progress){
    updateTether()
    updateCrew(inside,cut)
    updateFixtures()
-   if((inside||cut)&&(state.os.time!==lastWatch||state.os.version!==lastVersion)){
-     lastWatch=state.os.time;lastVersion=state.os.version
+   // At 1/100 speed the plant advances once in ten real seconds. Flight
+   // instruments still sample altitude and speed ten times per real second.
+   const readingDue=state.track.slow&&clock-lastGlass>=.001
+   if((inside||cut)&&(readingDue||state.os.time!==lastWatch||state.os.version!==lastVersion)){
+     lastWatch=state.os.time;lastVersion=state.os.version;lastGlass=clock
      machinery.update(state)
      // Limit canvas uploads to instruments in the camera frustum. The
      // instruments also compare quantized readings before repainting.
@@ -612,8 +652,8 @@ export async function stage(canvas,state,camera,progress){
    if(!live)lastFeed=-1
    // Even under a steady Earth sky the shipping lanes and station move.
    // Keep traffic live at the watch cadence until the helm starts a turn.
-   const steady=place==='earth'&&!state.landed&&!wake&&!state.turnLoad&&feedAxes.equals(axes)
-   const due=lastFeed<0||clock-lastFeed>=(cut?.2:steady?.095:state.turnLoad||wake?1/30:feedGap)
+   const steady=!state.track.fast&&place==='earth'&&!state.landed&&!wake&&!state.turnLoad&&feedAxes.equals(axes)
+   const due=lastFeed<0||clock-lastFeed>=(state.track.fast?0:cut?.2:steady?.095:state.turnLoad||wake?1/30:feedGap)
    if(live&&(due||bow.moved(camera))){
      if(due){lastFeed=clock;feedAxes.copy(axes)}
      const target=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate
@@ -656,7 +696,7 @@ export async function stage(canvas,state,camera,progress){
    const movingValve=machinery.travel(dt)
    const activity=moveControls(dt)||movingValve||updateCrew.moving
    const parked=state.mode==='orbit'&&state.environment==='earth'&&!state.landed&&!state.os.drive.thrust
-   const still=(parked||state.mode==='cutaway'||state.mode==='walk'&&state.environment==='earth')&&
+   const still=!state.track.fast&&(parked||state.mode==='cutaway'||state.mode==='walk'&&state.environment==='earth')&&
      !state.chase&&clock-departed>1.7&&!state.spin&&!state.landing&&
      !state.eva.locked&&!state.turnLoad&&!state.climbing&&!state.os?.crew?.cargo?.phase&&!state.gateMoving
    const pull=state.os?.pull
@@ -672,12 +712,12 @@ export async function stage(canvas,state,camera,progress){
    stillView=still?state.view:null
    if(still){eye.copy(camera.position);look.copy(camera.quaternion);lens.copy(camera.projectionMatrix)}
    const inside=adjust()
-   if((inside||state.mode==='cutaway')&&(optics||useOptics())){
+   if(useOptics()&&!state.view.formation){
      if(!optics){
-       optics=makeOptics(renderer,{tint:'vec3(.79,.82,.86)'})
-       optics.resize(size.x,size.y,state.high)
+       optics=makeOptics(renderer,{...flightLens,tint:'vec3(.79,.82,.86)'})
+       optics.resize(size.x,size.y,state.high||desktop())
      }
-     optics.render(scene,camera,1,updateFinish)
+     optics.render(scene,camera,inside||state.mode==='cutaway'?1:0,updateFinish)
    }else renderer.render(scene,camera)
    context.draw(state,camera)
    stopWarmup??=warmCabinShaders(renderer,scene,camera,clickable,state,useOptics,openPlane)
@@ -690,7 +730,15 @@ export async function stage(canvas,state,camera,progress){
    retired=true;port.dispose();station.dispose();sky.dispose();weather.dispose();traffic.dispose();belt?.dispose();field?.dispose();world.dispose()
    for(const rt of feeds.values())rt.dispose()
    nearby.dispose();marks.dispose()
-   scene.traverse(x=>{x.geometry?.dispose();x.material?.map?.dispose();x.material?.dispose?.()})
+   // The skin variant and every moving carrier share the same finish maps.
+   const released=new Set()
+   const release=item=>{
+     if(!item?.dispose||released.has(item))return
+     released.add(item)
+     item.dispose()
+   }
+   hardpoints.dispose(release)
+   scene.traverse(x=>{release(x.geometry);release(x.material?.map);release(x.material)})
    optics?.dispose()
    context.dispose()
    trimSheet.dispose();cabinets.dispose();jackets.dispose();manifold.dispose();updateFinish.dispose();grain.dispose();scene.environment?.dispose();key.dispose();renderer.dispose()

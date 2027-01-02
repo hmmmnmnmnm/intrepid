@@ -6,11 +6,11 @@ import {bridgeControls,thrustUnit} from './bridge-layout.js'
 
 const black='#0f1112',white='#d9d8ce',ochre='#e2a846',shell='#282a2a'
 const size=320
-function engraving(){
+const smallPlate=()=>!!globalThis.matchMedia?.('(max-height: 540px), (max-width: 420px)').matches
+function engraving(compact){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=1920
  const c=canvas.getContext('2d')
- const compact=globalThis.matchMedia?.('(max-height: 540px), (max-width: 420px)').matches
  c.scale(6,6)
  function fill(x,y,w,h,t,r=0){
    c.fillStyle=t;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()
@@ -77,22 +77,53 @@ function engraving(){
    const tone=stop?'#65281b':idle?'#33403e':'#242726'
    dish(w,h,tone,stop?'#b46137':idle?'#77867b':'#676969')
    rule(-w/2+2,-h/2+2,w-4,h-4,stop?'#be602d':'#777973',.32,1.7)
-   // Tactile codes are 2 px cuts on a 7 px pitch. Symbols are 7 mm across.
+   // Tactile codes are 2 px cuts on a 7 px pitch. A cut in a dish has a lit
+   // flank one pixel wide. Raised marks take their ink where the model has them.
    if(stop){
      for(const side of [1,-1])for(let i=0;i<10;i++)fill(side*26-1,-5+i*7/6,2,1/3,ochre)
      for(const side of [1,-1])for(const d of [9.7,12.4])fill(-26,side*d-.7,52,1.4,'#492319')
    }else if(idle){
      if(!compact)rule(-16.8,-6.1,33.6,10.4,'#91998d',.24,.6)
      label('COAST',0,-.6,compact?8:3.8,white,compact?37:22)
-     for(const sign of [-1,1])for(let i=0;i<9;i++)fill(sign*24-3,-7+i*1.75,6,.63,black)
-     fill(-5,8.6,10,1,'#b5baa4',.5)
+     for(const sign of [-1,1])for(let i=0;i<9;i++){
+       fill(sign*24-3,-7+i*1.75,6,.63,black)
+       fill(sign*24-3,-6.37+i*1.75,6,1/6,'#66746c')
+     }
+     // The homing bar keeps the 14.4 by 2.2 mm footprint of the model's own
+     // sheet, 1.1 mm aft of the old hairline, over a contact shadow.
+     fill(-8.1,8.2,16.2,4,'rgba(0,0,0,.3)',1.5)
+     fill(-7.7,8.6,15.4,3.2,'rgba(0,0,0,.45)',1.1)
+     if(compact)fill(-7.25,9.05,14.5,2.3,white,.75)
+     else{
+       fill(-7,9.3,14,1.8,'#141a19',.5)
+       fill(-5,9.7,10,1,'#b5baa4',.5)
+     }
    }else{
-     fill(-5.75,-1.25,11.5,2.5,'#111312',.45)
-     if(key==='MORE')fill(-1.25,-5.75,2.5,11.5,'#111312',.45)
-     fill(-3.5,-.67,7,1.34,white,.2)
-     if(key==='MORE')fill(-.67,-3.5,1.34,7,white,.2)
-     for(let i=-6;i<=6;i++)fill(i*7/6-1/6,10,1/3,2,black)
-     label(key==='MORE'?'INCR':'DECR',0,-9.4,3,'#cbc8b9',15)
+     // Minus and plus are mouldings .75 mm proud of the dish, 11.9 by 3 mm
+     // on the sheet. The ink registers on them and never moves them. Their
+     // contact shadow is deepest in the inside corners of the cross.
+     const more=key==='MORE'
+     const arms=(a,b,t,r)=>{
+       fill(-a,-b,2*a,2*b,t,r)
+       if(more)fill(-b,-a,2*b,2*a,t,r)
+     }
+     arms(6.7,2.45,'rgba(0,0,0,.3)',1.5)
+     arms(6.35,2,'rgba(0,0,0,.45)',1.1)
+     if(compact){
+       // A phone shows this cap 41 px wide. Ink the whole moulding to its
+       // flanks, 16 px of symbol, below a word of nearly twice the height
+       // in the clear band between the rim and the upper arm.
+       arms(6,1.6,white,.85)
+       label(more?'INCR':'DECR',0,-10.5,5.6,white,24)
+     }else{
+       arms(5.75,1.25,'#111312',.45)
+       arms(4.4,.8,white,.25)
+       label(more?'INCR':'DECR',0,-9.4,3,'#cbc8b9',15)
+     }
+     for(let i=-6;i<=6;i++){
+       fill(i*7/6-1/6,10,1/3,2,black)
+       fill(i*7/6+1/6,10,1/6,2,'#4b4e4d')
+     }
    }
    c.restore()
  }
@@ -112,8 +143,8 @@ function engraving(){
    rule(-39,-99.5,78,199,'#171819',.45,15)
    for(const i of [-1,1])for(const j of [-1,1])fill(i*34.5-3.5,j*94.5-3.5,7,7,'#111211',3.5)
    const keys=voice?['ALL','BRG','AUX','NET']:['LINK','ACK','LOG','MAP']
-   label(voice?'VOICE':'TACTICAL',-29,-89,4.1,white,31,'left')
-   label(voice?'COM   01':'TAC   01',29,-89,2.5,'#b2aa93',22,'right')
+   label(voice?'VOICE':'TACTICAL',-29,-89,compact?5:4.1,white,compact?34:31,'left')
+   label(voice?'COM   01':'TAC   01',29,-89,compact?3.2:2.5,'#b2aa93',22,'right')
    fill(-31,-80,62,.37,'#a0a398')
    fill(-31,-80,8,1,ochre)
    for(let j=0;j<4;j++){
@@ -124,7 +155,7 @@ function engraving(){
      dish(25,21,'#232624','#7c8179')
      c.restore()
      rule(x-10.75,y-8.75,21.5,17.5,'#7b7c70',.27,2)
-     label(keys[j],x,y+1.4,compact?4.1:3.05,white,16.7)
+     label(keys[j],x,y+1.4,compact?4.6:3.05,white,16.7)
      fill(x-5.9,y-6.7,11.8,3,black,.65)
    }
    for(let i=0;i<18;i++)fill(-16.5+i*1.9,84,.66,2.3,'#232520')
@@ -144,12 +175,16 @@ function engraving(){
    const ticks=voice?['MUTE','−8','−4','0','+4','+8','+12']:['PORT','STBD','BATT','COMM','BOW','CELL','PWR']
    ticks.forEach((value,i)=>{
      const a=(i-3)*Math.PI/5
-     const r=Math.abs(i-3)===3?39:37
-     label(value,r*Math.sin(a),-r*Math.cos(a),3.1,white,8.6)
+     // Let longer legends follow the bezel. Keep every baseline upright.
+     c.save()
+     c.translate(37*Math.sin(a),-37*Math.cos(a))
+     c.rotate(Math.abs(a)>Math.PI/2?a-Math.sign(a)*Math.PI:a)
+     label(value,0,0,compact?4.4:3.1,white,compact?13:9)
+     c.restore()
    })
-   label(voice?'dB':'TAC',0,27,2.8)
+   label(voice?'dB':'TAC',0,27,compact?3.6:2.8)
    fill(-18,41,36,8,'#252623',.75)
-   label(voice?'RX    /    LEVEL':'SELECT',0,45,2.65,'#c4c3b2',38)
+   label(voice?'RX    /    LEVEL':'SELECT',0,45,compact?3.3:2.65,'#c4c3b2',38)
    for(const i of [-1,1])fill(i*25-5,44.7,10,.4,'#b5b6a8')
    c.restore()
  }
@@ -170,7 +205,10 @@ function engraving(){
  c.save();c.translate(153,266)
  fill(-10,-23,20,46,'#383937')
  fill(-4.6,-18,9.2,37,'#9b4223',1.2)
- for(let i=-9;i<=14;i++)fill(-3.5,i*7/6,7,1/3,'#63260f')
+ for(let i=-9;i<=14;i++){
+   fill(-3.5,i*7/6,7,1/3,'#63260f')
+   fill(-3.5,i*7/6+1/3,7,1/6,'#bb5a35')
+ }
  fill(-3.5,-15,7,.5,'#f6b859')
  c.restore()
  // Moulded stipple at a 1 mm pitch on the grip, in place of a 2 mm weave.
@@ -217,7 +255,8 @@ function transfer(plate,sheet,face){
 // Apply the new ferrules before the motion survey, so each rigid component
 // still moves about the same pin, with its print and seals on board.
 export function fitCockpit(node){
- const map=typeof document!=='undefined'?engraving():null
+ let compact=smallPlate()
+ const map=typeof document!=='undefined'?engraving(compact):null
  const grip=bridgeControls.find(a=>a.label==='STICK')
  const release=bridgeControls.find(a=>a.id==='captain.right.RELEASE')
  const hold=bridgeControls.find(a=>a.id==='captain.right.HOLD')
@@ -378,5 +417,14 @@ export function fitCockpit(node){
  if(!map)return
  node.children.find(m=>m.material?.name===thrustUnit.material).material
    .addEventListener('dispose',()=>map.dispose())
- return (canvas,face)=>transfer(map.image,canvas,face)
+ return (canvas,face,short=smallPlate())=>{
+   if(compact!==short){
+     compact=short
+     const next=engraving(compact)
+     map.image=next.image
+     map.needsUpdate=true
+     next.dispose()
+   }
+   transfer(map.image,canvas,face)
+ }
 }

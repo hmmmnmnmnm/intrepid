@@ -1,3 +1,4 @@
+import {speedText,altitudeText} from './trajectory.js'
 import {socketByPlant,couplings,seals,sealed} from './plant.js'
 import {treating,holdTrial} from './water.js'
 import {reliefRows} from './relief.js'
@@ -77,6 +78,25 @@ export function createShipPanel(root,s,on,act,toggle,notify){
    controls.set(id,read)
    return action(id,label)
  }
+ function trackPage(t){
+   if(!t||!t.body&&!t.free)return ''
+   const space=t.orbital||t.env==='deep'||t.env==='belt'
+   return heading('Flight',live(()=>t.slow?'1/100 time':t.warning||'Live'))+
+     gauges([['Speed',()=>speedText(t.speed)],[t.env==='rocky'?'Clearance':'Altitude',()=>altitudeText(t.altitude)],
+       ['Hull',()=>t.hull+'%'],...(t.body?[
+         ['Radial',()=>speedText(t.radial)],['Circular¹',()=>speedText(t.circular)],
+         ['Period¹',()=>(t.period/60).toFixed(1)+' min']]:[])])+
+     (t.body?'<p>¹ Circular orbit at this altitude, for comparison. Negative radial speed means descent.</p>':'')+
+     (t.impact?'<p>'+live(()=>t.impact.zone+' hit · '+t.impact.target+' at '+speedText(t.impact.speed)+' · '+t.hull+'% drive ceiling')+'</p>':'')+
+     (t.free?'<details class="scs-drill"><summary>Flight trials <small>Initial conditions</small></summary>'+
+       '<p>Coast first. These controls set the starting track without spending fuel. Damage and stores persist.</p>'+
+       (space?row(action('trial:quarter','0.25c · along bow'),toggleButton('trial:slow','1/100 time',()=>t.slow))+
+        '<p>Set 1/100 time before a fast pass to slow the entire watch. Steer from Helm before setting speed.</p>':'')+
+       (t.orbital?row(action('trial:reset','Low orbit'),action('trial:high','High orbit'),action('trial:inbound','Impact run')):
+         row(action('trial:reset','Reset track'),t.env==='belt'?action('trial:survey','Intercept rock 351'):''))+
+       (t.orbital?'<p>Impact run sets a direct descent lasting about eight seconds. A fatal strike ends the watch.</p>':'')+
+       '</details>':'')
+ }
  function drivePage(o,e){
    const d=o.drive
    const glass=station(s)==='battleHelm'?['navigation','RELIEF HELM']:station(s)==='battleDefence'?['sensor']:[]
@@ -99,7 +119,9 @@ export function createShipPanel(root,s,on,act,toggle,notify){
      !d.run?'The main drive and helm are offline. Essential services remain powered.':
      s.environment==='warp'?'Warp field engaged. Drop out of warp to use the torches.':
      s.landed||s.environment==='dock'?'Thrust inhibited at berth. Select a flight location.':
+     d.g+.001<d.setting&&s.track?.hull<100?'Thrust limited. Check hull, feeds and power.':
      d.g+.001<d.setting?'Thrust limited by available feed or power.':'Coast ends the burn and keeps the helm available.')+'</p>'+
+    trackPage(s.track)+
     heading('Bridge',live(()=>s.environment.toUpperCase()))+
     gauges([['Heading',()=>s.instruments.heading+'°'],['Pitch',()=>s.instruments.pitch+'°'],['Bank',()=>s.instruments.bank+'°']])+
     row(go('seatPilot','Helm'),go('engineering','Engineering'),go('stern','Torches'))+
@@ -256,7 +278,7 @@ export function createShipPanel(root,s,on,act,toggle,notify){
    trigger.classList.toggle('warn',!!o.alert)
    if(panel.hidden)return
    const dock=s.gateIndex.dock
-   const signature=tab==='drive'?[tab,!!crewHazard(s),!!s.watch.challenge,!!s.watch.clearance].join('/'):tab==='eva'?[e.phase,e.suit,dock.open,dock.pending,dock.progress===1,dock.progress===0,s.gateIndex.battery.open,o.drive.setting].join('/'):tab==='service'?[serviceId,o.offline,atPanel(s,serviceId),o.service.tags[serviceId]?.requested].join('/'):tab
+   const signature=tab==='drive'?[tab,s.environment,!!s.track?.impact,!!crewHazard(s),!!s.watch.challenge,!!s.watch.clearance].join('/'):tab==='eva'?[e.phase,e.suit,dock.open,dock.pending,dock.progress===1,dock.progress===0,s.gateIndex.battery.open,o.drive.setting].join('/'):tab==='service'?[serviceId,o.offline,atPanel(s,serviceId),o.service.tags[serviceId]?.requested].join('/'):tab
    if(previous!==signature){previous=signature;render()}
    write(status,o.alert||'Supervising · all limits clear')
    watch.classList.toggle('warn',!!o.alert)

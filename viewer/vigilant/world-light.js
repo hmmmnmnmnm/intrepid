@@ -1,4 +1,4 @@
-import {Color,Material,Matrix3,Vector3,Vector4} from 'three'
+import {Color,Material,Matrix3,Matrix4,Quaternion,Vector3,Vector4} from 'three'
 import {worlds} from './worlds.js'
 import {reflections} from './planet-light.js'
 
@@ -66,12 +66,13 @@ if(worldVeil.a>0.){
 }
 `
 
-export function makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp,reflection}){
+export function makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp,track,reflection}){
   const studio=scene.environment,painted=studio?reflections(reflection):null
   const uniforms={
     worldBearing:{value:new Matrix3()},worldAxes:{value:axes},worldSun:{value:new Vector3(0,1,0)},
     worldVeil:{value:new Vector4()},worldSky:{value:new Vector4()},worldClock:{value:0},worldGrain:{value:grain}
   }
+  const rotation=new Quaternion(),alignment=new Matrix4(),bearing=new Matrix3()
   const bound=new WeakSet(),back=new Matrix3()
   const sun=new Vector3(),shadowSun=new Vector3(),aim=new Vector3()
   // A turn redraws the cast shadow once it has moved a few centimetres at the
@@ -136,8 +137,25 @@ export function makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp,refl
     back.copy(axes).transpose()
     sun.copy(w.sun).applyMatrix3(back)
     key.position.copy(centre).addScaledVector(sun,97)
-    rim.position.copy(centre).addScaledVector(aim.copy(w.rim.axis).applyMatrix3(back),97)
-    fill.position.copy(w.fill.up).applyMatrix3(back)
+    const disc=track?.body&&w===worlds[track.env]?track.primary:null
+    rim.position.copy(centre).addScaledVector(aim.copy(disc?.axis||w.rim.axis).applyMatrix3(back),97)
+    fill.position.copy(w.fill.up)
+    if(disc){
+      fill.position.copy(disc.axis).negate()
+      const source=w.mirror.disc
+      const share=Math.min(1,(disc.radius/source.radius)**2)
+      rim.intensity=w.rim.power*share
+      fill.intensity=w.fill.power*(studio?1:2.6)*(.15+.85*share)
+      // The bridge borrows the lights, never the exterior cubemap. Leave
+      // the cabin reflection frame fixed between successive camera feeds.
+      if(world){
+        rotation.setFromUnitVectors(disc.axis,source.axis)
+        bearing.setFromMatrix4(alignment.makeRotationFromQuaternion(rotation))
+        uniforms.worldBearing.value.premultiply(bearing)
+        scene.environmentIntensity=.28+.72*share
+      }
+    }
+    fill.position.applyMatrix3(back)
   }
 
   // Called when the place or the camera's side of the hull changes.
@@ -194,7 +212,7 @@ export function makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp,refl
     bearings(world)
     // Both wrap on a whole number of noise tiles, so no patch ever jumps.
     uniforms.worldClock.value=clock%1000
-    uniforms.worldSky.value.y=(clock*196)%1e6
+    uniforms.worldSky.value.y=track?.free?-track.displacement.z%1e6:(clock*196)%1e6
     uniforms.worldSky.value.w=transit
     if(shadowSun.dot(sun)<still&&(shadowSun.lengthSq()===0||clock-stamp>=interval)){
       shadowSun.copy(sun);stamp=clock

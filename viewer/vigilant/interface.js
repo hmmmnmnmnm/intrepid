@@ -42,7 +42,7 @@ export function controls(root,canvas,state,on,act){
  const write=(s,value)=>setText(fixed(s),value)
  const attribute=(el,key,value)=>{if(el.getAttribute(key)!==value)el.setAttribute(key,value)}
  const pressed=(b,p)=>attribute(b,'aria-pressed',String(!!p))
- for(const el of all('.iv-name'))el.innerHTML='<svg class="iv-wordmark" viewBox="0 0 167 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h6l6 12L18 0h6l-9 16H9ZM30 0h5v16h-5ZM46 0h17v4H47v8h11v-2h-6V7h11v9H45l-3-3V3ZM71 0h5v16h-5ZM84 0h5v12h13v4H84ZM106 16l9-16h7l9 16h-6l-1.5-3h-10l-1.5 3Zm9-6h7l-3.5-7ZM135 16V0h5l10 10V0h5v16h-5L140 6v10ZM159 0h21v4h-8v12h-5V4h-8Z" transform="scale(.927 1)"/></svg><span class="iv-registration"><b>Picket</b>Destroyer · R15</span>'
+ for(const el of all('.iv-name'))el.innerHTML='<svg class="iv-wordmark" viewBox="0 0 167 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h6l6 12L18 0h6l-9 16H9ZM30 0h5v16h-5ZM46 0h17v4H47v8h11v-2h-6V7h11v9H45l-3-3V3ZM71 0h5v16h-5ZM84 0h5v12h13v4H84ZM106 16l9-16h7l9 16h-6l-1.5-3h-10l-1.5 3Zm9-6h7l-3.5-7ZM135 16V0h5l10 10V0h5v16h-5L140 6v10ZM159 0h21v4h-8v12h-5V4h-8Z" transform="scale(.927 1)"/></svg><span class="iv-registration" title="Hull R15 · Viewer R18"><b>Picket</b>Destroyer · R15</span>'
  $('.iv-brand').setAttribute('aria-label','Vigilant, return to orbit')
  write('.iv-failure h2','Unable to display Vigilant')
  const modelFile='Vigilant.glb'+(location.protocol==='file:'?'':'?v='+__R12_REV__)

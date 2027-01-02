@@ -23,3 +23,19 @@
 @media(min-width:481px) and (max-width:560px) and (max-height:520px){
  .iv:has(.fleet-toggle) .iv-surface:not(.iv-captured) .iv-near{top:calc(2 * (var(--top) + var(--gap)));bottom:auto}
 }
+
+/* Keep a nearby hatch available beside the ladder and seat commands. */
+.iv .iv-surface:not(.bridge-focus):has(:is(.iv-seating,.iv-ladder):not([hidden])) .iv-near:not([hidden]){
+ display:flex;
+}
+@media(min-width:561px){
+ .iv .iv-surface:has(.iv-seating:not([hidden])) .iv-near{bottom:calc(var(--bottom) + 72px)}
+}
+@media(min-width:801px) and (min-height:511px){
+ .iv .iv-surface:has(.iv-ladder:not([hidden])) .iv-near{bottom:calc(var(--bottom) + 78px)}
+}
+@media(max-width:560px){
+ .iv:has(.fleet-toggle) .iv-surface:not(.iv-captured):has(.iv-ladder:not([hidden])) .iv-near{
+  top:calc(2 * (var(--top) + var(--gap)) + 51px);bottom:auto
+ }
+}

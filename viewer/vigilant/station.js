@@ -9,6 +9,7 @@
 // to starboard, where Earth is. Nothing fixed stands above y -11 inside the
 // ship's outline, and no scene lights are added: lamps are baked per vertex.
 import * as T from 'three'
+import {worlds} from './worlds.js'
 
 const C=68.61,RAD=Math.PI/180
 const sat=x=>Math.min(1,Math.max(0,x))
@@ -38,7 +39,10 @@ const stock={
  foil:[0xa98d5a,.38,.80],white:[0xc9c7be,.50,.03],glass:[0x0c1116,.10,.30],
  sign:[0x0b0e11,.50,.05,0,.36],warm:[0xffdcae,.5,0,0,1],cool:[0xdbe9ff,.5,0,0,.85],pane:[0xffc283,.3,0,0,.30],red:[0xff4a30,.5,0,0,.6],green:[0x3dff9a,.5,0,0,.6]
 }
-const lampTone={warm:[1,.70,.40],white:[1,.90,.76],cool:[.66,.82,1]}
+const lampTone={warm:[1,.70,.40],white:[1,.90,.76],cool:[.66,.82,1],red:[1,.09,.05],green:[.08,1,.42],amber:[1,.52,.10],arc:[.62,.80,1]}
+// The berth is met at dusk and never turns against that sky, so what one part
+// of it shades on another can be worked out once.
+const SUN=worlds.dock.sun.toArray()
 
 // Collects one draw call. Parts are written in local frames straight into
 // typed arrays, with texture coordinates in metres.
@@ -259,9 +263,9 @@ class Fab{
   this.pl=pl
   return w
  }
- lamp(p,d,{tone='warm',power=1,reach=9,wide=.15,glare=.5}={}){
+ lamp(p,d,{tone='warm',power=1,reach=9,wide=.15,glare=.5,beat}={}){
   const t=this.map(...p,...d)
-  this.lamps.push({p:[t[0],t[1],t[2]],d:unit([t[3],t[4],t[5]]),c:lampTone[tone],power,reach,wide,glare})
+  this.lamps.push({p:[t[0],t[1],t[2]],d:unit([t[3],t[4],t[5]]),c:lampTone[tone],power,reach,wide,glare,beat})
  }
  mesh(material,lit){
   const n=this.n,g=new T.BufferGeometry(),small=new Int8Array(n*4)
@@ -269,7 +273,7 @@ class Fab{
   const put=(name,array,size,norm)=>g.setAttribute(name,new T.BufferAttribute(array,size,norm))
   put('position',this.pos.slice(0,n*3),3);put('normal',small,4,true);put('aMetre',this.uv.slice(0,n*2),2)
   put('aInk',this.ink.slice(0,n*2),2,true);put('aTint',this.col.slice(0,n*4),4,true)
-  put('aFinish',this.fin.slice(0,n*4),4,true);put('aLamp',lit||new Uint8Array(n*4).fill(74),4,true)
+  put('aFinish',this.fin.slice(0,n*4),4,true);put('aLamp',lit||new Uint8Array(n*4).fill(74).map((v,k)=>k%4===3?255:v),4,true)
   g.setIndex(new T.BufferAttribute(n<65536?new Uint16Array(this.idx.subarray(0,this.m)):this.idx.slice(0,this.m),1))
   g.computeBoundingSphere()
   return new T.Mesh(g,material)
@@ -405,15 +409,15 @@ function history(rand){
 function weathered(uniforms){
  const m=new T.MeshStandardMaterial({color:0xffffff,roughness:1,metalness:1,fog:false})
  m.name='Berth | weathered'
- m.customProgramCacheKey=()=>'vigilant-berth-1'
+ m.customProgramCacheKey=()=>'vigilant-berth-2'
  m.onBeforeCompile=shader=>{
   Object.assign(shader.uniforms,uniforms)
   shader.vertexShader=`attribute vec2 aMetre,aInk;attribute vec4 aTint,aFinish,aLamp;
-   varying vec2 vMetre,vInk;varying vec4 vTint,vFinish;varying vec3 vLamp;\n`+shader.vertexShader.replace('#include <begin_vertex>',`
+   varying vec2 vMetre,vInk;varying vec4 vTint,vFinish;varying vec3 vLamp;varying float vSun;\n`+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vMetre=aMetre;vInk=aInk;vFinish=aFinish;
    vTint=vec4(pow(aTint.rgb,vec3(2.2)),aTint.a);
-   vLamp=aLamp.rgb*aLamp.rgb*3.;
+   vLamp=aLamp.rgb*aLamp.rgb*3.;vSun=aLamp.a;
   `)
   const after=(chunk,code)=>{shader.fragmentShader=shader.fragmentShader.replace('#include <'+chunk+'>','#include <'+chunk+'>\n'+code)}
   after('map_fragment',`
@@ -445,10 +449,10 @@ function weathered(uniforms){
   // Trusses and recesses outside the ship's shadow map still shut out sun.
   after('aomap_fragment',`
    reflectedLight.indirectDiffuse*=vTint.a;reflectedLight.indirectSpecular*=vTint.a*vTint.a;
-   reflectedLight.directDiffuse*=smoothstep(.06,.46,vTint.a);reflectedLight.directSpecular*=smoothstep(.10,.55,vTint.a);
+   reflectedLight.directDiffuse*=smoothstep(.06,.46,vTint.a)*vSun;reflectedLight.directSpecular*=smoothstep(.10,.55,vTint.a)*vSun;
   `)
   shader.fragmentShader=`uniform sampler2D uPlate,uWear,uInk;
-   varying vec2 vMetre,vInk;varying vec4 vTint,vFinish;varying vec3 vLamp;\n`+shader.fragmentShader
+   varying vec2 vMetre,vInk;varying vec4 vTint,vFinish;varying vec3 vLamp;varying float vSun;\n`+shader.fragmentShader
  }
  return m
 }
@@ -490,7 +494,7 @@ function glareOf(lamps){
 // occupancy grid and read back through three widening steps along the normal.
 // The ship is entered too, so the deck below her is rightly short of sky.
 function occupancy(fabs){
- const lo=[-84,-118,-10],nx=100,ny=128,nz=140,step=1.5,base=new Float32Array(nx*ny*nz)
+ const lo=[-108,-118,-10],nx=116,ny=128,nz=140,step=1.5,base=new Float32Array(nx*ny*nz)
  const splat=(x,y,z,w)=>{
   const i=(x-lo[0])/step|0,j=(y-lo[1])/step|0,k=(z-lo[2])/step|0
   if(i>=0&&j>=0&&k>=0&&i<nx&&j<ny&&k<nz)base[i+nx*(j+ny*k)]+=w
@@ -533,7 +537,10 @@ function lampBins(lamps){
  }
  return bins
 }
-function expose(fab,solid,bins){
+// With `sun`, each lit plate is also sighted toward it through the coarser
+// grid, so the hub shades its own bay and the crescent its own corridor. The
+// work is handed back in slices like the rest of the build.
+function* expose(fab,solid,bins,sun){
  const {n,pos,nor,col}=fab,lit=new Uint8Array(4*n)
  for(let i=0;i<n;i++){
   const x=pos[3*i],y=pos[3*i+1],z=pos[3*i+2],a=nor[3*i],b=nor[3*i+1],c=nor[3*i+2]
@@ -549,7 +556,13 @@ function expose(fab,solid,bins){
    const k=l.power*cone*(.08+.92*Math.max(0,facing))*(1-far)*(1-far)/(1+.10*d2)
    r+=k*l.c[0];g+=k*l.c[1];h+=k*l.c[2]
   }
-  lit[4*i]=255*Math.sqrt(sat(r/3));lit[4*i+1]=255*Math.sqrt(sat(g/3));lit[4*i+2]=255*Math.sqrt(sat(h/3));lit[4*i+3]=255
+  let clear=1
+  if(sun&&a*sun[0]+b*sun[1]+c*sun[2]>0){
+   const px=x+3.4*a,py=y+3.4*b,pz=z+3.4*c
+   for(let k=1;k<=30&&clear>.03;k++){const d=3.2*k;clear*=1-sat(2.4*solid(1,px+d*sun[0],py+d*sun[1],pz+d*sun[2])-.1)}
+  }
+  lit[4*i]=255*Math.sqrt(sat(r/3));lit[4*i+1]=255*Math.sqrt(sat(g/3));lit[4*i+2]=255*Math.sqrt(sat(h/3));lit[4*i+3]=255*clear
+  if((i&2047)===2047)yield
  }
  return lit
 }
@@ -898,7 +911,14 @@ function stores(F){
 
   // Tug berth on the end node.
   F.use('ash');F.box(0,-17,61,3.2,3.6,2.3,.1,1.6);F.use('slate');F.box(0,-17,62.1,2.9,2.9,.3,.06)
-  F.within([0,-17,62.2],STBD,AFT,[0,-1,0],()=>{F.use('steel');F.turn([[1.28,0],[1.28,.42],[1.14,.56],[.86,.56],[.86,.05]],36)})
+  F.within([0,-17,62.2],STBD,AFT,[0,-1,0],()=>{
+   // Leave a lined slot in the aft side of the rim for the shore line.
+   const rim=[[1.28,0],[1.28,.42],[1.14,.56],[.86,.56],[.86,.05]]
+   F.use('steel');F.turn(rim,36,0,346)
+   for(const q of [0,346*RAD])lid(F,rim.map(([r,y])=>[r*Math.cos(q),y,r*Math.sin(q)]),q===0)
+  })
+  // Shore socket on the berth plate, facing aft through the rim.
+  F.use('steel');F.box(-.13,-16.9,62.48,.24,.24,.46,.018)
   F.use('ash');F.mark('TUGS',[-1.66,-16.4,61],AFT,UP,.8,'black',140);F.use('red');F.box(0,-15.12,62,.3,.2,.2,0)
  })
 }
@@ -1087,15 +1107,129 @@ function rigger(F){
  F.use('bone');F.box(0,1.28,-.28,.44,.7,.24,.04);F.use('oxide');F.box(0,1.45,-.405,.3,.1,.02,0)
 }
 
-// Two working circuits, each about two minutes at a walking pace. Both stay
+// A stores lighter lying in the roads off the pier head, drives cold and part
+// of her load already worked ashore. The outboard tug circles her.
+const ROADS=[-90,.5,110]
+function roads(F){
+ F.at(...ROADS,()=>{
+  F.use('slate');F.box(0,0,0,2.1,3,33,.06,3)
+  for(let k=0;k<=5;k++){F.use('frame');F.box(0,0,-15.75+6.3*k,7.8,6.3,.32,.03)}
+  const load=[['oxide','SPARES'],['bone','FILTERS'],['slate','TOOLS'],['ash','STORES'],['oxide','WATER'],['bone','CARBON']]
+  for(let k=0;k<5;k++)for(const s of [-1,1])for(const y of [-2.95,.12])if(F.rand()>.3)crate(F,2.42*s,y,-12.6+6.3*k,...load[F.rand()*6|0])
+  // The cab looks aft along the pier.
+  F.use('bone');F.prism(clip(6.4,4.6,1.1),16.1,19.6,3,.09,3);F.prism(clip(4.4,3,1).map(([x,y])=>[x,y+.35]),19.6,22.3,2,.09,3)
+  F.use('glass');F.box(0,1.3,22.2,3.4,.7,.5,.02)
+  for(const s of [-1,1]){
+   F.within([3.2*s,.7,17.9],s<0?AFT:FORE,UP,[s,0,0],()=>port(F,0,0,0,1.3,.6))
+   F.use('bone');F.mark('KESTREL 4',[3.235*s,-.9,17.85],s>0?FORE:AFT,UP,.62,'black',96)
+   F.use(s>0?'red':'green');F.box(3.3*s,1.9,19.2,.12,.16,.3,0)
+   F.use('white',.7);F.box(4.9*s,2.5,-18.9,4,.1,3.6,.02,2)
+   F.within([1.45*s,0,-21.1],STBD,AFT,[0,-1,0],()=>{F.use('frame',.7);F.turn([[.66,0],[.72,-.5],[1.25,-2.5],[1.17,-2.5],[.62,-.45]],24)})
+  }
+  F.use('slate');F.prism(clip(5.6,4.6,1),-21.1,-16.1,3,.09,3)
+  F.use('steel');F.rod([.6,2.3,18],[.6,5.4,17.6],.05,6)
+  F.use('white');F.within([-.8,2.9,18.2],STBD,[0,.5,.866],[0,-.866,.5],()=>F.turn([[.05,-.16],[.42,-.05],[.66,.12],[.63,.13],[.40,-.02],[.05,-.12]],24))
+  F.use('slate');F.box(0,3.35,15.6,1.2,.3,.5,.03);F.use('warm');F.box(0,3.3,15.33,1,.16,.04,0)
+  F.lamp([0,3.3,15.2],[0,-.42,-.91],{tone:'white',power:70,reach:34,glare:.8,wide:.45})
+  // Downward socket on the spine between the cargo racks.
+  F.use('steel');F.box(1.117,-1.485,-12.6,.134,.43,.14,.003)
+  // Lead aft through the berth rim, then under the lighter's cargo. The
+  // armoured sheath ends at a ferrule below the gap beside the spine.
+  F.use('rubber');F.pipe([[22.9,-17.4,-17.4],[22.9,-17.4,-14.35],[19,-16.6,-14.1],[8.5,-7.5,-14.6],[1.11,-4.8,-12.6],[1.11,-3.18,-12.6]],.07,6,2)
+  F.use('steel');F.at(1.11,-3.18,-12.6,()=>F.turn([[.07,0],[.09,.02],[.09,.13],[.03,.22]],10))
+  F.use('rubber');F.sweep([[1.11,-2.96,-12.6,0,1,0],[1.15,-1.7,-12.6,0,1,0]],.03,8)
+ })
+}
+// Crew taxi. Four seats under glass, a ring on the roof, jets at the corners.
+function taxi(F){
+ F.use('bone');F.prism(clip(2.1,1.9,.5),-1.5,1.1,3,.05,1.2)
+ F.use('glass');F.prism(clip(1.74,1,.3).map(([x,y])=>[x,y+.3]),1.1,1.72,2,0)
+ F.use('yellow');F.box(0,-1,-.2,1.5,.12,2.3,.02);F.box(0,.98,-1.05,2.16,.1,.5,.02)
+ F.use('steel');F.turn([[.46,.95],[.6,.95],[.6,1.22],[.46,1.22]],20)
+ for(const s of [-1,1]){
+  for(const t of [-1,1]){
+   F.use('slate');F.box(1.12*s,.62*t,-1,.3,.24,.36,.02)
+   F.use('frame');for(const d of [-1,1])F.rod([1.27*s,.62*t,-1+.12*d],[1.27*s,.62*t,-1+.3*d],.055,8)
+  }
+  F.within([1.06*s,.2,-.1],s<0?AFT:FORE,UP,[s,0,0],()=>{F.use('glass');F.prism(clip(1.5,.7,.16),0,.03,2,0)})
+  F.use('bone');F.within([1.062*s,-.45,-.2],s<0?AFT:FORE,UP,[s,0,0],()=>F.mark('TAXI',[0,0,0],STBD,UP,.34,'black',96))
+ }
+ F.use('warm');F.box(0,-.55,1.74,1,.1,.03,0)
+ F.use('frame');F.box(0,0,-1.7,1.3,1.1,.4,.04)
+ F.use('foil');F.within([0,0,-2.15],STBD,UP,AFT,()=>F.turn(Array.from({length:9},(_,i)=>{const q=(22.5*i-90)*RAD;return [Math.max(.01,.5*Math.cos(q)),.5*Math.sin(q)]}),16))
+}
+// Lights that say where the berth ends and which way in. None of them lights
+// a plate: period, lit fraction, phase and size in metres go to the shader.
+function beacons(F){
+ const lit=(p,tone,every,on,phase,size=.5)=>F.lamp(p,UP,{tone,power:0,reach:.1,glare:0,beat:[every,on,phase,size]})
+ lit([-9.6,60.4,180],'red',1.6,.3,0,.7) // head of the traffic lantern's mast
+ lit([32.6,-19.6,180],'green',1.6,.3,.5,.6) // reserve sphere on the starboard tip
+ for(const [x,t] of [[-20.2,0],[-3.8,.5]])lit([x,-110.9,180],'red',2.4,.5,t,.6) // foot of each radiator wing
+ for(const t of [0,.09])lit([-12,-12.2,184],'white',2.8,.04,t,.9) // double flash on the hub
+ for(let k=0;k<7;k++)lit([-12,-40.32,167.6+2.2*k],'amber',1.4,.12,-k/9,.32) // run-in along the bay sole
+ lit([-21.3,-36,166.7],'red',1,1,0,.4);lit([-2.7,-36,166.7],'green',1,1,0,.4) // bay door jambs
+ lit([-61.9,9.6,91.5],'red',1.6,.3,.25,.5) // pier mast
+ lit([-67.4,-14.8,92.6],'amber',3.2,.5,0,.4) // tug berth
+ lit([0,-16.1,-3.1],'amber',1.1,.12,0,.42) // tip of the sighting boom
+ lit([-65.7,18.05,176.6],'arc',-3.7,.55,0,.75) // an arc at work in the open crescent bay
+ for(const s of [-1,1])lit([ROADS[0]+3.45*s,ROADS[1]+1.9,ROADS[2]+19.2],s>0?'red':'green',1,1,0,.38)
+ lit([ROADS[0]+.6,ROADS[1]+5.6,ROADS[2]+17.6],'white',2.2,.05,.4,.6)
+}
+// Those lights in one draw. The fixed ones keep time in the shader. The last
+// few have no place of their own: they ride with the yard craft.
+function signalsOf(fixed,riding){
+ const all=[...fixed,...riding],n=all.length,g=new T.BufferGeometry()
+ const pos=new Float32Array(3*n),glow=new Float32Array(4*n),beat=new Float32Array(3*n)
+ all.forEach(({p=[0,0,0],c,beat:[every,on,phase,size]},i)=>{pos.set(p,3*i);glow.set([...c,size],4*i);beat.set([every,on,phase],3*i)})
+ const at=new T.BufferAttribute(pos,3);at.setUsage(T.DynamicDrawUsage)
+ g.setAttribute('position',at);g.setAttribute('aGlow',new T.BufferAttribute(glow,4));g.setAttribute('aBeat',new T.BufferAttribute(beat,3))
+ g.boundingSphere=new T.Sphere(new T.Vector3(-30,-25,120),240)
+ const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{lens:{value:800},seconds:{value:0}},
+  vertexShader:`attribute vec4 aGlow;attribute vec3 aBeat;uniform float lens,seconds;varying vec3 vGlow;
+   void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    float t=fract(seconds/abs(aBeat.x)+aBeat.z),on=aBeat.y>.99?1.:smoothstep(0.,.02,t)*(1.-smoothstep(aBeat.y,aBeat.y+.04,t));
+    // A negative period is an arc, struck and lost many times a second.
+    if(aBeat.x<0.)on*=step(.45,fract(sin(floor(seconds*19.)*12.9898)*43758.5453));
+    gl_Position=projectionMatrix*p;
+    gl_PointSize=clamp(2.*aGlow.w*lens/max(.1,-p.z),2.,90.);
+    vGlow=aGlow.rgb*on;
+   }`,
+  fragmentShader:`varying vec3 vGlow;
+   void main(){
+    vec2 q=gl_PointCoord*2.-1.;float c=1.-dot(q,q);
+    if(c<=0.)discard;
+    gl_FragColor=vec4(vGlow*(.14*c*c*c+.7*pow(c,22.)),1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`})
+ const points=new T.Points(g,m),size=new T.Vector2()
+ points.onBeforeRender=(renderer,scene,camera)=>{
+  m.uniforms.lens.value=renderer.getDrawingBufferSize(size).y*camera.projectionMatrix.elements[5]*.5
+  m.uniformsNeedUpdate=true
+ }
+ points.renderOrder=4
+ return {points,first:fixed.length,put(i,v){pos[3*i]=v.x;pos[3*i+1]=v.y;pos[3*i+2]=v.z},tick(clock){m.uniforms.seconds.value=clock;at.needsUpdate=true}}
+}
+
+// Three working circuits, each about two minutes at a walking pace. All stay
 // aft or outboard of the pier, clear of the ship and of her drive corridor.
 const CIRCUITS=[
  {seconds:128,phase:.12,points:[[-60,-12,106],[-74,-4,124],[-72,4,150],[-52,-4,163],[-30,-20,157],[-17,-27,140],[-20,-24,118],[-40,-20,109]]},
- {seconds:118,phase:.60,points:[[-90,-7,78],[-94.5,-6.7,79.2],[-97.8,-5.9,82.5],[-99,-4.9,87],[-99,.5,110],[-99,5.9,133],[-97.8,6.9,137.5],[-94.5,7.7,140.8],[-90,8,142],[-85.5,7.7,140.8],[-82.2,6.9,137.5],[-81,5.9,133],[-81,.5,110],[-81,-4.9,87],[-82.2,-5.9,82.5],[-85.5,-6.7,79.2]]}
+ {seconds:118,phase:.60,points:[[-90,-7,78],[-94.5,-6.7,79.2],[-97.8,-5.9,82.5],[-99,-4.9,87],[-99,.5,110],[-99,5.9,133],[-97.8,6.9,137.5],[-94.5,7.7,140.8],[-90,8,142],[-85.5,7.7,140.8],[-82.2,6.9,137.5],[-81,5.9,133],[-81,.5,110],[-81,-4.9,87],[-82.2,-5.9,82.5],[-85.5,-6.7,79.2]]},
+ // A third goes down round the port radiator wing and back, below everything.
+ {seconds:150,phase:.30,points:[[-34,-60,170],[-36,-84,168],[-30,-104,172],[-27,-114,182],[-30,-100,192],[-36,-78,192],[-36,-60,188],[-38,-52,178]]}
 ]
+// The crew taxi plies under the keel to starboard, between the hub gallery and
+// the pier. It stays aft of the pier too, 38 m or more from the collar.
+const TAXI={seconds:110,phase:.15,points:[[8,-27,158],[11,-25,138],[12,-24,114],[14,-25,102],[20,-27,104],[22,-29,122],[20,-30,144],[13,-29,158]]}
+// Where each carries its lights, in its own axes: red to port, green to
+// starboard and a strobe over the cab. The taxi shows a beacon and a headlamp.
+const TUG_LIGHTS=[[1.24,.35,.3],[-1.24,.35,.3],[0,1.7,1.1]],TAXI_LIGHTS=[[0,1.34,0],[0,-.55,1.8]]
 // Feet, heading in degrees from aft toward starboard.
 const RIGGERS=[[-.75,DECK,C+22.5,172],[.35,DECK,C+23.4,-20],[1,DECK,C+33,0],[-.9,DECK,C+52,180],[-17,DECK,PIER-1.35,-90],[-33.4,DECK,PIER-1.5,60],
- [-2.75,DECK+.31,C+17.1,178],[-17.2,-29.33,166,176],[-8.4,-29.33,165.9,205],[-13,-40.5,171.4,186],[-14.3,-40.5,172.3,120]]
+ [-2.75,DECK+.31,C+17.1,178],[-17.2,-29.33,166,176],[-8.4,-29.33,165.9,205],[-13,-40.5,171.4,186],[-14.3,-40.5,172.3,120],
+ [-90.9,3.65,106.85,150],[-88.9,3.65,119.45,-35]] // two more on the lighter's rack frames
 
 // update(state,clock,place,cut) after the axes are set. `place` is 'earth' at
 // the collar, so the dock is read from state.environment. Hidden, this returns
@@ -1106,7 +1240,7 @@ export function makeStation(scene,spec){
  const stages=Object.values(spec?.groups||{}).find(g=>g.gate==='station'&&Array.isArray(g.move))?.move||[[0,.84,0,3.935,0],[.84,1,0,.065,0]]
  const travel=t=>stages.reduce((y,[from,to,,rise])=>y+rise*ease((t-from)/(to-from)),0)
  const at=new T.Matrix4(),x=new T.Vector3(),y=new T.Vector3(),z=new T.Vector3(),p=new T.Vector3()
- let group,shaft,chain,tugs,car,tracks,steps,ready=false,off=false,stroke=NaN,stale=true
+ let group,shaft,chain,tugs,pod,signals,car,tracks,steps,ready=false,off=false,stroke=NaN,stale=true
 
  // Nose along d, decks toward local up.
  function pose(mesh,i,px,py,pz,dx,dy,dz){
@@ -1126,15 +1260,16 @@ export function makeStation(scene,spec){
   const run=fab(22,keel,datum);yield
   const pier=fab(23,stores);yield
   const ring=fab(24,crescent);yield
-  const base=fab(25,hub);yield
-  const rising=fab(26,ram),link=fab(27,chainLink),yard=fab(28,tug),cart=fab(29,trolley),crew=fab(30,rigger);yield
-  const fixed=[bay,run,pier,ring,base],solid=occupancy(fixed),bins=lampBins(lamps);yield
+  const base=fab(25,hub,beacons);yield
+  const moored=fab(31,roads);yield
+  const rising=fab(26,ram),link=fab(27,chainLink),yard=fab(28,tug),cart=fab(29,trolley),crew=fab(30,rigger),cab=fab(32,taxi);yield
+  const fixed=[bay,run,pier,ring,base,moored],solid=occupancy(fixed),bins=lampBins(lamps);yield
   const ink=letters.texture(),skin=weathered(uniforms);uniforms.uInk={value:ink};own.push(ink,skin)
   const body=new T.Group();body.name='Berth station'
   const still=mesh=>{mesh.layers.enable(1);mesh.matrixAutoUpdate=false;mesh.raycast=()=>{};body.add(mesh);return mesh}
   for(const [i,f] of fixed.entries()){
-   const mesh=still(f.mesh(skin,expose(f,solid,bins)))
-   mesh.name='Berth / '+['capture bay','keel','stores pier','crescent','hub'][i]
+   const mesh=still(f.mesh(skin,yield* expose(f,solid,bins,i>2&&SUN)))
+   mesh.name='Berth / '+['capture bay','keel','stores pier','crescent','hub','lighter in the roads'][i]
    // Only structure below the ship casts. It can never put her in shade.
    mesh.castShadow=i<3;mesh.receiveShadow=i<3
    yield
@@ -1149,13 +1284,19 @@ export function makeStation(scene,spec){
   }
   shaft=still(rising.mesh(skin));shaft.name='Berth / ram';shaft.receiveShadow=true
   chain=many(link,2*LINKS,'cable chains',[0,-14.5,C],9);chain.receiveShadow=true
-  tugs=many(yard,CIRCUITS.length+2,'tugs',[-55,-15,125],95)
+  tugs=many(yard,CIRCUITS.length+2,'tugs',[-55,-52,135],104)
+  pod=many(cab,1,'crew taxi',[15,-27,130],40)
   pose(tugs,CIRCUITS.length,-69.9,-17,PIER,1,0,0);pose(tugs,CIRCUITS.length+1,-9.6,-39.0723,172.6,0,0,-1)
-  const people=many(crew,RIGGERS.length,'riggers',[-15,-25,125],75);people.receiveShadow=true
+  const people=many(crew,RIGGERS.length,'riggers',[-30,-20,125],90);people.receiveShadow=true
   RIGGERS.forEach(([a,b,c,q],i)=>pose(people,i,a,b,c,Math.sin(q*RAD),0,Math.cos(q*RAD)))
   car=still(cart.mesh(skin));car.name='Berth / deck trolley';car.receiveShadow=true
   const glare=still(glareOf(lamps));glare.name='Berth / lamp faces';own.push(glare.material)
-  tracks=CIRCUITS.map(c=>new T.CatmullRomCurve3(c.points.map(v=>new T.Vector3(...v)),true))
+  const ride=(tone,every,on,phase,size)=>({c:lampTone[tone],beat:[every,on,phase,size]})
+  signals=signalsOf(lamps.filter(l=>l.beat),[
+   ...CIRCUITS.flatMap((c,i)=>[ride('red',1,1,0,.3),ride('green',1,1,0,.3),ride('white',1.7,.06,.31*i,.5)]),
+   ride('amber',.9,.5,0,.4),ride('white',1,1,0,.3)])
+  still(signals.points).name='Berth / navigation lights';own.push(signals.points.material)
+  tracks=[...CIRCUITS,TAXI].map(c=>new T.CatmullRomCurve3(c.points.map(v=>new T.Vector3(...v)),true))
   for(const t of tracks)t.getLengths()
   // Follow the collar if a later refit moves it. At present this is zero.
   body.position.set(collar.x||0,(collar.z??-4.57)+4.57,(collar.s??C)-C);body.updateMatrix();body.matrixAutoUpdate=false
@@ -1174,11 +1315,14 @@ export function makeStation(scene,spec){
  }
  function traffic(clock){
   tracks.forEach((track,i)=>{
-   const c=CIRCUITS[i],u=((clock/c.seconds+c.phase)%1+1)%1
+   const mine=i<CIRCUITS.length,c=mine?CIRCUITS[i]:TAXI,u=((clock/c.seconds+c.phase)%1+1)%1
    track.getPointAt(u,p);const px=p.x,py=p.y,pz=p.z
-   track.getTangentAt(u,p);pose(tugs,i,px,py,pz,p.x,.45*p.y,p.z)
+   track.getTangentAt(u,p);pose(mine?tugs:pod,mine?i:0,px,py,pz,p.x,.45*p.y,p.z)
+   // pose leaves the craft's own axes in x, y and z. Its lights ride on them.
+   ;(mine?TUG_LIGHTS:TAXI_LIGHTS).forEach(([a,b,d],j)=>signals.put(signals.first+3*i+j,p.set(px,py,pz).addScaledVector(x,a).addScaledVector(y,b).addScaledVector(z,d)))
   })
-  tugs.instanceMatrix.needsUpdate=true
+  tugs.instanceMatrix.needsUpdate=pod.instanceMatrix.needsUpdate=true
+  signals.tick(clock)
   // Out along the rails, wait, back, wait.
   const s=((clock+40)%420+420)%420,far=s<190?ease(s/190):s<210?1:s<400?1-ease((s-210)/190):0
   car.position.set(3.1,DECK,C+13+72*far);car.updateMatrix();car.matrixWorldNeedsUpdate=true
@@ -1205,7 +1349,7 @@ export function makeStation(scene,spec){
   off=true;steps?.return()
   if(group){scene.remove(group);group.traverse(o=>{o.geometry?.dispose();if(o.isInstancedMesh)o.dispose()})}
   for(const o of own.splice(0))o.dispose()
-  group=shaft=chain=tugs=car=tracks=null
+  group=shaft=chain=tugs=pod=signals=car=tracks=null
  }
  return {update,dispose,get visible(){return !!group?.visible}}
 }

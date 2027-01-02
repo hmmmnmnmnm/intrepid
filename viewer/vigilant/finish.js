@@ -1,3 +1,5 @@
+import {staticLight} from './static-light.js'
+import {reflectance} from './radiance.js'
 import {metallurgy} from './metallurgy.js'
 import * as T from 'three'
 import {lightLayout,deckField,practicals,fixtureDuty} from './lighting.js'
@@ -107,16 +109,223 @@ const deckCauses=`
  kick=(1.-upward)*(1.-smoothstep(.08,.36,rise))*step(-.02,rise);
  grime=max(grime,stockWide.z*(1.-smoothstep(.34,.74,open))*(.45+.8*field.g));
 `
-// Outside, the plates stay quiet except under a mount, at the ventral
-// services and around the torches.
+// Outside, cause starts with construction. Frames ring the hull at the same
+// stations on every face, strakes run fore and aft between them, and every
+// plate has a number of its own. The map is in ship metres and mirrored about
+// the centreline. Weather, rub and repair then follow the joints, the mounts,
+// the ventral services and whatever a fitting leaves in its wake.
+// A phone cannot resolve a fastener seat or an access plate, so it skips both.
+const fineWork=!(typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches)
+const platePars=`
+uniform vec4 stockPlate;
+// One integer mix numbers the strakes, the frames and the plates.
+float plateHash(vec2 cell){
+  uvec2 k=uvec2(ivec2(floor(cell+.5))+16384);
+  uint n=k.x*2654435761u^k.y*2246822519u;
+  n=(n^(n>>15u))*2869860233u;
+  n=(n^(n>>13u))*3266489917u;
+  return float((n^(n>>16u))>>8u)*(1./16777216.);
+}
+// An irregular division of a run. Joint k lies near k, and the two ends of a
+// run of n stay where they are. Returns the joints on either side of x and
+// the number of the span between them.
+vec3 plateSpan(float x,float n,float seed,float sway){
+  float i=clamp(floor(x),0.,n-1.);
+  float a=i+(i>.5?sway*(plateHash(vec2(i,seed))-.5):0.);
+  float b=i+1.+(i<n-1.5?sway*(plateHash(vec2(i+1.,seed))-.5):0.);
+  if(x<a&&i>.5){
+    b=a;i-=1.;
+    a=i+(i>.5?sway*(plateHash(vec2(i,seed))-.5):0.);
+  }else if(x>b&&i<n-1.5){
+    a=b;i+=1.;
+    b=i+1.+(i<n-1.5?sway*(plateHash(vec2(i+1.,seed))-.5):0.);
+  }
+  return vec3(a,b,i);
+}
+`
+// A removable plate let into a larger one, on a gasket of its own.
+const accessPlate=`
+   vec2 roomy=.5*size-.3;
+   if(fract(part*23.)<.3&&roomy.x>.24&&roomy.y>.16){
+     vec2 halfSize=min(vec2(.26+.34*fract(part*37.),.17+.18*fract(part*53.)),roomy);
+     vec2 mid=mix(lo+halfSize+.24,hi-halfSize-.24,vec2(fract(part*71.),fract(part*97.)));
+     vec2 edgeD=abs(q-mid)-halfSize+.05;
+     float sd=min(max(edgeD.x,edgeD.y),0.)+length(max(edgeD,vec2(0.)))-.05;
+     float blur=max(qw.x,qw.y);
+     seam=max(seam,clamp((min(sd+blur,.006)-max(sd-blur,-.006))/(2.*blur),0.,1.));
+     inset=clamp(.5-.5*sd/blur,0.,1.);
+     insetTone=fract(part*131.)-.5;
+   }
+`
+// Countersunk seats inside every joint, spaced to divide the edge evenly.
+// A few heads have been worked with a tool since the hull was painted.
+const fastenerSeats=`
+   float nearby=plated*(1.-smoothstep(.0035,.011,finishFoot));
+   if(nearby>0.){
+     const vec2 row=vec2(.118,.082);
+     vec2 runs=max(size-2.*row,vec2(.06));
+     vec2 count=max(vec2(1.),floor(runs/.21+.5));
+     vec2 pitch=runs/count;
+     vec2 t=(d0-row)/pitch;
+     vec2 slip=(t-clamp(floor(t+.5),vec2(0.),count))*pitch;
+     vec2 off=(nearer-row)*inward;
+     vec2 pa=vec2(off.x,slip.y),pb=vec2(slip.x,off.y);
+     vec2 p=dot(pa,pa)<dot(pb,pb)?pa:pb;
+     float rr=length(p),aa=max(.0012,finishFoot);
+     float headC=nearby*(1.-smoothstep(.0085-aa,.0085+aa,rr));
+     float sink=nearby*(1.-smoothstep(.0125-aa,.0125+aa,rr))-headC;
+     plateFall+=.8*sink*(along*p.x+across*p.y)/max(rr,1.e-5);
+     open*=1.-.45*sink;
+     stud=headC;
+     float worked=plateHash(vec2(floor(t.x+.5)+40.*floor(t.y+.5),cell+7.));
+     rub=max(rub,.9*film*wear*headC*step(.86,worked));
+   }
+`
 const hullCauses=`
- vec4 plan=texture2D(causeMap,(here.xz-causeFrame.xy)*causeFrame.zw);
+ vec2 planAt=(here.xz-causeFrame.xy)*causeFrame.zw;
+ planAt.y=.5*clamp(planAt.y,.002,.998);
+ vec4 plan=texture2D(causeMap,planAt);
+ vec4 wake=texture2D(causeMap,planAt+vec2(0.,.5));
  float crown=smoothstep(.55,.92,shipN.y)*step(0.,here.y),keel=smoothstep(.55,.92,-shipN.y)*step(here.y,0.);
  float seat=crown*plan.r+keel*plan.g;
  open=1.-.58*seat;
  rub=.50*keel*plan.b*film;
  grime=.34*seat+.20*keel*plan.b;
  scorch=plan.a;
+ // Lay the plating out on the face the plate mostly shows. A deck or a keel
+ // is measured along the ship and out from the centreline, a side along the
+ // ship and up, and a face that looks fore or aft up and out.
+ vec3 spanW=abs(dFdx(here))+abs(dFdy(here));
+ vec3 an=abs(shipN);
+ // Lean the choice a little, so a chamfer cut at exactly 45 degrees falls
+ // wholly to one face and never splits pixel by pixel between two layouts.
+ bool deckwise=1.03*an.y>=max(an.x,an.z);
+ bool broadside=!deckwise&&1.03*an.x>=an.z;
+ float hand=here.x<0.?-1.:1.;
+ vec2 q=deckwise?vec2(here.z+8.,abs(here.x)):broadside?vec2(here.z+8.,here.y+40.):vec2(here.y+40.,abs(here.x));
+ vec2 qw=max(.7*(deckwise?spanW.zx:broadside?spanW.zy:spanW.yx),vec2(.0004));
+ vec3 along=deckwise||broadside?vec3(0.,0.,1.):vec3(0.,1.,0.);
+ vec3 across=broadside?vec3(0.,1.,0.):vec3(hand,0.,0.);
+ float face=deckwise?(shipN.y>0.?1.:2.):broadside?3.:4.;
+ // Weather runs aft along a deck and down a side.
+ vec2 lane=broadside?q:q.yx;
+ // The plating is the same to port and starboard. Its weather is not.
+ float run=texture2D(baseGrain,vec2(lane.x*.23+.19*face+.37*hand,lane.y*.016)).r;
+ // A pipe, a barrel or a rolled edge is one piece.
+ float plated=stockPlate.x*(1.-smoothstep(1.2,4.,abs(bend)));
+ vec3 plateFall=vec3(0.);
+ float gasket=0.,plateGloss=0.,plateLip=0.,plateNew=0.,stud=0.;
+ if(plated>0.){
+   // Strakes first. Each sets its frame joints a step fore or aft of its
+   // neighbour, so the sections lock together like a bond of brick.
+   vec3 sv=plateSpan(q.y/stockPlate.y,4096.,10.+face,.56);
+   float jog=.42*(floor(3.*plateHash(vec2(sv.z,20.+face)))-1.);
+   float w=(q.x-jog)/stockPlate.z;
+   vec3 su=plateSpan(w,4096.,5.,.34);
+   float bayLen=su.y-su.x;
+   // One to three plates fill a strake between two frames.
+   float pick=plateHash(vec2(su.z+31.*face,sv.z));
+   float n=1.+step(.22,pick)+step(.68,pick);
+   vec3 sp=plateSpan((w-su.x)/bayLen*n,n,su.z*7.+sv.z*13.+face,.32);
+   vec2 lo=vec2(jog+stockPlate.z*(su.x+bayLen*sp.x/n),stockPlate.y*sv.x);
+   vec2 hi=vec2(jog+stockPlate.z*(su.x+bayLen*sp.y/n),stockPlate.y*sv.y);
+   float cell=su.z*8.+sp.z;
+   // A broad plate is sometimes made of two.
+   float part=plateHash(vec2(cell,sv.z+40.*face));
+   float seamAt=mix(lo.y,hi.y,.36+.28*fract(part*9.));
+   if(part>.62&&hi.y-lo.y>1.3){
+     if(q.y<seamAt)hi.y=seamAt;
+     else{lo.y=seamAt;cell+=4.;}
+   }
+   vec2 d0=q-lo,d1=hi-q,size=max(hi-lo,vec2(.05));
+   vec2 nearer=min(d0,d1);
+   vec2 inward=vec2(d0.x<d1.x?1.:-1.,d0.y<d1.y?1.:-1.);
+   // A frame joint is twice the width of a plate joint. Each has a gasket
+   // let in below the surface and a bevel on both plates. Resolve all three
+   // over the pixel, so a joint thins with range and does not sparkle.
+   float frame=d0.x<d1.x?step(sp.x,.001):step(n-.001,sp.y);
+   vec2 g=vec2(mix(.014,.028,frame),.014);
+   vec2 b=vec2(mix(.036,.060,frame),.036);
+   vec2 core=clamp((min(nearer+qw,g)-max(nearer-qw,-g))/(2.*qw),0.,1.);
+   vec2 lipNear=clamp((min(nearer+qw,g+b)-max(nearer-qw,g))/(2.*qw),0.,1.);
+   vec2 lipFar=clamp((min(nearer+qw,-g)-max(nearer-qw,-g-b))/(2.*qw),0.,1.);
+   float seam=max(core.x,core.y),inset=0.,insetTone=0.;
+   ${fineWork?accessPlate:''}
+   vec2 lips=lipNear+lipFar,loose=2.*min(lipNear,lipFar);
+   // The bevel falls to the joint. Further in, the plate is eased a little
+   // towards its edges, which tells one plate from the next under a low sun.
+   vec2 lean=.9*(lipNear-lipFar)*inward;
+   float fine=1.-smoothstep(.12,.45,max(qw.x,qw.y));
+   vec2 easing=1.-smoothstep(vec2(0.),vec2(.34),nearer);
+   lean+=.05*fine*easing*easing*inward;
+   plateFall=plated*(along*lean.x+across*lean.y);
+   gasket=plated*seam;
+   plateLip=plated*max(lips.x,lips.y)*(1.-seam);
+   open*=(1.-.8*gasket)*(1.-.1*plateLip);
+   // Two bevels inside one pixel cannot lean the normal either way. Keep their
+   // spread as roughness and work out their share of the sun directly. They
+   // darken a joint under a high sun and light it under a low one.
+   hidden+=.16*plated*max(loose.x,loose.y);
+   #if NUM_DIR_LIGHTS > 0
+   vec3 sunward=directionalLights[0].direction*mat3(viewMatrix);
+   float nl=dot(shipN,sunward);
+   vec2 dl=.9*vec2(dot(along,sunward),dot(across,sunward));
+   vec2 facet=.3717*(max(vec2(0.),nl-dl)+max(vec2(0.),nl+dl))-max(0.,nl);
+   finishEdge=clamp(1.+plated*dot(loose,facet)/max(.08,nl),.55,2.4);
+   #endif
+   // No two plates left the shop alike, each section was one batch, and a few
+   // plates have been replaced since. A new plate is darker, glossier and
+   // clean. An old one has chalked. The paint colour itself is untouched.
+   float id=plateHash(vec2(cell+57.*face,sv.z+91.+23.*hand));
+   float calm=plated*(1.-smoothstep(.16,.5,max(qw.x/size.x,qw.y/size.y)));
+   float fresh=step(.9,id),aged=step(id,.11);
+   plateNew=calm*fresh;
+   float batch=plateHash(vec2(su.z,77.))-.5;
+   diffuseColor.rgb*=(1.+calm*(.11*(fract(id*61.)-.5)+.05*batch-.05*fresh+.05*aged+.09*inset*insetTone))*
+     mix(vec3(1.),vec3(1.03,1.,.965),calm*(fract(id*211.)-.5));
+   plateGloss=calm*(-.12*(fract(id*127.)-.5)-.07*fresh+.07*aged);
+   // Dirt gathers behind the joint that meets the weather and thins along the
+   // plate. The forward edge of a plate near the bow loses its paint first,
+   // and so does any edge that ground crew work beside.
+   float lee=deckwise?d0.x:broadside?d1.y:d1.x;
+   float leeW=max(.07,2.5*(broadside?qw.y:qw.x));
+   float streak=smoothstep(.40,.72,run)*exp(-lee/(deckwise?1.3:.8))+.035/leeW*exp(-lee/leeW);
+   float wear=stockPlate.w*(1.-.85*plateNew);
+   grime=max(grime,calm*wear*streak*(.22+.12*keel+.10*aged));
+   float leading=deckwise||broadside?lipNear.x*step(d0.x,d1.x):0.;
+   float foreward=1.-smoothstep(6.,46.,here.z);
+   rub=max(rub,film*wear*plated*(.5*leading*(.2+.8*foreward)+.45*plateLip*keel*plan.b));
+   ${fineWork?fastenerSeats:''}
+ }
+ // The bow meets the dust. Faces that look forward are chalked and pitted,
+ // most of all at the prow.
+ float grit=stockPlate.w*smoothstep(.2,.75,-shipN.z)*(.3+.7*(1.-smoothstep(6.,46.,here.z)));
+ rub=max(rub,.28*film*grit);
+ // Soot and cooked paint lie where a vent, a cooler or a launcher left them,
+ // above the chine or below it. A plate fitted since is clean.
+ float lower=step(here.y,0.);
+ float exposed=smoothstep(-.5,-.1,mix(shipN.y,-shipN.y,lower));
+ float tired=stockPlate.w*(1.-.8*plateNew);
+ grime=max(grime,.55*tired*exposed*mix(wake.r,wake.g,lower));
+ scorch=max(scorch*(1.-.6*plateNew),.8*tired*exposed*mix(wake.b,wake.a,lower));
+`
+// Chalk on the bow, the shade in a fastener seat and the gasket itself, which
+// is elastomer whatever the paint beside it has come to.
+const plateTint=`
+ tint=mix(tint,tint*1.1+vec3(.006),.5*grit);
+ tint*=1.-.14*stud;
+ tint=mix(tint,vec3(.013,.014,.016),.88*gasket);
+`
+// Sheen differs from plate to plate. Paint runs thin and smooth over a bevel.
+const plateRough=`
+ metalnessFactor*=1.-gasket;
+ r+=plateGloss+.10*grit-.06*stud;
+ r=mix(r,.42,.5*plateLip);
+ r=mix(r,.92,.85*gasket);
+`
+// The share of direct light that the plating worked out for unresolved bevels.
+const bevelLight=`
+reflectedLight.directDiffuse*=finishEdge;
 `
 // Relief a few pixels across throws its glint at one pixel and misses the
 // next, and the pattern crawls as the eye moves. Widen the lobe by how far
@@ -196,6 +405,7 @@ const surface=(plate,craft='')=>`
  tint=mix(tint,vec3(.30,.32,.335),.22*scar*(1.-metalnessFactor));
  tint=mix(tint,tint*.46+vec3(.009,.008,.0065),.72*grime);
  tint=mix(tint,tint*vec3(.60,.56,.54),.55*scorch);
+ ${plate?plateTint:''}
  tint*=mix(1.,open,.16);
  float rim=1.-clamp(abs(dot(lookN,normalize(vViewPosition))),0.,1.);
  tint+=cloth*stockSkin.w*open*vec3(.064,.056,.050)*rim*rim*rim;
@@ -211,7 +421,7 @@ const surface=(plate,craft='')=>`
  r*=1.-.34*polish*(1.-primer);
  r=mix(r,.93,.55*grime);
  r=mix(r,.76,.5*scorch);
- ${craft}
+ ${plate?plateRough:craft}
  // Hold bare metal off a mirror finish as its facets shrink with range.
  r=clamp(max(r,metalnessFactor*(.12+.20*smoothstep(.003,.04,finishFoot))),.06,.97);
  // Relief lost below a pixel still scatters. Carry its spread as roughness.
@@ -219,10 +429,10 @@ const surface=(plate,craft='')=>`
  roughnessFactor=min(.97,sqrt(sqrt(spread*spread+2.*hidden)));
  // Stuffing and cloth settle a little between the seams.
  tilt+=cloth*stockSkin.w*.05*(vec2(field.g,other.r)-.5);
- vec3 fall=mat3(viewMatrix)*(vFinishAxes*(U*tilt.x+W*tilt.y));
+ vec3 fall=mat3(viewMatrix)*(vFinishAxes*(U*tilt.x+W*tilt.y)${plate?'+plateFall':''});
  fall-=lookN*dot(fall,lookN);
  normal=normalize(lookN-fall);
- ${plate?'':glintSpread}
+ ${glintSpread}
  finishStretch=stockWork.x*(1.-.8*grime);
  vec3 groove=turned?curl:mat3(viewMatrix)*(vFinishAxes*U);
  groove-=normal*dot(groove,normal);
@@ -482,7 +692,7 @@ function contactField({lights},field){
 export function fitMaterials(hull,scene,spec,grain,maps){
  // The worker bakes only fixed texels. Live lamp selection, power and
  // faults always follow this watch's rig and the current ship state.
- const rig=lightLayout(spec),field=maps?.field??deckField(rig)
+ const rig=lightLayout(spec),field=maps?.field??deckField(rig,staticLight)
  const marks=maps?.marks??makeWear()
  marks.anisotropy=4
  const flux=new T.Data3DTexture(field.data,field.nx,field.ny,field.nz)
@@ -496,7 +706,7 @@ export function fitMaterials(hull,scene,spec,grain,maps){
  const decks=[spec.deck??-2.86,spec.levels?.service?.deck??-.31,spec.levels?.upper?.deck??1.57]
  const slots=()=>({value:Array.from({length:4},()=>new T.Vector4())})
  const uniforms={
-   bowRadiance:{value:null},roomFlux:{value:flux},roomDuty:{value:duty},
+   localReflections:{value:false},bowRadiance:{value:null},roomFlux:{value:flux},roomDuty:{value:duty},
    fieldOrigin:{value:new T.Vector3(...field.origin)},fieldScale:{value:new T.Vector3(...field.scale)},
    soles:{value:new T.Vector3(...decks)},
    bridgeRooms:{value:new T.Vector2(field.ids.get('01-C09')??-1,field.ids.get('01-P07')??-1)},
@@ -567,14 +777,16 @@ export function fitMaterials(hull,scene,spec,grain,maps){
      Object.assign(shader.uniforms,uniforms,{lens:lensUniform})
      if(plate){
        Object.assign(shader.uniforms,torches,{bankOpen:opened})
-       shader.fragmentShader='uniform vec3 bankOpen,torchCentre;\nuniform vec2 torchLight;\nfloat finishLip=0.;\n'+
+       shader.fragmentShader='uniform vec3 bankOpen,torchCentre;\nuniform vec2 torchLight;\nfloat finishLip=0.,finishEdge=1.;\n'+
          shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+holes)
      }
      shader.fragmentShader=lampPars+shader.fragmentShader
        .replace('#include <emissivemap_fragment>',lensLight)
        .replace('#include <lights_fragment_maps>',groovedMaps)
-       .replace('#include <lights_fragment_end>',lampLight+(plate?torchSpill:'')+settle)
+       .replace('#include <lights_fragment_end>',lampLight+(plate?torchSpill+bevelLight:'')+settle)
      if(!worn)return
+     shader.fragmentShader='uniform bool localReflections;\n'+
+       shader.fragmentShader.replace('#include <opaque_fragment>',reflectance)
      Object.assign(shader.uniforms,shop,plate?hullPlan:deckPlan,finish,{coatType:{value:flags}},craft?.uniforms)
      const declarations='varying vec3 vFinishPoint; flat varying mat3 vFinishAxes; flat varying vec3 vGrainAxis;\n'
      shader.vertexShader='attribute vec3 grainAxis;\n'+declarations+shader.vertexShader.replace('#include <project_vertex>',`
@@ -583,7 +795,7 @@ export function fitMaterials(hull,scene,spec,grain,maps){
       vFinishPoint=transformed*vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz));
       vGrainAxis=grainAxis;
      `)
-     shader.fragmentShader=declarations+finishPars+(craft?.pars||'')+
+     shader.fragmentShader=declarations+finishPars+(plate?platePars:'')+(craft?.pars||'')+
        shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+surface(plate,craft?.body))
    }
  })
@@ -625,7 +837,7 @@ export function fitMaterials(hull,scene,spec,grain,maps){
  // offset from a vertical switch rack or a handhold.
  const overhead=contactField(rig,field)
  update.bow=uniforms.bowRadiance
- update.uniforms={cabinDirection:{value:overhead}}
+ update.uniforms={localReflections:uniforms.localReflections,cabinDirection:{value:overhead}}
  update.dispose=()=>{for(const map of [marks,flux,overhead,stock,traffic,exposure,duty])map.dispose()}
  return update
 }

@@ -1,0 +1,25 @@
+.vf-track,.vf-loss,.vf-shock{position:fixed;z-index:10;pointer-events:none}
+.vf-track{top:14%;left:50%;transform:translateX(-50%);color:#a7eee2;background:#091622f5;border:1px solid #56978f;padding:9px 12px;font:600 12px/1.4 ui-monospace,monospace;text-align:center;max-width:90vw;width:max-content}
+@media(max-width:1050px){body:has(#r-scs:not([hidden])) .vf-track{display:none}}
+.vf-track.danger{color:#ffdbac;border-color:#e78352}
+.vf-shock{inset:0;background:radial-gradient(ellipse,transparent 15%,#ff793888 78%,#ffb067)}
+.vf-loss{pointer-events:auto;inset:0;margin:auto;width:min(350px,78vw);max-height:85dvh;overflow:auto;background:#0b1720;color:#e2ecee;padding:clamp(16px,4vw,28px);border:1px solid #434f59;border-top:3px solid #ef916a;text-align:left;font:15px/1.45 system-ui,sans-serif}
+.vf-loss::backdrop{background:#02080de6}
+.vf-loss header,.vf-loss dt{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.07em;color:#adbdc8}
+.vf-loss header{color:#efab86}
+.vf-loss h2{font:600 36px/1.1 system-ui,sans-serif;letter-spacing:-.03em;margin:16px 0 8px}
+.vf-loss p{margin:0;color:#ccdae2}
+.vf-loss dl{margin:20px 0}
+.vf-loss dl div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px solid #30404b;padding:9px 0}
+.vf-loss dd{margin:0;font:600 15px/1.4 ui-monospace,monospace}
+.vf-loss button{font:600 15px system-ui,sans-serif;cursor:pointer;width:100%;min-height:46px;color:#091622;background:#9bdfd3;border:0}
+.vf-loss button:hover{background:#c2f0e7}
+@media(prefers-reduced-motion:no-preference){
+ .vf-loss{animation:vf-contact 1.35s ease-out both}
+ .vf-loss::backdrop{animation:vf-fade 1s ease-in both}
+ @keyframes vf-contact{0%,38%{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+ @keyframes vf-fade{from{background:transparent}to{background:#02080de6}}
+}
+.vf-track{box-sizing:border-box;text-wrap:balance}
+@media(max-width:680px) and (orientation:portrait){.vf-track{top:max(124px,14%)}}
+@media(max-height:520px) and (orientation:landscape){.vf-track{top:26%}}

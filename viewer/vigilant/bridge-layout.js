@@ -87,31 +87,106 @@ for(const [seat,x,z,yaw,desk,arm,strip,left,right] of desks){
 
 // Bind the picker to this console's own motion without changing the ship tags.
 // The standalone GLB has no motion and is picked directly in exported space.
-const gripFrames=new WeakMap()
+const gripFrames=new WeakMap(),surveys=new WeakMap()
 export function bindGripFrame(tags,read){gripFrames.set(tags,read)}
+// The fitted ship also knows which solid holds every vertex of the assembly.
+// owner(position,index) gives the control whose moving part has that vertex,
+// null on a fixed casting, false on passive trim or an annunciator, and
+// undefined for a buffer it never surveyed. locate(x,y,z) finds the moving
+// triangle under a bare contact point, as [position,a,b,c].
+export function bindOwners(tags,owner,locate){surveys.set(tags,{owner,locate})}
 
-// The GLB packs all desks into one part. Resolve only the first visible
-// triangle supplied by the scene picker. A trigger precedes its parent grip.
 const trimC=Math.cos(stick.rake),trimS=Math.sin(stick.rake)
-export function bridgeHit({x,y,z},tags){
- if(tags.system!=='consoles')return
- const rest=gripFrames.get(tags)?.(x,y,z)
- if(rest){x=rest[0];y=rest[1];z=rest[2]}
+const trim=bridgeControls.find(k=>k.id==='pilot.starboard.TRIM')
+const grip=bridgeControls.find(k=>k.id==='pilot.starboard.STICK')
+// 2 on the raked TRIM cap, 1 on its fixed sleeve or in the recess, else 0.
+function trimZone(x,y,z){
+ const {point,c,s,t}=trim,h=y-point[1]
+ if(Math.abs(h)>t)return 0
+ const dx=x-point[0],dz=z-point[2]
+ const u=dx*c-dz*s,v=dx*s+dz*c
+ const up=h*trimC-v*trimS,depth=-h*trimS-v*trimC
+ const r2=u*u+up*up
+ if(depth<-.001||depth>.0105||r2>.009**2)return 0
+ return r2<=.00545**2&&depth<=.0087?2:1
+}
+// Surveyed regions in exported space. Each takes in a part and its open
+// well, so on their own they cannot tell a cap from the casting around it.
+function region(x,y,z,accept){
  for(const control of bridgeControls){
+   if(accept&&!accept(control))continue
+   if(control===trim){
+     // The fixed sleeve and recess must swallow hits before the stick does.
+     const zone=trimZone(x,y,z)
+     if(zone>1)return control
+     if(zone)return
+     continue
+   }
    const {point,c,s,w,t,d,sweep=0}=control
    if(Math.abs(y-point[1])>t)continue
    const dx=x-point[0],dz=z-point[2]
    const u=dx*c-dz*s,v=dx*s+dz*c
-   if(control.id==='pilot.starboard.TRIM'){
-     // The fixed sleeve and recess must swallow hits before the stick does.
-     const h=y-point[1],up=h*trimC-v*trimS,depth=-h*trimS-v*trimC
-     const r2=u*u+up*up
-     if(r2<=.00545**2&&depth>=-.001&&depth<=.0087)return control
-     if(r2<=.009**2&&depth>=-.001&&depth<=.0105)return
-     continue
-   }
    if(Math.abs(u)>w||v>d||v<-d-sweep)continue
    if(control.kind==='dial'&&(u/w)**2+(v/d)**2>1)continue
    return control
  }
+}
+// A touch strip is a capacitive pad with no travel, so its fixed face is the
+// contact. No other control answers from a casting.
+const pad=control=>control.area==='strip'
+// Two places on a moving solid stay neutral. A rocker has a ridge over its
+// pin, 1.5 mm to either side. The sleeve round TRIM leans with the grip and
+// must still swallow a near miss before the stick takes it.
+function neutral(control,x,z,rx,ry,rz){
+ if(control.kind==='rocker'){
+   const {point,c,s,d}=control,aft=(x-point[0])*s+(z-point[2])*c
+   return (control.label==='FWD'?aft:-aft)>d
+ }
+ return control===grip&&trimZone(rx,ry,rz)>0
+}
+
+// The GLB packs all desks into one part. Resolve only the first visible
+// triangle supplied by the scene picker. Pass its intersection as well as
+// the point. On the fitted ship the solid that owns all three corners of
+// that triangle gives the order, wherever it has travelled. A key answers on
+// its cap, skirt and lamp, a dial on its grip, a lever on its arms. Well
+// walls, index rings, guards, lenses and every other fixed face are silent,
+// however close they are to a control. A trigger precedes its parent grip.
+export function bridgeHit({x,y,z},tags,hit){
+ if(tags.system!=='consoles')return
+ const rest=gripFrames.get(tags)?.(x,y,z)
+ const rx=rest?rest[0]:x,ry=rest?rest[1]:y,rz=rest?rest[2]:z
+ const survey=surveys.get(tags)
+ if(survey){
+   let a=null,b=null,c=null
+   const face=hit?.face
+   if(face){
+     const position=hit.object.geometry.attributes.position
+     a=survey.owner(position,face.a)
+     b=survey.owner(position,face.b)
+     c=survey.owner(position,face.c)
+   }else{
+     // A caller that kept only the point. Look its triangle up in the live
+     // pose, so the answer never reverts to the wider exported regions.
+     const at=survey.locate(x,y,z)
+     if(at){
+       a=survey.owner(at[0],at[1])
+       b=survey.owner(at[0],at[2])
+       c=survey.owner(at[0],at[3])
+     }
+   }
+   if(a!==undefined){
+     if(a===false||b===false||c===false)return
+     if(!a&&!b&&!c)return region(x,y,z,pad)
+     // The two halves of a rocker are one rigid bar and share triangles at
+     // the pin. Any other triangle that straddles two owners, such as the
+     // clamped foot of the boot, is fixed.
+     const whole=a===b&&b===c
+     if(!whole&&![a,b,c].every(k=>k&&k.kind==='rocker'&&k.seat===a.seat&&k.area===a.area))return
+     for(const control of whole?[a]:[a,b,c])if(!neutral(control,x,z,rx,ry,rz))return control
+     return
+   }
+ }
+ // Unbound: the standalone GLB, or geometry this console never surveyed.
+ return region(rx,ry,rz)
 }

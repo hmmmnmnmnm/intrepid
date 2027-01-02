@@ -74,6 +74,9 @@ export function createEva(s,sys,camera){
       if(!sealed(g.dock)||!sealed(g.station))return 'Release the station and seal the plugs'
       if(!clearOfPlugs(s))return 'Step clear of the floor plugs'
       if(s.position[2]<66.42||s.position[2]>70.07)return 'Step clear of the inner door'
+      // A closing leaf can be held partway by a new arrival. Venting
+      // locks the walk controls, so prove the path clear before locking.
+      if(inner.some(k=>!sealed(g[k])&&sys.occupied(g[k])))return 'Clear both inner doors'
       if(!inner.every(k=>sys.request(k,false)))return 'Clear both inner doors'
       e.phase='sealing';e.locked=true
       break

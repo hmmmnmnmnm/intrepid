@@ -72,7 +72,8 @@ async function extract(page){
      distance:text(e.querySelector('button span')),diagram:e.querySelector('button svg').outerHTML,
      details:Object.fromEntries(Array.from(e.querySelectorAll('dl>div'),r=>[text(r.querySelector('dt')),text(r.querySelector('dd'))]))
    }));
-   return {production:text(W.querySelector('#production span')),crew,incidents,drawings,comparison,ledgers,notes,order,views,diagrams,stops};
+   const credits=Array.from(document.querySelectorAll('#image-sources p'),p=>[text(p.querySelector('b')),text(p).slice(text(p.querySelector('b')).length).trim()]);
+   return {credits,production:text(W.querySelector('#production span')),crew,incidents,drawings,comparison,ledgers,notes,order,views,diagrams,stops};
  },{watch:read('watchbook.html'),duty:read('duty.html'),gallery:read('gallery.html'),service:read('service.html')});
 }
 const css=`
@@ -141,6 +142,7 @@ figcaption i{font:600 12.4pt/1.1 C;color:var(--sea);font-style:normal;letter-spa
 .readout{display:grid;grid-template-columns:1fr 1fr;gap:10mm}
 .readout aside,.brief aside{display:flex;flex-direction:column;gap:6mm}
 .readout img,.brief img{height:108mm}
+.readout.sources img{height:84mm}
 .readout .story,.brief .story{font:14.1pt/1.43 Arial}
 .readout h3,.brief h3{margin:0 0 2mm;font:700 19pt/1.06 B}
 table{border-collapse:collapse;width:100%;font:12.4pt/1.24 Arial;color:var(--copy)}
@@ -189,7 +191,7 @@ th{font:600 13.5pt/1 C;color:var(--gold);letter-spacing:.55pt;text-transform:upp
 .paths a{display:flex;align-items:center;justify-content:space-between;border-top:.3mm solid var(--line);padding:2mm 0;color:var(--sea);font:700 12.5pt/1.15 B}
 .paths i{font:600 12pt/1 C;color:var(--gold);font-style:normal}
 `;
-function compose({production,crew,incidents,drawings,comparison,ledgers,notes,order,views,diagrams,stops,studies}){
+function compose({credits,production,crew,incidents,drawings,comparison,ledgers,notes,order,views,diagrams,stops,studies}){
  const pages=[null,null],seen=new Set();
  let volume='01',chapter='The escort',slug='SHIP';
  function section(code,title,id){volume=code;chapter=title;slug=id}
@@ -626,13 +628,18 @@ function compose({production,crew,incidents,drawings,comparison,ledgers,notes,or
    '<nav class="paths"><a href="#p'+fitIndex+'">Equipment index<i>'+n(fitIndex)+'</i></a>'+highlights.join('')+'</nav></aside>';
  pages[fitIndex-1].content=index(fittings,4,true);
  const cover='<section class="cover" id="p1">'+photo('orbit')+'<main><div><small>Survey Command &nbsp; / &nbsp; Heavy picket destroyer</small><h1>VIGILANT</h1><p>R15 &nbsp; / &nbsp; Three decks, ship systems and the watchbook &nbsp; / &nbsp; 2149</p></div>'+[['96.00 m','Overall'],['10','Crew'],['132','Cells']].map(([v,k])=>'<div class="metric"><b>'+v+'</b><label>'+k+'</label></div>').join('')+'</main></section>';
+ // Append the sources without renumbering any operating procedure or drawing.
+ if(credits.length!==6)throw Error('Check the image credits in the field guide');
+ section('11','Sources','SKY');
+ const column=(image,items)=>'<aside>'+photo(image)+items.map(([heading,body])=>story(heading,body)).join('')+'</aside>';
+ add('Scenery and observations','readout sources',column('orbit',credits.slice(0,3))+column('ringplane',credits.slice(3)),'Viewer R18   /   Equipment fit R15');
  const entries=pages.slice(2,fitIndex).map((v,k)=>'<a href="#p'+(k+3)+'"><i>'+n(k+3)+'</i>'+esc(v.title)+'<span>'+v.slug+'</span></a>');
  const split=Math.ceil(entries.length/2);
  const content='<div class="list">'+entries.slice(0,split).join('')+'</div><div class="list">'+entries.slice(split).join('')+'</div><aside class="reader">'+photo('flank')+
  story('Reading the drawings','Stations run aft in metres from the gun mouths. Heights refer to the muzzle axis. In broad plans, starboard is up. In the forward-looking sections and bow-up room plans it is on the right.')+
  story('Finding a route','Paired strokes mark sliding doors. Use the compartment and equipment indexes in chapter 10 for the walks to each room and fitting. The small route maps put the bow to the left and port above.')+
  story('Meridian Reach, 2149','Survey Command issues these exercises with the ship’s watch bill. The logs cover the Pelagos rescue and the Caldera exercise. The charter applies to both ships.')+
- story('Production note  /  R15',production)+'</aside>';
+ story('Production note  /  R15',production)+'<a class="highlight" href="#p'+pages.length+'">Scenery and image credits · '+pages.length+'</a>'+'</aside>';
  pages[1]={title:'Aboard Vigilant',style:'contents',content,volume:'00',chapter:'Contents',tag:seen.size+' scale drawings   /   '+pages.length+' sheets'};
  function page(v,k){
    if(k===0)return cover;

@@ -15,7 +15,7 @@ export async function prepareFinish(spec,source=typeof __VIGILANT_FINISH_WORKER_
      timer=setTimeout(reject,15000)
      // Leave the ship's conduits, controls and mesh registry on the bridge.
      const {walk,blocks,levels,compartments,gates,ladders,hull,feet,seats,lighting,fixtures,deck}=spec
-     worker.postMessage({walk,blocks,levels,compartments,gates,ladders,hull,feet,seats,lighting,fixtures,deck})
+     worker.postMessage({compact:!!globalThis.matchMedia?.('(pointer: coarse)').matches,walk,blocks,levels,compartments,gates,ladders,hull,feet,seats,lighting,fixtures,deck})
    })
    maps.stock=restoreMap(maps.stock)
    maps.marks=restoreMap(maps.marks)

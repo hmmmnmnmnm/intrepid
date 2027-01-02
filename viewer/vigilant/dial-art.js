@@ -143,7 +143,10 @@ export function draft(ctx){
       size=Math.max(size*.72,size*max/w)
       w=span(style,s,size)
     }
-    const track=type[style].track*size,drop=size*rise
+    // Seat the baseline on a whole row of the picture, so the feet of small
+    // capitals and figures keep one clean edge at every density. A figure and
+    // its unit share a baseline and therefore the same row.
+    const track=type[style].track*size,foot=y+size*rise,drop=Math.round(foot*sy)/sy-y
     const hang=align==='right'?track:align==='center'?track/2:0
     ctx.textAlign=align;ctx.fillStyle=c
     ctx.translate(hang,drop)
@@ -188,16 +191,22 @@ export function draft(ctx){
     else frame(x-4,y-8,8,16,c,1.3)
   }
 
-  // Dotted leader from a legend to its value.
+  // Dotted leader from a legend to its value. Each dot is a whole pixel
+  // square at the working density and the pitch a whole number of them, so
+  // the row neither blurs nor beats. It is counted back from the value.
   function lead(a,b,y,c=ink.line){
-    if(b-a>16)path([[a,y],[b,y]],c,1.1,'',[1.1,5])
+    if(!(b-a>16))return
+    const w=Math.max(1,Math.round(1.1*sx))/sx,h=Math.max(1,Math.round(1.1*sy))/sy
+    const v=Math.round((y-h/2)*sy)/sy,pitch=Math.max(2,Math.round(6.1*sx))/sx
+    for(let u=Math.round((b-w)*sx)/sx;u>=a;u-=pitch)box(u,v,w,h,c)
   }
   // Scale on one edge. Major, half and unit divisions differ in length and weight.
+  // A step of nine has no half, so it is read in thirds: 150 GW to a converter.
   function graticule(x,y,w,major,minor=10,size=9,c=ink.edge){
     hline(x,y,w,ink.line)
     const n=major*minor
     for(let i=0;i<=n;i++){
-      const on=i%minor===0,half=2*i%minor===0
+      const on=i%minor===0,half=2*i%minor===0||minor%3===0&&3*i%minor===0
       vline(x+w*i/n,y,size*(on?1:half?.66:.4),on?c:ink.line)
     }
   }
@@ -207,6 +216,11 @@ export function draft(ctx){
     const k=Math.max(0,Math.min(1,t||0))
     box(x,y,w,5,ink.hair)
     if(k)box(x,y,w*k,5,c)
+    // Both ends of the full scale stand proud of the run, so an empty or a
+    // full one still shows its range. A knife edge marks the reading itself,
+    // in white whatever the condition, and keeps within the depth of a stop.
+    for(const u of [x,x+w])vline(u,y-2,9,ink.line)
+    if(k)vline(x+w*k,y-2.5,10,ink.white,1.3)
     if(parts)for(let i=0;i<=parts;i++){
       const on=2*i%parts===0
       vline(x+w*i/parts,y+7,on?5:3,on?ink.edge:ink.line)
@@ -322,6 +336,16 @@ export function attitude(p,x,y,r,pitch,bank){
   for(let n=Math.ceil((pitch-30)/2.5);n<=(pitch+30)/2.5;n++){
     const t=-2.5*n*k
     if(!n){box(-2*r,-.9,4*r,1.8,ink.live);continue}
+    // The ladder ends at the poles and never counts past 90. Zenith is an
+    // open ring about a point and nadir a crossed one, so neither can be
+    // taken for a rung.
+    if(Math.abs(n)>36)continue
+    if(Math.abs(n)===36){
+      ring(0,t,r*.085,ink.white,1.5)
+      if(n>0)ring(0,t,1.7,'',0,ink.white)
+      else for(const d of [-1,1])path([[-r*.06,t-d*r*.06],[r*.06,t+d*r*.06]],ink.white,1.5)
+      continue
+    }
     const major=n%4===0,w=r*(major?.35:n%2?.07:.17),gap=major?r*.11:0
     for(const d of [-1,1]){
       path([[d*gap,t],[d*w,t]],major?ink.white:ink.edge,major?1.5:1.1,'',n<0?[5,3.5]:null)

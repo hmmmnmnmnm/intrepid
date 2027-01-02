@@ -30,6 +30,27 @@ export function surveySites(map){
   })
 }
 
+// Sample the same bilinear, sheared height field as rockUV. The fine
+// procedural ledges and distant swell remain visual detail.
+export function terrainHeight(map,sites){
+  const {width:n,data}=map.image,mask=n-1
+  const at=(i,j)=>DataUtils.fromHalfFloat(data[4*((i&mask)+(j&mask)*n)])*1000
+  return (x,z)=>{
+    const u=x/20+n/2,w=(z-.28*x)/20+n/2
+    const i=Math.floor(u),j=Math.floor(w),a=u-i,b=w-j
+    let h=(1-b)*((1-a)*at(i,j)+a*at(i+1,j))+b*((1-a)*at(i,j+1)+a*at(i+1,j+1))
+    for(const site of sites){
+      const dz=z-site.z*1000
+      const d=Math.hypot(x-site.x*1000,dz-10240*Math.round(dz/10240))
+      if(d<90){
+        const k=Math.max(0,(d-42)/48)
+        h+=(site.y*1000-.1-h)*(1-k*k*(3-2*k))
+      }
+    }
+    return h
+  }
+}
+
 const surface=`
   uniform sampler2D badlands;
   uniform vec3 sites[2];
@@ -50,22 +71,37 @@ const surface=`
     for(int i=0;i<2;i++)field.x=mix(sites[i].y-.0001,field.x,smoothstep(.042,.090,length(fromSite(p,i))));
     return vec2(field.x+swell(p),field.y+.10);
   }
-  // One tilted bedding plane runs through every spire.
+  // The same map through a cubic B-spline: four reads that take out the
+  // creases between its 20 m cells. Only the shading normal uses it. The
+  // march keeps the bilinear surface and its proven cone bound.
+  float cragSoft(vec2 p){
+    vec2 st=rockUV(p)*512.-.5,cell=floor(st),f=st-cell;
+    vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w3=f*f*f/6.;
+    vec2 w1=(4.-6.*f*f+3.*f*f*f)/6.,w2=1.-w0-w1-w3;
+    vec2 g0=w0+w1,g1=w2+w3;
+    vec2 h0=(cell-.5+w1/g0)/512.,h1=(cell+1.5+w3/g1)/512.;
+    float h=g0.y*(g0.x*textureLod(badlands,vec2(h0.x,h0.y),0.).r+g1.x*textureLod(badlands,vec2(h1.x,h0.y),0.).r)
+      +g1.y*(g0.x*textureLod(badlands,vec2(h0.x,h1.y),0.).r+g1.x*textureLod(badlands,vec2(h1.x,h1.y),0.).r);
+    for(int i=0;i<2;i++)h=mix(sites[i].y-.0001,h,smoothstep(.042,.090,length(fromSite(p,i))));
+    return h+swell(p);
+  }
+  // One tilted bedding plane runs through every spire. A bed keeps its
+  // thickness for hundreds of metres, so ledges and colour run level.
   vec2 bedding(vec3 p,vec2 fault){
-    return vec2(p.y+.047*p.x-.021*p.z+.039*fault.x,dot(p.xz,vec2(.27,.174)));
+    return vec2(p.y+.047*p.x-.021*p.z+.014*fault.x,dot(p.xz,vec2(.27,.174)));
   }
   // Hard beds stand out as ledges. Joints split the face into columns, and
   // the blocks they shed collect wherever the ground is level enough.
   float chisel(vec3 p){
     vec2 fault=textureLod(grain,p.xz*.675+p.y*.09,0.).rg-.5;
     vec2 bed=bedding(p,fault);
-    float seam=textureLod(grain,bed*vec2(.63,1.3),0.).b-.5;
-    vec2 joint=textureLod(grain,p.xz*7.1+.23*fault,0.).rg;
+    float seam=textureLod(grain,bed*vec2(.63,.09),0.).b-.5;
+    vec2 joint=textureLod(grain,p.xz*7.1+.034*fault,0.).rg;
     float proud=smoothstep(-.085,.105,seam)-.5;
-    float split=1.-smoothstep(0.,.085,abs(joint.x-.5));
+    float split=1.-smoothstep(0.,.11,abs(joint.x-.5));
     float block=smoothstep(.545,.655,joint.y);
     float keep=smoothstep(.030,.085,length(fromSite(p.xz,0)))*smoothstep(.041,.096,length(fromSite(p.xz,1)));
-    return (.0112*proud-.0074*split+.0048*block)*keep;
+    return (.0078*proud-.0023*split+.0028*block)*keep;
   }
   float ground(vec3 p,float near0){
     float h=crag(p.xz).x;
@@ -148,18 +184,35 @@ const surface=`
 `
 
 const faces=`
+  uniform sampler2D regolithDetail;
+  uniform bool hasCrater;
+  // Directional relief from a HiRISE survey, not its original lighting.
+  // Remove the soft part of the image, retaining only local contrasts.
+  // Fold within the valid part of the strip to exclude black projection edges.
+  float debris(vec2 st,float lod){
+    vec2 at=vec2(.205,.065)+abs(fract(st*.5)*2.-1.)*vec2(.590,.870);
+    float mid=textureLod(regolithDetail,at,lod+3.35).r;
+    float fineRock=textureLod(regolithDetail,at,lod).r;
+    return clamp((fineRock-mid)/max(.24,mid),-.52,.43);
+  }
   vec3 stoneAt(vec3 p,vec3 ray,vec3 offset,float foot,float w){
     float e=max(.0020,.85*foot);
-    float g0=ground(p,w),gx=ground(p+vec3(e,0.,0.),w),gy=ground(p+vec3(0.,e,0.),w),gz=ground(p+vec3(0.,0.,e),w);
-    vec3 normal=normalize(vec3(g0-gx,max(.06*e,e-(gy-g0)),g0-gz));
+    // Landform from the smooth map, ledges and joints from the carving.
+    float base=cragSoft(p.xz),bx=cragSoft(p.xz+vec2(e,0.)),bz=cragSoft(p.xz+vec2(0.,e));
+    float c0=0.,cx=0.,cy=0.,cz=0.;
+    if(w>0.){
+      c0=chisel(p)*w;cx=chisel(p+vec3(e,0.,0.))*w;cy=chisel(p+vec3(0.,e,0.))*w;cz=chisel(p+vec3(0.,0.,e))*w;
+    }
+    float g0=base+c0;
+    vec3 normal=normalize(vec3(g0-bx-cx,max(.06*e,e-(cy-c0)),g0-bz-cz));
     vec2 open=textureLod(badlands,rockUV(p.xz),0.).ba;
     float lod=log2(max(.001,256.*foot/max(.29,-dot(normal,ray))));
     vec2 fault=textureLod(grain,p.xz*.675+p.y*.09,max(0.,lod-.57)).rg-.5;
     vec2 bed=bedding(p,fault);
-    vec3 seam=textureLod(grain,bed*vec2(.63,1.3),max(0.,lod-.67)).rgb-.5;
-    float lamina=textureLod(grain,bed*vec2(2.57,.81),max(0.,lod+1.24)).b-.5;
+    vec3 seam=textureLod(grain,bed*vec2(.63,.09),max(0.,lod-.67)).rgb-.5;
+    float lamina=textureLod(grain,bed*vec2(2.57,.23),max(0.,lod+1.24)).b-.5;
     vec2 q=p.xz+p.y*vec2(-.61,.83);
-    vec3 grit=textureLod(grain,q*3.48+.11*fault,max(0.,lod+1.78)).rgb-.5;
+    vec3 grit=textureLod(grain,q*3.48+.018*fault,max(0.,lod+1.78)).rgb-.5;
     vec2 pebble=textureLod(grain,q*29.,max(0.,lod+4.86)).rg-.5;
     float cliff=1.-smoothstep(.36,.84,normal.y);
     float strata=seam.b+.39*seam.r+.48*lamina;
@@ -173,7 +226,11 @@ const faces=`
     stone=mix(stone,vec3(.600,.365,.205),(.12+.55*cliff)*pale);
     stone*=max(.22,.94+.70*grit.g+.45*grit.b+.55*pebble.x+(.28+.74*cliff)*strata);
     float runs=textureLod(grain,vec2(dot(p.xz,vec2(3.1,2.3)),p.y*.37),max(0.,lod+1.6)).r;
-    stone*=1.-.48*cliff*smoothstep(.53,.69,runs+.35*grit.y);
+    stone*=1.-.36*cliff*smoothstep(.53,.69,runs+.35*grit.y);
+    // Scree lies at its own angle along the foot of every wall, sorted into
+    // streaks by the chutes that feed it.
+    float scree=smoothstep(.50,.66,normal.y)*(1.-smoothstep(.80,.93,normal.y))*(1.-smoothstep(.35,.75,open.x));
+    stone=mix(stone,vec3(.330,.205,.140)*(.82+.6*grit.b+.5*pebble.y+.5*(runs-.5)),.7*scree);
 
     // Wind from the west strips the brow and fills the lee. A dry wash keeps
     // its pale braid along the lowest ground.
@@ -184,13 +241,25 @@ const faces=`
     float braid=abs(textureLod(grain,p.xz*vec2(1.9,.47)+.3*fault,max(0.,lod-.4)).r-.5);
     float wash=(1.-smoothstep(-.690,-.610,p.y))*(1.-smoothstep(.012,.052,braid))*smoothstep(.80,.93,normal.y);
     stone=mix(stone,vec3(.505,.375,.265)*(.9+.4*pebble.y),.62*wash);
+    float breakup=0.;
+    if(hasCrater){
+      // Project onto each exposed face so vertical scarps retain scale.
+      vec3 wt=normal*normal;wt*=wt;wt/=max(.01,wt.x+wt.y+wt.z);
+      float mip=max(0.,log2(foot*1720.));
+      vec2 scale=vec2(1.38,.55);
+      if(wt.y>.006)breakup+=wt.y*debris(p.xz*scale+vec2(.87,.62),mip);
+      if(wt.z>.006)breakup+=wt.z*debris(p.xy*scale+vec2(.29,.45),mip);
+      if(wt.x>.006)breakup+=wt.x*debris(p.zy*scale+vec2(.38,.91),mip);
+      if(detail>0)breakup+=.52*debris((p.xz+p.y*vec2(.44,-.68))*vec2(.46,.183)+vec2(.17,.29),max(0.,mip-1.58));
+      stone*=clamp(1.+1.75*breakup,.22,1.74);
+    }
     stone*=1.-.30*wheelTracks(p,foot);
 
     float sun=max(0.,dot(normal,sunAxis))*open.y*shipShadow(offset,foot);
-    float hollow=.62+.38*smoothstep(-.012,.006,g0-crag(p.xz).x);
+    float hollow=.62+.38*smoothstep(-.012,.006,c0);
     vec3 bounce=mix(vec3(.036,.015,.014),vec3(.024,.044,.076),normal.y*.5+.5);
     vec3 shade=(bounce+stone*mix(vec3(.118,.096,.094),vec3(.080,.112,.185),normal.y*.5+.5))*(.20+.80*open.x)*hollow;
-    return shade*(.94+.5*grit.r)+stone*vec3(1.80,1.14,.745)*sun;
+    return shade*(.94+.5*grit.r+.45*breakup)+stone*vec3(1.80,1.14,.745)*sun;
   }
 `
 
@@ -267,7 +336,7 @@ export const canyon=surface+outpost+faces+sky+`
   }
   vec3 rockyWorld(vec3 ray){
     vec3 eye=bodyToWorld*(cameraPosition-vec3(0.,1.,48.))*.001;
-    eye.z-=.127*seconds;
+    eye+=flightPosition*.001;
     float pixel=max(.00001,max(length(dFdx(ray)),length(dFdy(ray))));
     float sunward=pow(max(0.,dot(ray,sunAxis)),5.);
     float reach=detail==0?1.15:2.4;

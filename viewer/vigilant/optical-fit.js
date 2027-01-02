@@ -12,7 +12,10 @@ export const bridgeDuty={value:1}
 // A louvred strip is bright from below and quiet from along the passage.
 // Legends take the room light as print does. They keep enough of their own to
 // be found in the dark and no longer outshine a live readout.
-const lenses={light:[.86,.20,1,1],lamp:[.86,.28,1,1],glass:[.50,1,0,1],ink:[1,.60,1,.36]}
+// A lens seen square on is the brightest thing in its room and falls away
+// sooner towards a glancing eye, so a strip reads as a source and not as
+// white paint. Pictures and legends keep the levels they had.
+const lenses={light:[.94,.18,1,1],lamp:[.92,.26,1,1],glass:[.50,1,0,1],ink:[1,.60,1,.36]}
 export const lensFor=key=>Object.hasOwn(lenses,key)?lenses[key]:null
 
 // The overhead strips that can appear in the pane, longest and strongest

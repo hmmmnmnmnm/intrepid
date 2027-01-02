@@ -5,7 +5,7 @@ import {systems} from './systems.js'
 import {createSCS,jobs} from './scs.js'
 import {crewControls} from './crew-panel.js'
 import {readOrder} from './orders.js'
-import {berths,exceptions,berthFeed,carryMeal} from './crew.js'
+import {berths,exceptions,berthFeed,carryMeal,selectShutter} from './crew.js'
 import {bunkHit,mountCrew,fallPosition} from './crew-visual.js'
 import {reading} from './instruments.js'
 import {planClimb,advanceClimb,passageOrder} from './safe-passage.js'
@@ -26,6 +26,34 @@ function setup(){
  const advance=seconds=>{sys.tick(seconds);c.tick(seconds)}
  return {...c,s,sys,set,fail,visit,advance,read:key=>reading(key,s),...c.os.crew}
 }
+test('the shutter close-up and accepted bunk orders select the right Crew row without acknowledging alarms',()=>{
+ const {s,set,sys}=setup(),p=s.os.crew.privacy
+ set('privacy:fireP');set('privacy:breachS');set('privacy:call10')
+ s.watch.casualty=true
+ const signals=structuredClone(p.signals)
+ const priorities=()=>berths.map((_,i)=>berthFeed(s,i+1).priority)
+ const before=priorities()
+ const closeup=route('shutter').open[0]
+ selectShutter(s,closeup)
+ assert.equal(p.berth,5)
+ for(let n=1;n<=10;n++){
+   const id='privacy'+n
+   for(const drawn of [true,false]){
+     assert.ok(sys.request(id))
+     selectShutter(s,id)
+     assert.equal(p.berth,n)
+     assert.equal(sys.g[id].open,drawn)
+     for(const other of ['privacyWash','washS','medicalScreen','privacy11'])selectShutter(s,other)
+     assert.equal(p.berth,n)
+     assert.deepEqual(p.signals,signals)
+     assert.deepEqual(priorities(),before)
+   }
+ }
+ set('privacy:clear')
+ assert.equal(berthFeed(s,10).priority,'')
+ assert.equal(berthFeed(s,6).priority,'acute')
+ assert.equal(berthFeed(s,5).priority,'breach')
+})
 test('all ten shutters cut both ordinary channels while carrying addressed priority traffic',()=>{
  const {s,sys,set,advance}=setup()
  for(let n=1;n<=10;n++){

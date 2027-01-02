@@ -4,43 +4,41 @@ export const places=[...environments,{id:'dock',title:'Orbital docking',symbol:'
 export const moored=env=>env==='berth'||env==='dock'
 
 // The watch log gives each place one order, one thing to find and one plain
-// statement of what is drawn. Height, airspeed, range and orbit are never
-// simulated, so a scene line carries no figure and suggests no reading.
-// Measured values come from shipLine in patrol.js and stay separate.
+// description of the scene. Live readings come from Systems and shipLine.
 export const logbook={
  earth:{shot:'Above the limb',order:'On picket. Listening for the scout.',
   look:'Find her split bow and red fin tips above the blue limb.',
-  scene:'Earth is sized and placed for the picture. No altitude or orbit is measured.'},
+  scene:'Earth turns under the orbit. Check speed and altitude in Systems → Drive.'},
  berth:{shot:'Berth 09 after dark',order:'Take on water and carbon. Check R1P.',
   look:'Find container 351, then the hillside lights beyond the bow.',
   scene:'The town is scenery. The shore lamps follow her seals and the port crew respond to the lift.'},
  atmosphere:{shot:'Between the towers',order:'Climb out between the cloud towers.',
   look:'Find the reefs through the breaks in the cloud.',
-  scene:'Cloud, airspeed and lift are a visual study.'},
+  scene:'The ocean is the impact surface. The ship starts in level flight with lift assumed.'},
  jovian:{shot:'Along the storm',order:'Work the collectors along the storm.',
   look:'Open Twin collectors to see gas bend into the scoop mouths.',
   scene:'Storm motion is illustrative. Only the processor adds methane.'},
  moon:{shot:'Over the crater line',order:'Search the crater line for a beacon.',
   look:'Hold still and watch the craters slide beneath her.',
-  scene:'The ground track is drawn. It gives no height or speed.'},
+  scene:'The ground follows the lunar orbit. Earth rises and sets as you fly.'},
  rings:{shot:'Outside the rings',order:'Screen the scout’s ring survey.',
   look:'Count the dark gaps in the rings.',
-  scene:'The planet is a backdrop. No range to it is measured.'},
+  scene:'The giant has Saturn’s gravity. The bright bands of ice can strike the hull.'},
  belt:{shot:'Through the gap',order:'Hold the gap until the scout is through.',
   look:'Watch a near rock cross a distant cluster.',
-  scene:'The rocks are scenery. None is a tracked contact.'},
+  scene:'Rocks can damage the ship. Try Intercept rock 351 in Drive → Flight trials.'},
  deep:{shot:'Between the dust lanes',order:'Long watch. Nothing near but dust.',
   look:'Use the red dust as a bearing and find her bow against the gap.',
-  scene:'No position is plotted. The sky turns only with the helm.'},
+  scene:'Nearby dust moves past the hull. The distant stars keep their bearings.'},
  warp:{shot:'Down the field',order:'In transit. Field up, torches cold.',
   look:'Find the bright point ahead where the streaks meet.',
   scene:'The streaks are drawn. Distance and arrival are not modelled.'},
  rocky:{shot:'Canyon run',order:'Cover the survey party in the canyon.',
   look:'Follow one pale band of rock along both walls.',
-  scene:'The canyon scrolls past as a visual study. No ground clearance is measured.'},
+  scene:'Drive shows clearance above the surveyed terrain. Banks and ridges can strike the hull.'},
  dock:{shot:'Collar watch',order:'Change the watch at the collar.',
   look:'Find the transfer head below her after keel.',
-  scene:'Earth is a backdrop. The tube ends at a closed station bulkhead.'}
+  scene:'The station and ship share an Earth orbit. The tube ends at a closed station bulkhead.'}
 }
 
 // Every place has one long shot, kept outside the public tour, and an

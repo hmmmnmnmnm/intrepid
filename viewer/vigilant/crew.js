@@ -35,6 +35,12 @@ export function berthFeed(s,n){
   const priority=n===6&&s.watch?.casualty?'acute':p.signals[n]?.event||''
   return {muted,picture:muted?null:'Bunk '+n,audio:muted?null:'Room tone',priority}
 }
+// Follow a bunk operated in the viewer without sending or clearing any call.
+// The wash screen shares the privacy prefix but has no assigned sleeper.
+export function selectShutter(s,id){
+  const berth=/^privacy(10|[1-9])$/.exec(id)
+  if(berth)privacyCommand(s.os.crew.privacy,berth[1])
+}
 function privacyCommand(p,value){
   const n=Number(value)
   if(Number.isInteger(n)&&n>=1&&n<=10){p.berth=n;return ''}
