@@ -4,7 +4,8 @@ import {createSCS} from './scs.js'
 import {readOrder} from './orders.js'
 import {systems} from './systems.js'
 import {fixtures} from './fixtures.js'
-import {intercomGain,soundMix} from './acoustics.js'
+import {AIR,HULL,BODY,SUIT,hear,intercomGain,soundMix,newScape,soundScape} from './acoustics.js'
+import {createFoley,cue,HZ,clipLength,clips,synthesise} from './foley.js'
 import {vigilantSound} from './sound.js'
 
 function setup(){
@@ -120,18 +121,21 @@ test('Bridge channel selection, receive level and sidetone operate independently
   assert.equal(intercomGain(b,'captain.voice.VOICE'),0)
 })
 
-test('one lazy audio graph, no duplicate key sounds, no engine replay after mute',async()=>{
-  const {s,set,command}=setup()
+function soundRig(s){
   const sources=[],events={}
   const param=()=>({setTargetAtTime(to){this.value=to}})
   class AudioContext{
     currentTime=0
     state='running'
     createGain(){return {gain:param(),connect(){}}}
-    createBuffer(channels,length){return {getChannelData:()=>new Float32Array(length)}}
+    createBuffer(channels,length,sampleRate){
+      const data=Array.from({length:channels},()=>new Float32Array(length))
+      return {length,sampleRate,getChannelData:i=>data[i]}
+    }
     async decodeAudioData(){return {sampleRate:100,numberOfChannels:1,getChannelData:()=>new Float32Array(5100)}}
     createBufferSource(){
-      const src={playbackRate:param(),connect(level){this.level=level;return level},start(){}}
+      const src={loop:false,playbackRate:param(),connect(level){this.level=level;return level},
+        start(at=0){this.at=at},stop(){this.stopped=true}}
       sources.push(src)
       return src
     }
@@ -139,6 +143,12 @@ test('one lazy audio graph, no duplicate key sounds, no engine replay after mute
   }
   const doc={defaultView:{AudioContext}}
   const audio=vigilantSound(s,new Uint8Array(),doc,(_,name,fn)=>{events[name]=fn})
+  return {sources,events,doc,audio}
+}
+
+test('one lazy audio graph, one key, one restart and a distinct warning for a refused burn',async()=>{
+  const {s,set,command}=setup()
+  const {sources,events,audio}=soundRig(s)
   assert.equal(sources.length,0)
   events.pointerup({})
   set('bridge:captain.voice.VOICE:1')
@@ -146,6 +156,7 @@ test('one lazy audio graph, no duplicate key sounds, no engine replay after mute
   await Promise.resolve()
   assert.equal(sources.filter(v=>v.loop).length,16)
   assert.equal(sources.filter(v=>!v.loop).length,1)
+  assert.equal(sources.at(-1).buffer.length,1280)
   const engine=sources[0].level.gain
   assert(engine.value>0)
   audio.change('sound',false)
@@ -156,20 +167,111 @@ test('one lazy audio graph, no duplicate key sounds, no engine replay after mute
   audio.change('sound',true)
   assert.equal(engine.value,0)
   assert.equal(sources.length,17)
-  // Mother sounds the occupied-route warning once, including a rejected
-  // request which never moves the armrest or starts the engine sound.
+  // A deliberate restart is a separate mechanical event.
   set('engine')
+  audio.update()
+  audio.update()
+  assert.equal(sources.length,18)
+  const ignition=sources.at(-1)
+  assert.equal(ignition.loop,false)
+  assert.equal(ignition.buffer.sampleRate,HZ)
+  assert.deepEqual(ignition.buffer.getChannelData(0),synthesise('ignite',new Float32Array(clipLength('ignite'))))
+  // Mother sounds the occupied-route warning once. The refused order
+  // cannot move the armrest, fire another ignition or click a key.
   s.climbing={slot:2}
   assert.equal(s.os.drive.setting,0)
   assert.match(command('bridge:captain.thrust.MORE:1'),/After ladder/)
   audio.update()
   audio.update()
-  assert.equal(sources.length,18)
+  assert.equal(sources.length,19)
   assert.equal(sources.at(-1).loop,false)
+  assert.equal(sources.at(-1).buffer.length,8800)
+  assert.equal(sources.at(-1).buffer.sampleRate,16000)
+  assert.equal(s.os.drive.thrust,0)
   audio.change('sound',false)
   assert.match(command('thrust:10'),/After ladder/)
   audio.update()
   audio.change('sound',true)
-  assert.equal(sources.length,18)
+  assert.equal(sources.length,19)
   audio.dispose()
+})
+
+test('mute cancels scheduled sounds and resuming without an animation frame never replays old orders',async t=>{
+  const {s,set}=setup()
+  const {sources,events,doc,audio}=soundRig(s)
+  t.after(()=>audio.dispose())
+  events.pointerup({})
+  await Promise.resolve()
+  audio.update()
+  s.seat={id:'captain'}
+  audio.update()
+  const buckle=sources.at(-1)
+  assert.equal(buckle.at,.14)
+  assert.equal(buckle.buffer.length,clipLength('buckle'))
+  audio.change('sound',false)
+  assert(buckle.stopped)
+  const count=sources.length
+  set('engine')
+  set('bridge:captain.voice.VOICE:1')
+  cue('clip',1,...s.position)
+  audio.change('sound',true)
+  audio.update()
+  assert.equal(sources.length,count)
+  doc.hidden=true
+  events.visibilitychange()
+  set('engine')
+  set('bridge:captain.voice.VOICE:-1')
+  s.watch.alarm++
+  doc.hidden=false
+  events.visibilitychange()
+  audio.update()
+  assert.equal(sources.length,count)
+  set('engine')
+  audio.update()
+  assert.equal(sources.length,count+1)
+  assert.equal(sources.at(-1).buffer.length,clipLength('quench'))
+})
+
+test('zero lock pressure cuts airborne cues, while contact and suit audio follow the physical listener',()=>{
+  const {s}=setup()
+  s.position=[0,-1.24,68.4]
+  const e=s.eva={suit:1,pressure:101,locked:true}
+  const gain=path=>hear(s,...s.position,path,{}).gain
+  const full=gain(AIR)
+  assert(full>0)
+  e.pressure=50.5
+  assert.equal(gain(AIR),full/2)
+  e.pressure=0
+  assert.equal(gain(AIR),0)
+  assert(gain(BODY)>0&&gain(HULL)>0)
+  e.exterior=true
+  for(const path of [AIR,HULL,BODY])assert.equal(gain(path),0)
+  assert.equal(gain(SUIT),1)
+  const scape=soundScape(s,'EVA',newScape())
+  assert(scape.breath>0)
+  for(const id of ['cutting','collar','gust','motor','wet'])assert.equal(scape[id],0)
+})
+
+test('a door sounds only when travel begins and at actual end stops',()=>{
+  const {s,sys}=setup()
+  const names=[],foley=createFoley(name=>names.push(name))
+  const advance=dt=>{sys.tick(dt);foley.update(s,dt,true)}
+  advance(0)
+  assert(sys.request('watchP',true))
+  advance(0)
+  assert.deepEqual(names,[])
+  for(let i=0;i<6;i++)advance(.25)
+  assert.deepEqual(names,['latch','crack','stop'])
+  assert(sys.request('watchP',false))
+  for(let i=0;i<6;i++)advance(.25)
+  assert.deepEqual(names,['latch','crack','stop','latch','seal'])
+})
+
+test('synthesised effects stay finite, non-silent and below full scale',()=>{
+  for(const name of clips){
+    const data=synthesise(name,new Float32Array(clipLength(name)))
+    let peak=0
+    for(const v of data)peak=Math.max(peak,Math.abs(v))
+    assert(peak>.01&&peak<1,name)
+  }
 })

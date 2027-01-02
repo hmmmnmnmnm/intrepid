@@ -1,3 +1,4 @@
+import {portBlocks} from './port-blocks.js'
 import {crewGateReason} from './crew.js'
 import spec from './ship.json' with {type:'json'}
 import {actuators,isolated} from './ordnance.js'
@@ -204,6 +205,7 @@ export function systems(state){
    const lift=g.lift?.progress||0
    if(zone==='apron'){
      if(Math.abs(x)>70||z< -33||z>140)return false
+     if(portBlocks.some(r=>inside(r,x,z,.22)))return false
      if(inside(liftRect,x,z,.04)&&lift<1)return false
      for(const [u,v] of spec.feet)if(Math.abs(Math.abs(x)-u)<1.2&&Math.abs(z-v)<1.6)return false
      return true

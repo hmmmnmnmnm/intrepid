@@ -1,4 +1,5 @@
 import {Box3,Matrix4,PerspectiveCamera,Vector3} from 'three'
+import {fitPane} from './optical-fit.js'
 
 // Relay the observer's position one-for-one to the bow. Keep the optical
 // axes parallel to the ship. Moving off centre reveals a different part
@@ -11,12 +12,16 @@ export function bowWindow(glass){
   camera.layers.set(1)
   const eye=new Vector3(),rotation=new Matrix4(),projection={value:new Matrix4()}
   const close=view=>view.position.z<=bounds.max.z+1
+  let laminated=false
 
   function moved(view){
     return !eye.equals(view.position)||(close(view)&&(!camera.quaternion.equals(view.quaternion)||
       !camera.projectionMatrix.equals(view.projectionMatrix)))
   }
   function aim(view){
+    // The stage finishes the glass after this relay is made. Lay the pane
+    // over it on the first exposure, before the array is first drawn.
+    if(!laminated){laminated=true;fitPane(glass,bounds)}
     eye.copy(view.position)
     camera.position.copy(eye).add(offset)
     const p=camera.projectionMatrix

@@ -68,6 +68,7 @@ export function crewControls(s,jobs,{heading,action,go,row,live,toggleButton,gau
     heading('Priority test','10 seconds')+
     row(action('privacy:breach',exceptions.breach),action('privacy:fire',exceptions.fire))+
     row(action('privacy:acute',exceptions.acute),action('privacy:call',live(()=>'Call '+berths[p.berth-1])))+
+    row(action('privacy:clear','Acknowledge'))+
     line(()=>selected().priority?exceptions[selected().priority]+' · delivered to '+berths[p.berth-1]+(seconds()?' · '+Math.ceil(seconds())+' s':''):'No priority traffic.'))
   return heading('Crew drills','Simulation')+workshop+mess+privacy+
     heading('Station demos','30 seconds')+['MEDICAL','LOAD','LIBRARY'].map(station).join('')

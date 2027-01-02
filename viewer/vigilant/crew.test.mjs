@@ -2,12 +2,13 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {Scene,Box3,Vector3} from 'three'
 import {systems} from './systems.js'
-import {createSCS} from './scs.js'
+import {createSCS,jobs} from './scs.js'
+import {crewControls} from './crew-panel.js'
 import {readOrder} from './orders.js'
 import {berths,exceptions,berthFeed,carryMeal} from './crew.js'
 import {bunkHit,mountCrew,fallPosition} from './crew-visual.js'
 import {reading} from './instruments.js'
-import {planClimb,advanceClimb} from './safe-passage.js'
+import {planClimb,advanceClimb,passageOrder} from './safe-passage.js'
 import {route} from './views.js'
 import spec from './ship.json' with {type:'json'}
 
@@ -49,13 +50,15 @@ test('all ten shutters cut both ordinary channels while carrying addressed prior
  }
  for(let n=1;n<=10;n++){
    const upper=n>6,side=upper?n<9?-1:1:n<4?-1:1
-   const x=upper?side*7.57-.125:side*7.402
-   const y=upper?spec.levels.upper.deck+.711+((n-7)%2)*.945:spec.deck+.604+((n-1)%3)*.864
-   const call=bunkHit({x,y,z:upper?40.931:36.251},{system:upper?'upper':'hotel'})
-   assert.equal(call,'privacy:call'+n)
-   set(call)
+   const y=upper?spec.levels.upper.deck+.711+((n-7)%2)*.945:spec.deck+.592+((n-1)%3)*.864
+   const tags={layer:'inside',system:upper?'upper':'deck'}
+   const press=k=>bunkHit(upper?{x:side*7.57+.125*k,y,z:40.931}:{x:side*7.383,y,z:36.251+side*.201*k},tags)
+   assert.equal(press(-1),'privacy:call'+n)
+   assert.equal(press(1),'privacy:clear'+n)
+   assert.equal(press(0),'')
+   set(press(-1))
    assert.equal(berthFeed(s,n).priority,'call')
-   set('privacy:clear'+n)
+   set(press(1))
    assert.equal(berthFeed(s,n).priority,'')
  }
  set('privacy:fireP');set('privacy:breachS')
@@ -64,6 +67,26 @@ test('all ten shutters cut both ordinary channels while carrying addressed prior
  advance(10)
  assert.equal(s.os.crew.privacy.active,false)
 })
+test('the crew panel can acknowledge only the selected berth, even with all shutters drawn',()=>{
+ const {s,sys,set,fail,advance}=setup()
+ for(let n=1;n<=10;n++)assert.ok(sys.request('privacy'+n,true))
+ advance(2)
+ const nothing=()=>''
+ const actions=new Map()
+ crewControls(s,jobs,{heading:nothing,action:(id,text)=>{actions.set(id,text);return ''},
+   go:nothing,row:nothing,live:nothing,toggleButton:nothing,gauges:nothing})
+ assert.equal(actions.get('privacy:clear'),'Acknowledge')
+ set('privacy:call10')
+ for(let i=1;i<=10;i++){
+   set('privacy:'+i);set('privacy:call')
+   assert.equal(berthFeed(s,i).priority,'call')
+   set('privacy:clear')
+   assert.deepEqual(berthFeed(s,i),{muted:true,picture:null,audio:null,priority:''})
+   if(i<10)assert.equal(berthFeed(s,10).priority,'call')
+ }
+ fail('privacy:clear',/No call/)
+})
+
 test('a stopped oven cannot be released or held, a set timer waits for release',()=>{
  const {set,advance,os,fail}=setup()
  for(const id of ['ovenA','ovenB','ovenG']){
@@ -202,13 +225,50 @@ test('finite D8 production, failed and interrupted rolls, charge, guarded hoist,
  fail('d8:chassis',/exhausted/)
  fail('d8:receive',/Wait/)
 })
+test('D3 boots follow the four shutters and the relief watch',()=>{
+ const {s,sys,visit,advance}=setup(),scene=new Scene(),update=mountCrew(scene,s)
+ visit('reliefBerths')
+ const boots=scene.children.find(m=>m.isInstancedMesh)
+ for(let n=7;n<=10;n++){
+   assert.ok(sys.request('privacy'+n,true))
+   advance(2);update(true,false)
+   assert.equal(boots.count,n-6)
+ }
+ s.watch.park=s.watch.adeyemi=true
+ update(true,false);assert.equal(boots.count,2)
+ s.watch.park=s.watch.adeyemi=false
+ update(true,false);assert.equal(boots.count,4)
+ for(let n=7;n<=10;n++)assert.ok(sys.request('privacy'+n,false))
+ advance(2);update(true,false);assert.equal(boots.count,0)
+})
+test('the lift test case follows the held threshold, without taking the D8',()=>{
+ const {s,sys,cargo}=setup(),scene=new Scene(),update=mountCrew(scene,s)
+ sys.configure('berth',true,['liftIn','liftAft'])
+ s.zone='deck'
+ for(const id of ['liftIn','liftAft']){
+   assert.equal(passageOrder(s,sys,'case/'+id),'')
+   update(true,false)
+   const prop=scene.getObjectByName('Lift test case'),r=sys.g[id].rect
+   assert.equal(prop.visible,true)
+   assert.equal(prop.position.z,(r[1]+r[3])/2)
+   assert.equal(sys.request('lift',true),false)
+   assert.equal(sys.request(id,false),false)
+   assert.equal(cargo.load,false)
+   assert.equal(passageOrder(s,sys,'case'),'')
+   update(true,false);assert.equal(prop.visible,false)
+ }
+ assert.equal(scene.children.filter(m=>m.name==='Lift test case').length,1)
+})
 test('only two completed climbs carry each sealed five-place sitting to the mess',()=>{
  const {s,set,sys,fail,visit,meal,read}=setup()
+ const scene=new Scene(),update=mountCrew(scene,s)
+ const onTable=()=>{update(true,false);return !!scene.getObjectByName('Mess carrier')?.visible}
  for(const count of [5,10]){
    visit('galley')
    set('meal:pack')
    fail('meal:pack',/sealed/)
    visit('mess');fail('meal:serve',/both ladder/)
+   assert.equal(onTable(),false)
    visit('ladderP')
    for(const to of ['service','upper']){
      s.position=[-1.8,s.position[1],38.93]
@@ -221,11 +281,14 @@ test('only two completed climbs carry each sealed five-place sitting to the mess
    }
    fail('meal:serve',/mess/)
    visit('mess');set('meal:serve')
+   assert.equal(onTable(),true)
    assert.equal(read('WATCH').served,count-2)
    carryMeal(s,'upper','service')
    assert.equal(meal.deck,'mess')
    visit('galley');fail('meal:serve',/mess/)
+   assert.equal(onTable(),false)
    visit('mess');set('meal:serve')
+   assert.equal(onTable(),false)
    assert.equal(read('WATCH').served,count)
  }
  visit('galley');fail('meal:pack',/Both/)

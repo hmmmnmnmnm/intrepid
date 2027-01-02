@@ -184,26 +184,40 @@ test('Bell sees the same planned course and fix as Park and retains a casualty r
    assert.match(command('conn:Okoro'),/unavailable/)
    s.os.bridge.record.AUX='Repair ready'
    const pilot=instrument('pilot','bridge',s)
-   assert.ok(labels.some(t=>/TRAIL.*FIX 249°/.test(t)))
-   assert.ok(labels.some(t=>/OKORO.*BELL/.test(t)))
+   const watch=watchReading(s)
+   assert.equal(watch.course,'Trail 201° REL')
+   assert.equal(watch.fix,'249° / 0 s')
+   assert.ok(labels.includes('PLAN  '+watch.course.toUpperCase()+'    FIX  '+watch.fix))
+   assert.ok(labels.includes('MEDICAL · OKORO · BELL ON NAV'))
    labels.length=0
    const nav=instrument('navigation','relief',s)
-   assert.ok(labels.includes('REPAIR READY')&&labels.includes('TAKE CONN'))
-   assert.ok(labels.some(t=>t.startsWith('249° /')))
+   assert.ok(labels.includes('Repair ready')&&labels.includes('TAKE CONN'))
+   const plan=labels.indexOf('PLAN')
+   assert.ok(plan>=0)
+   assert.deepEqual(labels.slice(plan,plan+4),['PLAN',watch.course.toUpperCase(),'FIX',watch.fix])
    set('watch:casualty');assert.equal(s.watch.repair,false)
    labels.length=0;pilot.updateWatch(s)
-   assert.ok(labels.some(t=>t.includes('VARGA')))
-   s.passage={party:{label:'01-P08'}}
+   assert.ok(labels.includes('MEDICAL · VARGA · CALL OKORO'))
    const instruments=[pilot,nav,instrument('RELIEF HELM','relief',s),instrument('captain','bridge',s),instrument('sensor','relief',s)]
+   s.passage={party:{label:'01-P08'}}
+   const active=watchReading(s)
+   assert.equal(active.alarm,'HOLD · Tube party · 01-P08')
+   const displayed=[]
    for(const tex of instruments){
+     labels.length=0
      tex.updateWatch(s)
+     assert.equal(labels.filter(t=>t.includes('01-P08')).length,1,tex.name)
+     assert.ok(labels.includes(tex===pilot?active.alarm+' · VARGA · CALL OKORO':active.alarm),tex.name)
+     if(tex===pilot)assert.ok(labels.includes('CONN  '+active.conn.toUpperCase()))
+     displayed.push(...labels)
      const version=tex.version
+     labels.length=0
      tex.updateWatch(s);assert.equal(tex.version,version)
+     assert.deepEqual(labels,[],tex.name)
      tex.dispose()
    }
-   assert.equal(labels.filter(t=>t.includes('01-P08')).length,5)
-   assert.ok(labels.includes('MORE')&&labels.includes('TRAIN'))
-   assert.ok(labels.some(t=>t.includes('VARGA')&&t.includes('CONN')))
+   assert.equal(displayed.filter(t=>t.includes('01-P08')).length,5)
+   assert.ok(displayed.includes('MORE')&&displayed.includes('TRAIN'))
  }finally{
    if(old===undefined)delete globalThis.document
    else globalThis.document=old

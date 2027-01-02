@@ -1,5 +1,6 @@
-// Fixture IDs are stable across views. Dimensions below are R15 export metres,
+// Fixture IDs are stable across views. Dimensions below are export metres,
 // measured from the sole of each deck. The small fittings share merged meshes.
+import {drawAppliance} from './appliance-art.js'
 import {supplied,treating} from './water.js'
 import * as T from 'three'
 import spec from './ship.json' with {type:'json'}
@@ -20,59 +21,107 @@ export const fixtures=[
  {id:'showerR',room:'03-P09',view:'reliefBerths',kind:'shower',label:'Shower'}
 ]
 
+const near=(a,b,r)=>Math.abs(a-b)<=r
+// A body, drain, label or status glass is there to be read. It opens the
+// page with the same orders on full-size buttons. Only a key, cock, lid,
+// spout or spray head works the fitting from the room.
+const page='panel:water'
+
 // Use the existing ray's first visible intersection. No additional raycasts,
 // invisible target objects or proximity scans during movement.
 export function fixtureHit({x,y,z},tags){
- if(tags.gate||tags.layer!=='inside')return ''
- if(tags.screen==='panel/REHEAT A')return 'ovenA'
- if(tags.screen==='panel/REHEAT B')return 'ovenB'
+ if(tags.gate||tags.suit||tags.layer!=='inside')return ''
+ if(tags.screen==='panel/REHEAT A'||tags.screen==='panel/REHEAT B')return page
  if(tags.screen)return ''
  // The overhead supply elbow belongs to the service deck, the drain to hotel.
  if(tags.system==='deck'||tags.system==='hotel'||tags.system==='serviceDeck'){
    const h=y-main
    for(const [u,side] of wash){
      const dx=x-u
+     if(tags.system!=='hotel'&&Math.hypot(dx,z-36.392)<.108&&h>2.399&&h<2.43)return 'shower'+side
+     if(tags.system==='serviceDeck')continue
+     if(Math.abs(dx)<.11&&Math.abs(z-36.45)<.11&&h>=0&&h<.06)return page
+     if(tags.system==='hotel')continue
      if(Math.abs(dx)<.342&&z>35.39&&z<36.025&&h>.01&&h<1.65){
-       if(h>.946&&h<1.052&&z>35.685&&z<35.73&&Math.abs(dx)<.233)return 'cassette'
-       if(h>1.3&&h<1.4&&dx<0)return 'toilet'+side+':rinse'
-       return 'toilet'+side
+       // Wall console. Round rinse key, paddle and closed lid, never the legend.
+       if(z>35.574&&z<35.584){
+         if(Math.hypot(dx+.092,h-1.349)<=.022)return 'toilet'+side+':rinse'
+         if(near(dx,.080,.072)&&near(h,1.349,.024))return 'toilet'+side
+       }
+       if(h>.489&&h<.544&&Math.hypot(dx/.221,(z-35.758)/.243)<=1)return 'toilet'+side
+       // Each slat is 18 mm high, with a 19 mm gap to the next one.
+       if(Math.abs(dx)<=.171&&z>35.6845&&z<35.707){
+         const i=Math.round((h-.738)/.037)
+         if(i>=0&&i<5&&near(h,.738+i*.037,.010))return 'cassette'
+       }
+       return page
      }
      if(Math.abs(dx)<.42&&z>36.8&&z<37.14&&h>.66&&h<1.81){
-       if(h>1.21&&h<1.31&&Math.abs(dx)<.25)return 'tap'+side+(dx>.082?':cold':dx<-.082?':warm':':mix')
-       if(h>.9&&h<1.01&&Math.abs(dx)>.15)return 'tap'+side+(dx<0?':cold':':warm')
-       return 'tap'+side
+       if(near(h,1.270,.0125)&&near(z,37.114,.005)){
+         if(near(dx,.164,.022))return 'tap'+side+':cold'
+         if(near(dx,0,.022))return 'tap'+side+':mix'
+         if(near(dx,-.164,.022))return 'tap'+side+':warm'
+       }
+       // The steel levers turn through 90 degrees around the coloured stems.
+       const radius=Math.hypot(Math.abs(dx)-.203,z-37.036)
+       if(h>.946&&h<.991&&radius<=(h>.976 ? .064 : .022))return 'tap'+side+(dx<0?':cold':':warm')
+       if(h>1.013&&h<1.061&&Math.hypot(dx,z-36.955)<.035)return 'tap'+side
+       return page
      }
-     if(Math.abs(dx)<.148&&Math.abs(z-36.392)<.15&&h>2.39&&h<2.47)return 'shower'+side
-     if(Math.abs(dx)<.11&&Math.abs(z-36.45)<.11&&h>=0&&h<.06)return 'shower'+side
    }
+   if(tags.system!=='deck')return ''
    if(x< -6.83&&x> -7.5&&z>38.935&&z<39.49){
-     if(h>.36&&h<.6&&x> -6.97)return 'washer'
+     // WASH uses its rotary switch. The adjacent pull and running lamp are inert.
+     if(h>.36&&h<.6&&x> -6.97){
+       if(x> -6.918&&x< -6.893&&Math.hypot(h-.458,z-39.021)<=.025)return 'washer'
+       return page
+     }
      if(h>.918&&h<1.58){
-       if(x< -7.332&&h<1.022)return z<39.3?'tapG:cold':'tapG:warm'
-       return 'tapG'
+       for(const [s,key] of [[39.250,'cold'],[39.374,'warm']]){
+         if(h>.976&&h<1.004&&(Math.hypot(x+7.425,z-s)<=.0165||
+             x> -7.425&&x< -7.368&&near(z,s,.0065)&&h>.980))return 'tapG:'+key
+       }
+       if(h>1.212&&h<1.282&&Math.hypot(x+7.231,z-39.312)<=.027)return 'tapG'
+       return page
      }
    }
    if(x> -7.504&&x< -6.985&&h>.94&&h<1.56&&z>37.76&&z<38.44){
-     if(h>1.067&&h<1.17&&Math.abs(z-38.098)<.215)return 'ovenG'+(z>38.168?':heat':z<38.028?':stop':':hold')
-     return 'ovenG'
+     // 48 x 27 mm heater caps. Names are above and status lamps below.
+     if(near(x,-7.006,.004)&&near(h,1.124,.014)){
+       if(near(z,38.239,.0245))return 'ovenG:heat'
+       if(near(z,38.098,.0245))return 'ovenG:hold'
+       if(near(z,37.957,.0245))return 'ovenG:stop'
+     }
+     return page
    }
  }else if(tags.system==='upper'){
    const h=y-upper
    if(z>35.875&&z<36.184&&h>1.014&&h<1.817){
      if(Math.abs(x+7.125)<.38){
-       if(h<1.145&&Math.abs(x+7.125)<.253)return x< -7.21?'tea:150':x< -7.04?'tea:250':'tea:pour'
-       return 'tea'
+       // Raised cup glyphs and the pour key project beyond the fixed lettering.
+       if(near(h,1.090,.0175)&&near(z,36.176,.004)){
+         if(near(x,-7.330,.0175))return 'tea:150'
+         if(near(x,-7.160,.0175))return 'tea:250'
+         if(near(x,-6.990,.0175))return 'tea:pour'
+       }
+       return page
      }
      for(const [u,id] of [[-6.312,'ovenA'],[-5.499,'ovenB']]){
        const dx=x-u
        if(Math.abs(dx)>.38)continue
-       if(h>1.157&&h<1.272&&Math.abs(dx)<.285)return id+(dx<-.142?':stop':dx<0?':set':dx<.142?':hold':':release')
-       return id
+       if(near(z,36.1275,.004)&&near(h,1.2155,.0145)){
+         const i=Math.round(dx/.142+1.5)
+         if(i>=0&&i<4&&near(dx,(i-1.5)*.142,.024))return id+[':stop',':set',':pause',':release'][i]
+       }
+       return page
      }
    }
    if(x> -7.94&&x< -6.86&&z>42.45&&z<43.31){
-     if(h>1.85&&h<2.02||x> -7.233&&h>1.08&&h<1.5||h<.12)return 'showerR'
-     if(x< -7.25&&h>.12&&h<1.4)return 'toiletR'
+     if(h>1.868&&h<1.949&&Math.hypot(x+7.44,z-42.651)<=.147)return 'showerR'
+     if(near(z,43.168,.015)&&Math.hypot(Math.abs(x+7.042)-.076,h-1.281)<=.052)return 'showerR'
+     if(near(h,1.16,.025)&&near(Math.abs(x+7.573),.082,.062)&&near(z,43.150,.009))return 'toiletR'
+     if(h>.852&&h<.891&&Math.hypot((x+7.573)/.173,(z-42.795)/.163)<=1)return 'toiletR'
+     if(h<2.02&&(h>1.85||h<1.5))return page
    }
  }
  return ''
@@ -89,18 +138,27 @@ function vacuum(o,id){
 }
 const heat=(o,id)=>o.paused[id]?'HOLD':o.fixtures[id]>0?'HEAT':'STOP'
 
+// The SET and HOLD lamps distinguish an armed timer from a held cycle.
+// The RELEASE lamp follows an active heater, including a panel start.
+function messLamp(o,id){
+ if(!o.fixtures[id])return 'STOP'
+ if(!o.paused[id])return 'RELEASE'
+ return o.messSet[id]?'SET':'HOLD'
+}
+
 // One small texture and draw per occupied deck, including the status strips
 // covering the baked lamp states. Each label is redrawn only on a change.
-function annunciators(level){
+function annunciators(level,paint){
  const positions=[],uv=[],index=[],labels=[]
+ const pixels=640
  let row=0
  function face(x,h,z,normal,w,d,read,tint){
    const dx=normal==='x'?0:normal==='s'?w:-w,dz=normal==='x'?-w:0
-   const y=level+h,i=positions.length/3,lines=tint?Math.round(320*d/w):10
+   const y=level+h,i=positions.length/3,lines=tint?Math.round(pixels*d/w):20
    positions.push(x-dx/2,y-d/2,z-dz/2, x+dx/2,y-d/2,z+dz/2, x+dx/2,y+d/2,z+dz/2, x-dx/2,y+d/2,z-dz/2)
    index.push(i,i+1,i+2,i,i+2,i+3)
-   labels.push({row,lines,read,tint})
-   row+=lines+4
+   labels.push({row,lines,read,tint,x,h,z,w,d,normal})
+   row+=lines+8
  }
  if(level===main){
    for(const [x,side] of wash){
@@ -125,13 +183,13 @@ function annunciators(level){
    face(-7.573,1.284,43.175,'-s',.385,.095,o=>'VACUUM  /  '+vacuum(o,'toiletR'),aqua)
    face(-7.125,1.653,36.102,'s',.502,.09,o=>!live(o,'tea')?'TEA   /   OFF':'TEA   /   '+o.teaMl+' ml'+(o.fixtures.tea?'   POUR':''),gold)
    for(const [x,id] of [[-6.312,'ovenA'],[-5.499,'ovenB']]){
-     for(const [i,key] of ['STOP','HEAT','HOLD','RELEASE'].entries()){
-       face(x+(i-1.5)*.142,1.18,36.129,'s',.084,.014,o=>o.power&&heat(o,id)===key?gold:dim)
+     for(const [i,key] of ['STOP','SET','HOLD','RELEASE'].entries()){
+       face(x+(i-1.5)*.142,1.18,36.129,'s',.084,.014,o=>o.power&&messLamp(o,id)===key?gold:dim)
      }
    }
  }
  const canvas=document.createElement('canvas')
- canvas.width=320;canvas.height=row
+ canvas.width=pixels;canvas.height=row
  const ctx=canvas.getContext('2d')
  ctx.textAlign='center';ctx.textBaseline='middle'
  for(const label of labels){
@@ -140,6 +198,7 @@ function annunciators(level){
  }
  const texture=new T.CanvasTexture(canvas)
  texture.colorSpace=T.SRGBColorSpace
+ texture.anisotropy=4
  const geometry=new T.BufferGeometry()
  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -152,11 +211,8 @@ function annunciators(level){
      if(a.last===text)continue
      a.last=text;dirty=true
      ctx.fillStyle=a.tint?dark:text
-     ctx.fillRect(0,a.row,320,a.lines)
-     if(!a.tint)continue
-     ctx.fillStyle=a.tint
-     ctx.font='bold '+Math.round(Math.min(a.lines*.57,630/text.length))+'px Menlo,Consolas,monospace'
-     ctx.fillText(text,160,a.row+a.lines/2,297)
+     ctx.fillRect(0,a.row,pixels,a.lines)
+     if(a.tint)paint(ctx,a,text,os)
    }
    if(dirty)texture.needsUpdate=true
  }
@@ -165,8 +221,8 @@ function annunciators(level){
 
 // A flow costs one draw only while open. A single set of line segments fans
 // out from the shower nozzles. The vacuum heads cycle under closed lids.
-function wetDeck(scene,level,part){
- const group=new T.Group(),flows=[],panel=annunciators(level)
+function wetDeck(scene,level,part,paint){
+ const group=new T.Group(),flows=[],panel=annunciators(level,paint)
  group.add(panel.mesh)
  scene.add(group)
  function stream(id,x,z,top,base,count=0){
@@ -220,13 +276,13 @@ function wetDeck(scene,level,part){
  }
 }
 
-export function mountFixtures(scene,state,hull){
+export function mountFixtures(scene,state,hull,paint=drawAppliance){
  function bind(system,level){
    const part=hull.children.find(p=>{
      const tags=spec.groups[p.name]
      return tags?.system===system&&tags.layer==='inside'&&!tags.screen&&!tags.gate&&!tags.suit
    })
-   return wetDeck(scene,level,part)
+   return wetDeck(scene,level,part,paint)
  }
  const deck=bind('deck',main),mess=bind('upper',upper)
  return ()=>{deck(state);mess(state)}

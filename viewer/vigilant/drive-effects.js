@@ -1,42 +1,84 @@
-import {AdditiveBlending,BoxGeometry,DoubleSide,InstancedBufferAttribute,InstancedBufferGeometry,Mesh,ShaderMaterial,Vector3} from 'three'
+import {AddEquation,AdditiveBlending,BoxGeometry,CustomBlending,DoubleSide,InstancedBufferAttribute,InstancedBufferGeometry,Mesh,OneFactor,OneMinusSrcAlphaFactor,ShaderMaterial,Vector3} from 'three'
+import {inAtmosphere} from '../environments.js'
 import spec from './ship.json' with {type:'json'}
 
-const thrustLevel=drive=>drive.run?Math.sqrt(drive.thrust/spec.refit.continuousMN):0
+export const thrustLevel=drive=>drive.run?Math.sqrt(drive.thrust/spec.refit.continuousMN):0
+// Share of the selected acceleration the plant cannot deliver, as the LIMIT
+// flag on the Command display reports it. Coast and standby are not limited.
+export const shortfall=drive=>drive.run&&drive.setting>0?Math.min(1,Math.max(0,1-drive.g/drive.setting)):0
 
 // One instanced box per exit. Evaluate soft sheets along the view ray
 // analytically, with no per-frame geometry, lights, particles or ray march.
 const vertexShader=`
  attribute vec3 nozzle;
- uniform float driveLevel;
+ uniform float driveLevel,air;
  varying vec3 point,eye,extent;
  void main(){
-   extent=vec3(4.5,1.3,6.+18.*driveLevel);
+   // The jet opens in vacuum and is held to a column by an atmosphere.
+   extent=vec3(mix(6.4,4.9,air),mix(3.3,1.9,air),6.+mix(20.,15.,air)*driveLevel);
    point=position*extent;
    eye=cameraPosition-nozzle;
    gl_Position=projectionMatrix*viewMatrix*vec4(nozzle+point,1.);
  }`
 const fragmentShader=`
- uniform float driveLevel;
+ uniform float driveLevel,air,starve,seconds;
+ uniform vec3 gas;
  varying vec3 point,eye,extent;
- float sheet(vec3 p,vec3 ray,vec3 size){
+ // Closest approach of the view ray to a soft ellipsoid, and its weight.
+ vec4 sheet(vec3 p,vec3 ray,vec3 centre,vec3 size){
    vec3 v=ray/size;
-   vec3 q=p/size;
-   q+=v*max(0.,-dot(v,q)/dot(v,v));
-   return exp(-dot(q,q));
+   vec3 q=(p-centre)/size;
+   float t=max(0.,-dot(v,q)/dot(v,v));
+   q+=v*t;
+   return vec4(p+ray*t,exp(-dot(q,q)));
+ }
+ // Take the wide layers to nothing before they reach the sides of the box.
+ float kept(vec4 s){
+   vec3 f=abs(s.xyz)/extent;
+   return s.w*(1.-smoothstep(.70,1.,max(f.x,f.y)))*smoothstep(.01,.14,f.z)*(1.-smoothstep(.76,1.,f.z));
  }
  void main(){
    // The torch inspection camera can be inside the bounding box.
    bool within=eye.z>0.&&all(lessThan(abs(eye),extent));
    if(gl_FrontFacing==within)discard;
    vec3 ray=normalize(point-eye),p=within?eye:point;
-   vec3 slot=vec3(1.95,.135,extent.z*.19);
-   float core=sheet(p-vec3(0.,.28,0.),ray,slot)+sheet(p+vec3(0.,.28,0.),ray,slot);
-   float tail=sheet(p,ray,vec3(1.56,.47,extent.z*.39));
-   float flare=sheet(p,ray,vec3(2.1,.53,1.2));
-   vec3 colour=vec3(.09,.29,1.)*tail+vec3(.27,.67,1.)*flare+vec3(.85,1.,1.)*core;
-   gl_FragColor=vec4(colour,(.29+.65*driveLevel)*min(1.,core+tail+flare));
+   // A burn the bus cannot feed is short and thin, never simply dimmer.
+   float reach=extent.z*(1.-.40*starve);
+   vec3 slot=vec3(1.95,.135,reach*.19);
+   vec4 upper=sheet(p,ray,vec3(0.,.28,0.),slot),lower=sheet(p,ray,vec3(0.,-.28,0.),slot);
+   float core=upper.w+lower.w;
+   // Ambient pressure pinches the sheets into evenly spaced bright cells.
+   float station=(upper.z*upper.w+lower.z*lower.w)/max(.0001,core);
+   float cell=.5+.5*cos(6.2832*station/(1.30+1.10*driveLevel));
+   core*=mix(1.,.64+.70*cell*cell,air);
+   float tail=sheet(p,ray,vec3(0.),vec3(1.56,.47,reach*.39)).w;
+   float flare=sheet(p,ray,vec3(0.),vec3(2.1,.53,1.2)).w;
+   float bell=0.,haze=0.;
+   if(air<1.){
+     bell=(1.-air)*(.30*kept(sheet(p,ray,vec3(0.,0.,reach*.33),vec3(2.7,1.25,reach*.28)))
+       +.15*kept(sheet(p,ray,vec3(0.,0.,reach*.60),vec3(3.7,2.0,reach*.30))));
+   }
+   if(air>0.){
+     // Shear at the edge of the jet folds the surrounding gas aft with it.
+     vec4 mantle=sheet(p,ray,vec3(0.,0.,reach*.36),vec3(2.5,1.0,reach*.42));
+     vec3 q=mantle.xyz;
+     float aft=q.z-seconds*(9.+14.*driveLevel);
+     float roll=sin(aft*1.7+2.1*sin(q.x*1.3+aft*.43))*sin(aft*.83-q.x*1.9+q.y*2.3)
+       +.5*sin(aft*3.9+q.x*3.1-q.y*4.7)*sin(aft*2.7+q.y*1.7);
+     float wisp=smoothstep(-.35,1.05,roll);
+     haze=air*kept(mantle)*(.22+.78*wisp);
+     tail*=mix(1.,.70+.50*wisp,air);
+   }
+   vec3 colour=vec3(.09,.29,1.)*tail+vec3(.27,.67,1.)*flare+vec3(.85,1.,1.)*core+vec3(.15,.19,.66)*bell;
+   colour+=vec3(1.,.42,.13)*flare*(.26*starve+.12*air);
+   gl_FragColor=vec4(colour,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
+   // Light adds to the scene. Only entrained gas can hide what lies beyond,
+   // so the veil and its alpha are zero in vacuum.
+   float glow=(.29+.65*driveLevel)*min(1.,core+tail+flare+bell);
+   float veil=.44*haze*(.35+.65*driveLevel);
+   gl_FragColor=vec4(gl_FragColor.rgb*glow+gas*veil,veil);
  }`
 export function driveEffects(scene,ship,hull){
  const torches=ship.hull.filter(f=>f.kind==='torch')
@@ -45,9 +87,13 @@ export function driveEffects(scene,ship,hull){
  const origins=torches.flatMap(({exit:[x,y],p:[,,z]})=>[x,y,z+.04])
  geometry.setAttribute('nozzle',new InstancedBufferAttribute(new Float32Array(origins),3))
  geometry.instanceCount=torches.length
- const driveLevel={value:0}
- const plume=new Mesh(geometry,new ShaderMaterial({uniforms:{driveLevel},vertexShader,fragmentShader,
-   blending:AdditiveBlending,transparent:true,side:DoubleSide,forceSinglePass:true,depthWrite:false}))
+ const driveLevel={value:0},air={value:0},starve={value:0},seconds={value:0},gas={value:new Vector3(.33,.35,.39)}
+ // The shader writes premultiplied light. Vacuum uses the additive state. The
+ // custom factors below only apply in air, where haze also covers the scene.
+ const jet=new ShaderMaterial({uniforms:{driveLevel,air,starve,seconds,gas},vertexShader,fragmentShader,
+   blending:AdditiveBlending,blendEquation:AddEquation,blendSrc:OneFactor,blendDst:OneMinusSrcAlphaFactor,
+   premultipliedAlpha:true,transparent:true,side:DoubleSide,forceSinglePass:true,depthWrite:false})
+ const plume=new Mesh(geometry,jet)
  plume.visible=plume.frustumCulled=false
  plume.name='Torch exhaust'
  scene.add(plume)
@@ -74,11 +120,22 @@ export function driveEffects(scene,ship,hull){
      `)
    }
  })
+ // Stopped slots are dark, standby keeps the pilot glow, and a burn follows
+ // the thrust SCS delivers. The housings answer through the finish pass.
  return state=>{
    const drive=state.os.drive
    const level=thrustLevel(drive)
    glow.value=level?1+level:drive.run?.064:0
-   plume.visible=level>0&&(state.mode==='orbit'||state.mode==='walk'&&state.chase)
+   plume.visible=level>0&&(state.mode==='orbit'||state.mode==='walk'&&!!state.chase)
    driveLevel.value=level
+   if(!plume.visible)return
+   starve.value=shortfall(drive)
+   air.value=state.environment&&inAtmosphere(state)?1:0
+   jet.blending=air.value?CustomBlending:AdditiveBlending
+   if(!air.value)return
+   seconds.value=performance.now()*.001%240
+   // The haze is the local atmosphere, warm among the Jovian cloud tops.
+   if(state.environment==='jovian')gas.value.set(.47,.35,.23)
+   else gas.value.set(.33,.35,.39)
  }
 }

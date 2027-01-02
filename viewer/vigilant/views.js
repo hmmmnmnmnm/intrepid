@@ -1,6 +1,7 @@
 import {labelView,deckTitles} from './terminology.js'
 import {equipment} from './equipment.js'
 import {cameras} from './framing.js'
+import {longShot,logbook} from './locations.js'
 import {panelName,panelTask} from './panel-name.js'
 import {stations} from './stations.js'
 import spec from './ship.json' with {type:'json'}
@@ -53,4 +54,56 @@ export const accessById=new Map((spec.access||[]).map(a=>[a.id,{
  access:true
 }]))
 export const allViews=[...presets,...accessById.values()]
-export function route(id){return byId.get(id)||accessById.get(id)||byId.get(aliases[id])||presets[0]}
+
+// One optional long shot for each location. They have permanent addresses but
+// stay out of the public tour, the picker and the gallery. `anchor` is the
+// public view whose neighbours the previous and next controls use.
+//
+// The hull is always the target, so orbit, pinch and spin turn about her.
+// `offset` places her off centre by shifting the lens: fractions of the half
+// frame, right and up positive. She spans about a tenth of a wide frame and a
+// quarter of a phone's. The two moored shots are closer, with the port lost in
+// haze beyond 200 m and the docking head only a few metres across.
+//
+// Bearings are in ship axes [starboard, up, aft] and were solved from the R15
+// exterior sky at rest. Turn a bearing with its subject if that sky is turned.
+const heart=[0,1,48]
+function back(along,metres,fov,offset,target=heart){
+ const k=metres/Math.hypot(...along)
+ return {eye:target.map((v,i)=>+(v-along[i]*k).toFixed(1)),target,fov,offset}
+}
+const wide=(env,anchor,landscape,portrait,extra)=>({
+ id:longShot(env),env,anchor,mode:'orbit',group:'Long shot',scenic:true,title:logbook[env].shot,
+ text:logbook[env].look+' '+logbook[env].scene,...landscape,portrait,...extra
+})
+export const longShots=[
+ // Earth's centre lies along [.43,-.89,.11]. The limb climbs from the lower
+ // right, peaks left of centre and passes well clear beneath the bow.
+ wide('earth','orbit',back([.66,-.30,.69],620,40,[.36,.24]),back([.66,-.30,.69],760,52,[.12,.30])),
+ // Look past the container stack to the two bow prongs and the hillside lights.
+ wide('berth','landed',
+   {eye:[-110,14,-62],target:[0,0,46],fov:40,offset:[.04,-.1]},
+   {eye:[-130,33,-77],target:[0,0,46],fov:68,offset:[0,-.04]}),
+ // Cloud, rock and asteroids all stream past along the keel. Stand astern or
+ // ahead inside the same clear lane, never abeam in their path.
+ wide('atmosphere','cloudbreak',back([.36,-.22,-.906],480,38,[.30,-.24]),back([.36,-.22,-.906],470,54,[.10,-.16])),
+ // The great storm lies along [.20,-.19,.96], to the right of her stern.
+ wide('jovian','jovian',back([.53,-.17,.831],540,40,[-.32,-.08]),back([.36,-.38,.85],600,54,[-.20,-.22])),
+ // The horizon is highest forward and falls away behind the stern.
+ wide('moon','moonpass',back([.93,-.10,.355],790,36,[.34,.22]),back([.93,-.10,.355],910,50,[.08,.28])),
+ // The planet lies along [.77,-.33,.55]. Her hull hangs in black sky beyond
+ // the outer ring, 14 degrees from the centre of the disc.
+ wide('rings','ringplane',back([.68,-.176,.712],700,36,[.40,.36]),back([.776,-.084,.626],770,54,[.10,.30])),
+ // No rock is centred within 146 m of the keel line. Stay within 100 m of it.
+ wide('belt','debris',back([.23,-.13,.965],370,38,[.28,.08]),back([.23,-.13,.965],370,52,[.08,.16])),
+ // A dark gap along [.69,-.10,.72] parts two banks of red dust.
+ wide('deep','flank',back([.69,-.10,.72],640,40,[.22,.14]),back([.86,.03,.51],780,54,[.10,.24])),
+ // The streaks meet dead ahead. She leaves the eye a clear line to them.
+ wide('warp','stern',back([.22,-.16,-.962],330,44,[.30,-.28]),back([.10,-.17,-.98],320,60,[.20,-.22])),
+ wide('rocky','lowpass',back([.29,-.085,-.953],330,44,[.24,-.20]),back([.25,-.085,-.964],370,60,[.10,-.14])),
+ // Nearly level, so the head, tube and collar show in profile below the keel.
+ wide('dock','approach',back([.90,-.035,.434],240,50,[.16,.34],[0,-1,56]),back([.90,-.035,.434],410,62,[-.38,.25],[0,-1,56]),
+   {focus:'station'})
+]
+const farById=new Map(longShots.map(v=>[v.id,v]))
+export function route(id){return byId.get(id)||accessById.get(id)||farById.get(id)||byId.get(aliases[id])||presets[0]}

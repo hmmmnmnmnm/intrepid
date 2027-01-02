@@ -51,7 +51,7 @@ export function createSCS(s,fixtures,sys,flight){
    cartridges:switches(plants,ship.rods/4),stock:{...fullStock},override:{propellant:false,diamond:false},
    propellant:ship.prop,rods:ship.rods,air:true,airReserve:100,...waterState(),
    pull:{P:0,S:0},withdraw:{P:false,S:false},
-   teaMl:150,microwave:{A:0,B:0,G:0},paused:{},rinse:{},
+   teaMl:150,microwave:{A:0,B:0,G:0},paused:{},messSet:{ovenA:false,ovenB:false},rinse:{},
    mix:{tapP:'mix',tapS:'mix',tapG:'mix'},fixtures:switches(fixtures.map(f=>f.id),0),
    crew:crewState(),jobs:switches(Object.keys(jobs),0),isolated:{},service:startService(),inhibit:{},offline:0,sensors:12,
    processor:false,processed:0,time:0,alert:'',trip:'',version:0
@@ -209,14 +209,25 @@ export function createSCS(s,fixtures,sys,flight){
  }
  function appliance(id,action){
    const kind=kindOf(id)
+   const mess=Object.hasOwn(os.messSet,id)
+   if(mess&&action==='set'){
+     // The mess SET key always arms a fresh timer with the heater off.
+     os.fixtures[id]=duration.oven
+     os.paused[id]=os.messSet[id]=true
+     running.add(id)
+     return ''
+   }
+   if(mess)os.messSet[id]=false
    if(action==='stop'){stop(id);return ''}
    if(action==='release'){
      if(kind!=='oven'||!os.fixtures[id]||!os.paused[id])return 'Set or hold the heater before release'
      os.paused[id]=false;return ''
    }
-   if(action==='hold'){
+   // The panel shares a Hold/Resume button. The two local HOLD keys
+   // can only pause because each oven has its own RELEASE key.
+   if(action==='hold'||mess&&action==='pause'){
      if(!os.fixtures[id])return 'Start the heater first'
-     os.paused[id]=!os.paused[id];return ''
+     os.paused[id]=action==='pause'||!os.paused[id];return ''
    }
    if(kind==='tea'&&['150','250'].includes(action)){
      if(os.fixtures.tea)return 'Wait for the pour to finish'

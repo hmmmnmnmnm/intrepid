@@ -4,6 +4,7 @@ import {bridgeFeedsActive,instrument,plateUV,reading} from './instruments.js'
 import {BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute} from 'three'
 import {readOrder,applyPosture} from './orders.js'
 import {project} from './endurance.js'
+import {floor} from './plant.js'
 import {systems} from './systems.js'
 import {flightControls} from '../control/flight.js'
 import spec from './ship.json' with {type:'json'}
@@ -112,13 +113,30 @@ test('relief flight study pairs actual attitude with the ordered shift, return s
     heat:95,power,spare,thrust:shiftMN.toFixed(1),left:left.toFixed(1)})
 })
 
+// Units per 500 vertical units, independent of texture resolution. A 2160 ×
+// 800 picture spans a wider physical pane on the curved desk than at Relief.
+const drawingWidth=(id,main,wide)=>{
+  if(main)return 1634
+  if(wide)return 1350
+  if(id==='RELIEF HELM')return 1110
+  if(['DC DISPATCH','SIGNALS'].includes(id))return 929
+  if(['FP','FS','AP','AS','HP','HS'].includes(id))return 1056
+  if(['WATCH','LIBRARY','LOAD'].includes(id)||/^FEED [1-7]$/.test(id))return 1068
+  return 1000
+}
+
 test('all exported displays paint and update, including shared panel names on the relief system',()=>{
   const original=globalThis.document
-  const labels=[],transforms=[]
+  const labels=[],transforms=[],frames=[],rectangles=[]
   const desks=['pilot','navigation','captain','systems','sensor','operations']
   const ctx=new Proxy({
-    setTransform(...args){transforms.push(args)},
-    fillText(s){labels.push(String(s))},measureText(s){return {width:String(s).length*16}},
+    setTransform(...args){transforms.push(args);frames.push([])},
+    fillText(s,x,y){
+      assert(Number.isFinite(x)&&Number.isFinite(y),'invalid text location for '+s)
+      labels.push(String(s));frames.at(-1).push(String(s))
+    },
+    fillRect(x,y,w,h){rectangles.push([x,y,w,h])},
+    measureText(s){return {width:String(s).length*16}},
     createLinearGradient(){return {addColorStop(){}}}
   },{get:(target,k)=>target[k]??(()=>{})})
   globalThis.document={createElement:()=>({getContext:()=>ctx})}
@@ -127,26 +145,47 @@ test('all exported displays paint and update, including shared panel names on th
     for(const key of ['navigation','sensor','operations','RELIEF HELM','LOOP P'])panels.push({screen:'panel/'+key,system:'relief'})
     for(const key of ['BRIDGE DC','COMMAND NET'])panels.push({screen:'panel/'+key,system:'deck'})
     for(const {screen,system} of panels){
-      labels.length=transforms.length=0
+      labels.length=transforms.length=frames.length=rectangles.length=0
       const id=screen.slice(6)
       const tex=instrument(id,system)
       const wide=desks.includes(id)
       const main=wide&&system!=='relief'
       assert.deepEqual([tex.image.width,tex.image.height],main?[2160,800]:[wide?1350:1110,500],screen)
+      const w=drawingWidth(id,main,wide),pixels=tex.image.width,lines=tex.image.height
+      const transform=n=>[pixels*n/w,0,0,lines*n/500,0,0]
+      assert.equal(tex.userData.aspect,w/500,screen)
+      assert.deepEqual(transforms,[transform(1)],screen)
+      assert.deepEqual(rectangles[0],[0,0,w,500],screen)
       const state={order:{...readOrder(),posture:'intercept',station:'trail',load:'full',outage:true},
         pose:{picketP:1,forward:1,battery:.43},instruments:{heading:359,pitch:12,bank:-17}}
       tex.updateWatch?.(state)
       const stamp=tex.version
+      const paints=transforms.length
       tex.updateWatch?.(state)
       assert.equal(tex.version,stamp,screen)
-      if(main)assert.deepEqual(transforms,[[1.6,0,0,1.6,0,0],[1.6,0,0,1.6,0,0]],screen)
+      assert.equal(transforms.length,paints,screen+' must not repaint unchanged data')
+      if(main)assert.deepEqual(transforms,[transform(1),transform(1)],screen)
+      for(const frame of frames)assert.ok(frame.length>2&&!frame.some(s=>/NaN|undefined|Infinity/.test(s)),screen)
       assert.ok(labels.length>2&&!labels.some(s=>/NaN|undefined/.test(s)),screen)
       if(screen==='panel/captain'){
-        for(const label of ['PROP FLOOR','ROD FLOOR','25 m / DIV','100 m / DIV'])assert.ok(labels.includes(label),label)
+        assert.equal(floor.propellant,240)
+        for(const [frame,order,step] of [[frames[0],{},25],[frames[1],state.order,100]]){
+          const r=project(order)
+          const i=frame.indexOf('RETURN PROPELLANT')
+          assert.ok(i>=0)
+          assert.deepEqual(frame.slice(i,i+6),['RETURN PROPELLANT',r.left.toFixed(1)+' / 240 t floor',
+            'RETURN DIAMOND',r.diamond.toFixed(3)+' kg','ROD FLOOR',(r.usable*.2).toFixed(3)+' kg'])
+          assert.ok(frame.includes(step+' m/div'))
+          const last=frame.indexOf(3*step+' m')
+          assert.ok(last>=2)
+          assert.deepEqual(frame.slice(last-2,last+1),[String(step),String(2*step),3*step+' m'])
+        }
         for(const [order,status] of [[{},'STANDBY'],[{hold:true},'HOLD'],[{officer:'Relief'},'LOCKED'],[{crew:8},'LOCKED']]){
           labels.length=0
           tex.updateWatch({order})
-          assert.ok(labels.includes('LR RELEASE  /  '+status))
+          const i=labels.indexOf('LR RELEASE')
+          assert.ok(i>=0)
+          assert.equal(labels[i+1],status)
         }
       }
       if(screen==='panel/WATCH'){
@@ -155,16 +194,25 @@ test('all exported displays paint and update, including shared panel names on th
         assert.ok(labels.some(s=>s.includes('FIVE PLACES')))
       }
       if(screen==='panel/operations'){
-        assert.ok(labels.includes('43%'))
+        const frame=frames.at(-1),i=frame.indexOf('MOUNT TRAVEL')
+        assert.ok(i>=0)
+        assert.deepEqual(frame.slice(i,i+3),['MOUNT TRAVEL','43','%'])
+        assert.ok(rectangles.some(([x,y,w,h])=>x===34&&y===174&&w===129&&h===5))
         assert.equal(labels.includes('STRIKE'),system!=='relief')
         assert.equal(labels.includes('CLOSE DEFENCE'),system==='relief')
       }
       if(screen==='panel/RELIEF HELM'){
-        assert.ok(labels.includes('THRUST')&&labels.includes('PROP'))
-        assert.ok(labels.some(s=>s.includes('OVERLOAD')&&s.includes('HEAT')))
+        const r=project(state.order)
+        const frame=frames.at(-1),i=frame.indexOf('PROPELLANT')
+        assert.ok(i>=0)
+        assert.deepEqual(frame.slice(i,i+3),['PROPELLANT',r.left.toFixed(1),'t'])
+        assert.ok(frame.includes('PLAN   ·   SHIFT THRUST, RETURN PROPELLANT'))
+        assert.ok(r.spare<0)
+        assert.ok(frame.includes('Bus '+r.power.toLocaleString('en-US')+' GW · overload'))
+        assert.ok(frame.includes('HEAT  '+state.order.heat+'%'))
         state.order.heat=90
         tex.updateWatch(state)
-        assert.ok(tex.version>stamp&&labels.some(s=>s.includes('90%')))
+        assert.ok(tex.version>stamp&&frames.at(-1).includes('HEAT  90%'))
       }
       if(screen==='panel/BRIDGE DC'||screen==='panel/LOOP P'){
         assert.ok(labels.some(s=>s.includes('ISOLATED')))
@@ -177,6 +225,24 @@ test('all exported displays paint and update, including shared panel names on th
         state.order.officer='Okoro'
         tex.updateWatch(state)
         assert.ok(tex.version>stamp&&labels.includes('OKORO'))
+      }
+      if(tex.updateWatch){
+        tex.updateWatch(state)
+        const expected=frames.at(-1)
+        const base=tex.version
+        const feed=/^FEED [1-7]$/.test(id)
+        const normal=feed?1.5:1,best=feed?2:1.5
+        for(const n of [best,normal]){
+          const before=transforms.length
+          const high=n===best
+          tex.updateWatch({...state,high})
+          assert.deepEqual([tex.image.width,tex.image.height],[pixels*n,lines*n],screen)
+          assert.deepEqual(transforms.at(-1),transform(n),screen)
+          assert.deepEqual(frames.at(-1),expected,screen)
+          tex.updateWatch({...state,high})
+          assert.equal(transforms.length,before+1,screen)
+          assert.equal(tex.version,base+(high?1:2),screen)
+        }
       }
       tex.dispose()
     }

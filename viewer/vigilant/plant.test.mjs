@@ -37,7 +37,7 @@ for(const [id,tonnes] of [['B2P','106.39'],['B7P','29.50']]){
    assert.deepEqual(o.stock,{...fullStock,[id]:0})
    const plate=reading('FEED '+id[1],s)
    assert.equal(plate.stock[id[1]-1][0],0)
-   near(plate.stock[id[1]-1][1],+fullStock[id.slice(0,-1)+'S'].toFixed(3))
+   near(plate.stock[id[1]-1][1],fullStock[id.slice(0,-1)+'S'])
    for(const key of ['pilot','reliefFlight']){
      const r=reading(key,s)
      assert.equal(r.left,o.propellant.toFixed(1))

@@ -3,25 +3,39 @@ import {bridgeControls,bridgeHit} from './bridge-layout.js'
 
 // A mouse move must never raycast the whole ship. The packed Bridge
 // assembly uses deck coordinates. Bound short consecutive runs of faces
-// once, allowing for key travel, the moving lever and rotating pointers.
+// once, allowing for key travel, the leaning stick and rotating pointers.
 // Keep the original vertices so hover follows the same solids as clicks.
 export function bridgeProbe(meshes){
- const spans=[],screens=[],a=new Vector3(),b=new Vector3(),c=new Vector3(),p=new Vector3()
+ const spans=[],occluders=[],a=new Vector3(),b=new Vector3(),c=new Vector3(),p=new Vector3()
  const step=3*64
+ // The throttle moves further than any other part. Stretch only the bounds
+ // around its exported position, from the Coast stop to the forward stop.
+ const levers=bridgeControls.filter(k=>k.sweep).map(k=>({
+   rest:new Vector3(...k.point),travel:new Vector3(-k.s*k.sweep,0,-k.c*k.sweep)}))
  for(const mesh of meshes){
    const tags=mesh.userData.info
    if(tags.system!=='consoles'){
-     if(tags.screen?.startsWith('panel/')&&tags.system==='deck')screens.push(mesh)
+     if(tags.screen?.startsWith('panel/')&&tags.system==='deck')occluders.push(mesh)
+     continue
+   }
+   // Fitted seat parts have local transforms and may share a non-indexed
+   // die. Test their real world surfaces for occlusion like the screens.
+   if(!mesh.geometry.index||mesh.userData.seatTrim){
+     occluders.push(mesh)
      continue
    }
    const {position}=mesh.geometry.attributes,index=mesh.geometry.index.array
    for(let i=0;i<index.length;i+=step){
      const end=Math.min(i+step,index.length),box=new Box3()
      for(let j=i;j<end;j++)box.expandByPoint(a.fromBufferAttribute(position,index[j]))
+     for(const {rest,travel} of levers)if(box.distanceToPoint(rest)<.11){
+       a.copy(box.min).add(travel);b.copy(box.max).add(travel)
+       box.expandByPoint(a).expandByPoint(b)
+     }
      spans.push({box:box.expandByScalar(.042),position,index,start:i,end,mesh})
    }
  }
- const targets=bridgeControls.map(k=>({point:new Vector3(...k.point),r2:k.w**2+k.t**2+k.d**2}))
+ const targets=bridgeControls.map(k=>({point:new Vector3(...k.point),r2:k.w**2+k.t**2+(k.d+(k.sweep||0))**2}))
  const probe=new Raycaster()
  return (camera,x,y)=>{
    probe.setFromCamera({x,y},camera)
@@ -44,7 +58,7 @@ export function bridgeProbe(meshes){
    }
    if(!control)return
    probe.far=Math.sqrt(near)
-   if(!probe.intersectObjects(screens,false).length)return control
+   if(!probe.intersectObjects(occluders,false).length)return control
  }
 }
 
@@ -63,6 +77,7 @@ const pointers={left:cursor(true),right:cursor(false),press:'pointer'}
 export function bridgePointer(canvas,camera,state,on,hit){
  const hint=document.querySelector('#bridge-hover')
  const guide=document.querySelector('#bridge-dial')
+ const podAxis=bridgeControls.find(k=>k.id==='captain.thrust.COAST').point[0]
  const point=new Vector3()
  const center=k=>(1+point.fromArray(k.point).project(camera).x)*canvas.clientWidth/2
  const side=(k,x,shift)=>direction(k,x,k.kind==='dial'?center(k):0,shift)
@@ -85,9 +100,10 @@ export function bridgePointer(canvas,camera,state,on,hit){
    const edge=point.fromArray(active.point)
    edge.x+=active.w*active.c;edge.z-=active.w*active.s
    const radius=Math.abs((1+edge.project(camera).x)*canvas.clientWidth/2-x)
-   const pod=active.area==='voice'||active.area==='tactical'
-   const cy=y+radius*(pod?.36:.30)
-   guide.style.cssText='left:'+x+'px;top:'+cy+'px;width:'+radius*(pod?1.36:1.12)+'px'
+   // All fourteen grips are 42 mm across the flange. Scale the arrows to
+   // the grip, since the desk and arm index rings have different margins.
+   const scale=radius/active.w
+   guide.style.cssText='left:'+x+'px;top:'+(y+.011*scale)+'px;width:'+.042*scale+'px'
  }
  function show(k,x,y,shift){
    if(!k)return clear()
@@ -100,6 +116,17 @@ export function bridgePointer(canvas,camera,state,on,hit){
      const name=k.label==='ENGINE'?(state.os.drive.run?'Stop engines':'Start engines'):k.label
      hint.textContent=name+(dial?' · Turn '+turn:'')
      hint.hidden=false
+   }
+   // Project the outer edge of the thrust pod at the key's depth. A hint
+   // above MORE obscures the scale on a short screen and INCR on a tall one.
+   if(k.area==='thrust'&&state.controls==='thrust'){
+     const edge=point.set(podAxis-.055,k.point[1],k.point[2]).project(camera)
+     const left=(1+edge.x)*canvas.clientWidth/2-8
+     if(left>=hint.offsetWidth+6){
+       hint.style.left=(left-hint.offsetWidth/2)+'px'
+       hint.style.top=(y-hint.offsetHeight/2)+'px'
+       return
+     }
    }
    hint.style.left=Math.max(85,Math.min(innerWidth-85,x))+'px'
    const top=k===active?guide.getBoundingClientRect().top:y

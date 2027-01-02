@@ -7,6 +7,9 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import spec from './ship.json' with {type:'json'}
 import {chairs} from './stations.js'
 import {cameras,portrait} from './framing.js'
+import {flightControls} from '../control/flight.js'
+import {createSCS} from './scs.js'
+import {readOrder} from './orders.js'
 import {systems} from './systems.js'
 import {bindMachinery} from './machinery.js'
 import {stopPoint} from './drive-stop.js'
@@ -106,18 +109,82 @@ test('port STOP can be seen and reached past a loaded climber with a gloved arm 
  }
  const shoulder=new Vector3(-.505,spec.deck+1.46,71.39)
  assert.ok(shoulder.distanceTo(pad)<.62)
+ const eyes=[new Vector3(...camera.eye),new Vector3(-.65,spec.deck+1.62,71.34),shoulder]
+ // Test the gloved reach envelope separately from the moving contact.
+ // All 16 perimeter rays must clear the climber and the ship up to the cap.
  const glove=.065
- for(const eye of [new Vector3(...camera.eye),new Vector3(-.65,spec.deck+1.62,71.34),shoulder]){
-   for(let step=0;step<16;step++){
-     const a=step*Math.PI/8
-     const shift=eye===shoulder?new Vector3(glove*Math.cos(a),glove*Math.sin(a),0):new Vector3()
-     const begin=eye.clone().add(shift),end=pad.clone().add(shift)
-     const ray=new Raycaster(begin,end.clone().sub(begin).normalize())
-     assert.ok(!ray.ray.intersectsBox(climber))
-     const hit=first(begin,end)
-     assert.equal(hit?.object.name,'Port emergency stop','first surface '+hit?.object.name+' '+hit?.point.toArray())
-     assert.equal(model.pick(hit.point,hit.object.userData.info),'stop')
-     if(eye!==shoulder)break
-   }
+ for(let step=0;step<16;step++){
+   const a=step*Math.PI/8,shift=new Vector3(glove*Math.cos(a),glove*Math.sin(a),0)
+   const begin=shoulder.clone().add(shift),end=pad.clone().add(shift)
+   const ray=new Raycaster(begin,end.clone().sub(begin).normalize())
+   assert.ok(!ray.ray.intersectsBox(climber))
+   const hit=first(begin,end)
+   assert.ok(!hit||hit.point.z>=z-.0005,'blocked glove at '+step+' by '+hit?.object.name)
+   if(hit)assert.notEqual(model.pick(hit.point,hit.object.userData.info),'stop','glove perimeter at '+step)
  }
+ for(const eye of eyes){
+   const ray=new Raycaster(eye,pad.clone().sub(eye).normalize())
+   assert.ok(!ray.ray.intersectsBox(climber))
+   const hit=first(eye,pad)
+   assert.equal(hit?.object.name,'Port emergency stop','first surface '+hit?.object.name+' '+hit?.point.toArray())
+   assert.equal(model.pick(hit.point,hit.object.userData.info),'stop')
+ }
+})
+test('the drive cap alone cuts a real burn, stays safe on repeat and rises on a deliberate restart',()=>{
+ const [x,h,z]=stopPoint
+ const state={zone:'deck',mode:'walk',pose:{},environment:'earth',position:cameras.drivewatch.eye,order:readOrder(),eva:{suit:0,locked:false,pressure:101}}
+ const sys=systems(state);sys.configure('earth')
+ const {os,command,tick}=createSCS(state,[],sys,flightControls(state))
+ const control=scene.getObjectByName('Port emergency stop')
+ assert.ok(control)
+ function issue(action){
+   assert.equal(command(action),'',action)
+   sys.tick(0);tick(0);model.update(state);scene.updateMatrixWorld()
+   assert.ok(control.visible)
+ }
+ function probe(u,v){
+   const eye=new Vector3(x-u/1000,spec.deck+h+v/1000,z-.2)
+   const [hit]=new Raycaster(eye,new Vector3(0,0,1),0,.3).intersectObject(control)
+   assert.ok(hit,'No contact at '+[u,v])
+   const action=model.pick(hit.point,hit.object.userData.info)
+   const depth=1000*(hit.point.z-z)
+   return {action,depth,u:hit.uv.x}
+ }
+ function checkCap(){
+   const center=probe(0,0)
+   assert.equal(center.action,'stop')
+   for(let i=0;i<16;i++){
+     const x=Math.cos(i*Math.PI/8),y=Math.sin(i*Math.PI/8)
+     assert.equal(probe(28*x,28*y).action,'stop','cap at '+i)
+     assert.equal(probe(33*x,33*y).action,'','guard at '+i)
+   }
+   for(const side of [-1,1]){
+     assert.equal(probe(side*37.75,0).action,'','bezel socket')
+     for(const y of [-38.57,38.57])assert.equal(probe(side*45,y).action,'','mounting screw')
+     // Probe the visible portion of each lens below its engraved label.
+     const lens=probe(side*5,-38.5)
+     assert.equal(lens.action,'','indicator')
+     const {data,width}=control.material.emissiveMap.image
+     const i=4*Math.floor(lens.u*width),[r,g,b]=data.slice(i,i+3)
+     if((side<0)===os.drive.run)assert.ok(side<0?r>g&&g>b:g>b&&b>r,'RUN amber, SAFE teal')
+     else assert.equal(r+g+b,0,'opposite indicator is out')
+   }
+   return center
+ }
+ issue('thrust:1')
+ assert.ok(os.drive.thrust>0&&os.drive.flow>0&&os.drive.power>0)
+ const live=checkCap()
+ assert.ok(Math.abs(probe(22,0).depth)<.01,'stopPoint lies on the raised cap face')
+ issue(live.action)
+ assert.equal(os.drive.run,false)
+ const safe=checkCap()
+ assert.ok(Math.abs(safe.depth-live.depth-3)<.01,'3 mm latch travel')
+ issue(safe.action)
+ assert.equal(os.drive.run,false)
+ assert.equal(probe(0,0).depth,safe.depth)
+ assert.deepEqual([os.drive.setting,os.drive.g,os.drive.thrust,os.drive.flow,os.drive.power],[0,0,0,0,0])
+ issue('engine')
+ assert.equal(os.drive.run,true)
+ assert.equal(os.drive.setting,0)
+ assert.equal(checkCap().depth,live.depth)
 })

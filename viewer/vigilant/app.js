@@ -8,7 +8,8 @@ import {chairs} from './stations.js'
 import {PerspectiveCamera,Vector3,MathUtils} from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {controls} from './interface.js'
-import {viewLocation,linkLocation,replacementView,moored} from './locations.js'
+import {viewLocation,linkLocation,replacementView,moored,longShot,closeShot} from './locations.js'
+import {legs,stopHold} from './patrol.js'
 import {flightControls} from '../control/flight.js'
 import {vigilantSound} from './sound.js'
 import bank from '../sound/intrepid.mp3'
@@ -31,7 +32,7 @@ const camera=new PerspectiveCamera(42,1,.035,4200)
 camera.rotation.order='YXZ'
 const orbit=new OrbitControls(camera,canvas)
 orbit.minDistance=.17;orbit.maxDistance=980;orbit.autoRotateSpeed=.61
-const s={order:readOrder(),pose:{},position:[0,0,0],heading:0,environment:'earth',mode:'orbit',zone:'deck',high:false}
+const s={order:readOrder(),pose:{},position:[0,0,0],heading:0,environment:'earth',mode:'orbit',zone:'deck',high:false,patrol:0}
 const sys=systems(s),g=sys.g,flight=flightControls(s),keys=new Set()
 const scs=createSCS(s,fixtures,sys,flight),eva=createEva(s,sys,camera)
 const ui=controls(document.querySelector('#ui'),canvas,s,on,act)
@@ -39,6 +40,9 @@ const sound=vigilantSound(s,bank,document,on)
 const live=()=>s.mode==='walk'&&!s.chase
 const validTank=new Set(Object.values(spec.groups).map(t=>t.tank).filter(Boolean))
 let rig,frame,stick=[0,0],pointer,previous=0,refresh=0,ready=false
+// The lens as last set for the open panel and the long shot, and the distance
+// at which that shot was framed.
+let lastMargin=0,lastOffset,lastLean=0,framed=1
 const mouse=bridgePointer(canvas,camera,s,on,(x,y)=>ready&&!ui.busy()?rig.bridgeTarget(x,y):null)
 let handledHash=location.hash
 let previousPanel=history.state?.panel,adjusted=false
@@ -57,6 +61,7 @@ function updateHash(){
  if(s.seat)q.set('seat',s.seat.id)
  if(s.chase)q.set('chase','1')
  if(s.controls)q.set('controls',s.controls)
+ if(s.patrol)q.set('patrol',s.patrol)
  writeOrder(q,s.order)
  const active=s.gates.filter(a=>(a.open||a.pending)&&a.id!=='gear'&&a.id!=='scoops'&&!(s.eva.locked&&a.id==='dock')).map(a=>a.id)
  if(active.length)q.set('open',active.join(','))
@@ -95,7 +100,11 @@ function scaleDistance(){
 function narrow(){
  if(camera.aspect>=1||s.start||s.chase||s.id==='escort'&&s.order.station!=='starboard')return
  if(s.seat)return s.id==='plot'?undefined:s.seat.portrait
- return s.outside?s.view.portrait:portrait[s.id]
+ return s.outside||s.view.scenic?s.view.portrait:portrait[s.id]
+}
+// Where a long shot holds the hull, as fractions of the half frame.
+function shotOffset(){
+ return s.view?.scenic&&!live()?(narrow()||s.view).offset:undefined
 }
 function fitLens(){
  // Portrait close-ups need the full working face in frame. Keep the eye
@@ -133,6 +142,9 @@ function frameView(mission=false){
  }
  camera.aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
  adjusted=false
+ // Drop the lens shift before anything projects through the new view. The
+ // loop restores the margin of a panel that is still open.
+ if(lastLean){lastLean=0;lastMargin=-1;camera.clearViewOffset()}
  if(s.controls&&s.seat&&!s.chase&&frameControls(camera,s.seat.id,s.controls)){
    orbit.enabled=orbit.autoRotate=s.spin=false
    return
@@ -147,7 +159,8 @@ function frameView(mission=false){
    if(scaleDistance())camera.position.sub(orbit.target).multiplyScalar(factor).add(orbit.target)
  }
  camera.lookAt(orbit.target)
- orbit.maxDistance=Math.max(980,camera.position.distanceTo(orbit.target))
+ framed=camera.position.distanceTo(orbit.target)
+ orbit.maxDistance=Math.max(980,framed)
  camera.near=live()?.025:.07;fitLens()
  orbit.enabled=!live();orbit.autoRotate=false
  if(orbit.enabled)orbit.update()
@@ -159,6 +172,12 @@ function configure(env,reset,open,options){
  // In the comparison camera the offset positions the second model even
  // when the location requires stowing all operational equipment.
  if(s.missionStowed&&s.id!=='escort')s.order.station='solo'
+}
+const warpHold='Recover the pickets and sled and stow the battery and covers before warp.'
+// A long shot or a patrol stop may leave a place only when Location could.
+function clearance(env){
+ if(env===s.environment)return ''
+ return scs.permitted(env)||(env==='warp'&&readiness(g).active?warpHold:'')
 }
 function choose(id,options={}){
  if(s.eva.locked)return ui.notify('Complete the EVA cycle before changing views')
@@ -187,11 +206,13 @@ function choose(id,options={}){
  s.controls=options.controls||''
  s.chase=!!(s.seat&&options.chase&&!moored(env))
  frameView(options.keepPanel);sync()
- const open=(options.open??(start?start.open:v.open)??[]).filter(id=>!options.shut?.includes(id))
- const touchdown=v.id==='landed'&&!s.landed&&!options.reset
+ // A patrol stop borrows the camera and leaves the hardware as it stands.
+ const pose=options.keepPose?undefined:v.open
+ const open=(options.open??(start?start.open:pose)??[]).filter(id=>!options.shut?.includes(id))
+ const touchdown=(v.id==='landed'||v.id===longShot('berth'))&&!s.landed&&!options.reset
  s.landing=false
  // Explicit presets restore their documented service pose, normal camera changes preserve the doors.
- configure(env,!!options.reset||!!start||!!v.open||v.id==='ride',open,{
+ configure(env,!!options.reset||!!start||!!pose||v.id==='ride',open,{
    keepMission:!options.reset,restoring:!!options.open,camera:!options.open
  })
  if(touchdown){s.landing=true;g.gear.progress=0;sys.tick(0)}
@@ -210,6 +231,7 @@ function restore(hash=location.hash){
  if(reason){history.replaceState({},'',handledHash);return ui.notify(reason)}
  flight.reset()
  handledHash=location.hash
+ s.patrol=legs[p.get('patrol')-1]?Number(p.get('patrol')):0
  s.order=restoreConn(s,readOrder(p))
  if(s.order.lost)rememberLoss(true)
  s.order.lost=missing()||s.order.lost
@@ -331,7 +353,7 @@ function act(type,value){
      if(value===s.environment)return
      if(scs.permitted(value))return ui.notify(scs.permitted(value))
      if(value==='warp'&&readiness(g).active){
-       ui.close();return ui.notify('Recover the pickets and sled and stow the battery and covers before warp.')
+       ui.close();return ui.notify(warpHold)
      }
      const id=replacementView(s,value)
      if(id)return choose(id,{env:value})
@@ -340,6 +362,27 @@ function act(type,value){
      if(s.chase&&moored(value)){s.chase=false;frameView()}
      configure(value,false,[],{keepMission:true})
      return refreshUI()
+   }
+   case 'longShot':{
+     // A named place opens its wide camera. Without one, step back from the
+     // present view or in again from the long shot.
+     const env=value||s.environment,reason=clearance(env)
+     if(reason)return ui.notify(reason)
+     return choose(value||!s.view.scenic?longShot(env):closeShot(env),{env})
+   }
+   case 'patrol':{
+     const leg=legs[value-1]
+     if(!leg){s.patrol=0;break}
+     const reason=stopHold(s,leg)||clearance(leg.env)
+     if(reason)return ui.notify(reason)
+     // A route through the ship can still be refused. Keep the strip on the
+     // stop the viewer has reached.
+     const reached=s.patrol
+     s.patrol=value
+     choose(leg.view,{env:leg.env,keepPose:true})
+     if(s.id===leg.view&&s.environment===leg.env)return
+     s.patrol=reached
+     break
    }
    case 'reset':
      flight.reset()
@@ -528,6 +571,9 @@ on(canvas,'pointerup',e=>{
      }
      act('hardware',{control,dir})
    }else if(s.controls){pointer=null;return}
+   // In a long shot the whole deck fits under a fingertip. A tap on the hull
+   // closes in and never works the cover or mount that happens to be there.
+   else if(s.view.scenic){if(hit)act('longShot')}
    else if(hit?.action)act('operate',hit.action)
    else if(hit?.suit&&live())act('operate','suit:'+hit.suit)
    else if(hit?.screen&&live())ui.instrument(hit.screen)
@@ -564,27 +610,34 @@ on(window,'resize',()=>{
    const resizeFactor=Math.max(1,limit/aspect)/Math.max(1,limit/camera.aspect)
    camera.position.sub(orbit.target).multiplyScalar(resizeFactor).add(orbit.target)
    orbit.maxDistance=Math.max(980,camera.position.distanceTo(orbit.target))
+   framed*=resizeFactor
  }
  camera.aspect=aspect;fitLens()
 })
-let lastMargin=0
 function loop(time){
  const dt=Math.min(.16,Math.max(0,(time-previous)/1000));previous=time
  const paused=ui.busy()
  if(paused){keys.clear();flight.release();mouse.clear()}
  if(orbit.enabled){
     orbit.update(dt)
-    const near=MathUtils.clamp(camera.position.distanceTo(orbit.target)*.003,.026,.54)
+    const reach=camera.position.distanceTo(orbit.target)
+    // A long shot in open space sees the hull from up to 900 m. Push the near
+    // plane out with it, or her markings fight the plates beneath them.
+    const near=s.view.scenic&&!moored(s.environment)?MathUtils.clamp(reach*.01,.026,8):MathUtils.clamp(reach*.003,.026,.54)
     if(Math.abs(near-camera.near)>.003){camera.near=near;camera.updateProjectionMatrix()}
  }
  // Shift the exterior into the unobscured part of the viewport. Keep
  // orbit controls, projection and pointer picking on the same camera.
- const margin=ui.missionWidth()
- if(margin!==lastMargin){
-   lastMargin=margin
+ // A long shot holds the ship off centre in the same way, so she remains the
+ // pivot. The shift eases out on approach and a close view ends centred.
+ const margin=ui.missionWidth(),offset=shotOffset()
+ const lean=offset?MathUtils.clamp(2*camera.position.distanceTo(orbit.target)/framed-.7,0,1):0
+ if(margin!==lastMargin||offset!==lastOffset||lean!==lastLean){
+   lastMargin=margin;lastOffset=offset;lastLean=lean
    const w=canvas.clientWidth,h=canvas.clientHeight
    camera.zoom=margin?Math.max(.62,(w-margin)/w):1
-   if(margin)camera.setViewOffset(w,h,margin/2,0,w,h)
+   if(margin||lean)camera.setViewOffset(w,h,
+     (margin-(lean?offset[0]*lean*(w-margin):0))/2,lean?offset[1]*lean*h/2:0,w,h)
    else camera.clearViewOffset()
  }
  if(s.climbing?.detached)advanceWorker(dt)
@@ -598,7 +651,8 @@ on(window,'pagehide',e=>{
  if(e.persisted)return
  cancelAnimationFrame(frame);abort.abort();ui.dispose();sound.dispose();orbit.dispose();rig?.dispose()
 })
-stage(canvas,s,camera,ui.progress).then(scene=>{
+stage(canvas,s,camera,ui.progress).then(async scene=>{
  rig=scene;ui.progress(100);ready=true;restore()
- loop(performance.now());ui.ready()
+ if(s.landed)await rig.ensureYard()
+ if(!abort.signal.aborted){loop(performance.now());ui.ready()}
 }).catch(e=>{console.error(e);ui.fail(e)})

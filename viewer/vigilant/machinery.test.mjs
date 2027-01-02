@@ -15,8 +15,9 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
  const {update,pick}=bindMachinery(scene,spec,list=>{links=list})
  // A repacked asset must leave no empty controls, torn faces or vertices
  // that would receive conflicting poses. Test the actual shipping GLB.
- assert.equal(links.length,822+Number(!!spec.sampleValve),'review SCS mechanical coverage after a refit')
- const covered=new Map()
+ assert.equal(links.length,920,'review SCS mechanical coverage after a refit')
+ assert.equal(links.filter(l=>l.sweep).length,234,'review animated mechanical throws after a refit')
+ const covered=new Map(),materials=new Map()
  for(const link of links){
    assert.ok(link.groups.length,'missing geometry at '+[link.x,link.y,link.z].join(','))
    for(const {p,indices} of link.groups){
@@ -29,6 +30,7 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
    }
  }
  scene.traverse(mesh=>{
+   if(mesh.geometry)materials.set(mesh.geometry.attributes.position,mesh.material.name)
    const v=covered.get(mesh.geometry?.attributes.position)
    if(!v)return
    const a=mesh.geometry.index.array
@@ -42,26 +44,33 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
    const [x,y,z]=spec.hull.find(f=>f.station===a.id).accessPoint
    const dx=Math.sign(a.target[0]-x),dz=Math.sign(a.target[2]-z)
    const point=(u,h,w)=>[x+dx*w+dz*u,y+h,z+dz*w-dx*u]
-   assert.equal(hit('stations',point(0,.006,.119)),'service:'+a.id)
+   assert.equal(hit('stations',point(0,.006,.131)),'service:'+a.id)
+   for(const v of [-.042,.069])assert.equal(hit('stations',point(0,v,.098)),'panel:'+a.id)
    for(const u of [-.15,-.038,.038,.15])assert.equal(hit('stations',point(u,.006,.12)),'panel:'+a.id)
    assert.equal(hit('stations',a.target),'panel:'+a.id)
  }
  const d1=spec.deck,d2=spec.levels.service.deck,d3=spec.levels.upper.deck
  assert.equal(hit('deck',[-.122,d1+1.51,71.816]),'engine')
  assert.equal(hit('deck',[.09,d1+1.51,71.816]),'panel:drive')
- assert.equal(hit('deck',[-3.79,d1+1.37,33.98]),'feed:B1P')
- assert.equal(hit('serviceDeck',[1.545,d2+.44,50.733]),'feed:B1S')
- assert.equal(hit('serviceDeck',[-1.79,d2+.72,61.846]),'air')
- assert.equal(hit('serviceDeck',[1.79,d2+.72,61.846]),'recovery')
+ assert.equal(hit('deck',[-3.79,d1+1.37,33.98]),'panel:power')
+ assert.equal(hit('deck',[-3.709,d1+1.238,33.54]),'feed:B1P')
+ assert.equal(hit('serviceDeck',[1.545,d2+.44,50.733]),'panel:power')
+ assert.equal(hit('serviceDeck',[1.735,d2+.613,50.748]),'feed:B1S')
+ for(const [d,action] of [[-1,'air'],[1,'recovery']]){
+   assert.equal(hit('serviceDeck',[d*1.79,d2+.72,61.846]),'panel:water')
+   assert.equal(hit('serviceDeck',[d*1.79+.095,d2+.716,61.914]),action)
+ }
  const [sx,sy,sz]=spec.sampleValve.hub
- assert.equal(hit('serviceDeck',[sx,sy+.07,sz]),'sample')
- assert.notEqual(hit('serviceDeck',[sx+.07,sy,sz]),'sample')
+ assert.equal(hit('serviceDeck',[sx+.115,sy,sz+.015]),'sample')
+ assert.equal(hit('serviceDeck',[sx,sy-.115,sz+.015]),'panel:water')
+ assert.equal(hit('serviceDeck',[sx,sy+.07,sz]),'panel:water')
  for(const side of ['P','S']){
    const {center:[x,y,z],stroke}=spec.levels.service.cartridges[side]
    const tag=Object.values(spec.groups).find(g=>g.cartridge===side)
    for(const ds of [0,stroke])assert.equal(pick({x,y,z:z+ds},tag),'filter:'+side)
  }
- assert.equal(hit('upper',[-.849,d3+1.28,45]),'feed:B6P')
+ assert.equal(hit('upper',[-.849,d3+1.28,45]),'panel:power')
+ assert.equal(hit('upper',[-.826,d3+1.271,44.575]),'feed:B6P')
  assert.equal(hit('upper',[.787,d3+1,47.5]),'panel:svcforwardS')
  const pose=Object.fromEntries(Object.keys(spec.gates).map(k=>[k,0]))
  const os={isolated:{},alert:'',air:true,supply:true,sample:true,recovery:true,propellant:1200,heat:20,
@@ -75,8 +84,9 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
  assert.equal(handle.last,0)
  os.sample=false;update(s)
  assert.equal(handle.last,1)
- assert.equal(hit('serviceDeck',[sx+.07,sy,sz]),'sample')
- assert.notEqual(hit('serviceDeck',[sx,sy+.07,sz]),'sample')
+ assert.equal(hit('serviceDeck',[sx,sy-.115,sz+.015]),'sample')
+ assert.equal(hit('serviceDeck',[sx+.115,sy,sz+.015]),'panel:water')
+ assert.equal(hit('serviceDeck',[sx,sy+.07,sz]),'panel:water')
  os.sample=true;update(s)
  assert.equal(handle.last,0)
  // Verify registration over the baked numbers on every original bezel.
@@ -85,42 +95,48 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
    const mesh=root.getObjectByName('Full-scale meters')
    if(!mesh)continue
    meters.push(mesh)
-   const ink=root.children.find(m=>m.material?.name==='Deck | ink').geometry.attributes.position
+   const well=root.children.find(m=>m.material?.name==='Deck | seam').geometry.attributes.position
    const {position:p,uv}=mesh.geometry.attributes
    assert.ok(uv.array.every(Number.isFinite))
    const deck=spec.groups[root.name].system==='deck'
-   const dials=p.count-(deck?8*4:0)
-   assert.equal(dials%25,0,'every dial has 25 vertices')
+   const faces=(p.count-(deck?8*4:0))/38
+   assert.ok(Number.isInteger(faces)&&faces>0,'25 face, nine hub and four needle vertices per gauge')
+   const dials=faces*25,hubs=dials+(deck?8*4:0)
+   const rim=root.getObjectByName('Full-scale meter rims')
+   assert.equal(rim.geometry.attributes.position.count,faces*32*5)
+   assert.equal(rim.visible,mesh.visible)
+   assert.ok(p.array.every(Number.isFinite))
    if(deck){
      let i=dials
-     for(const d of [-1,1])for(const station of [41.06,54.41,58.92]){
-       for(const v of [-1,1])for(const u of [-1,1]){
-         assert.ok(Math.abs(p.getX(i)-d*.872)<.001)
-         assert.ok(Math.abs(p.getY(i)-d1-1.433-v*.041)<.001)
-         assert.ok(Math.abs(p.getZ(i)-station-d*u*.338)<.001)
-         assert.ok(uv.getY(i)>1/11&&uv.getY(i)<2/11&&uv.getX(i)>.2,'legend outside dial atlas cells')
-         i++
+     for(const d of [-1,1]){
+       const plate=(x,y,z,h,w,right,top,bottom)=>{
+         for(const v of [-1,1])for(const u of [-1,1]){
+           assert.ok(Math.abs(p.getX(i)-d*x)<.001)
+           assert.ok(Math.abs(p.getY(i)-d1-y-v*h)<.001)
+           assert.ok(Math.abs(p.getZ(i)-z-d*u*w)<.001)
+           assert.equal(uv.getX(i),(u<0?0:right)/512)
+           assert.equal(uv.getY(i),1-(v<0?bottom:top)/512)
+           i++
+         }
        }
+       for(const z of [41.06,54.41,58.92])plate(.872,1.433,z,.041,.338,512,259,317)
+       plate(3.830,1.125,33.98,.044,.192,292,323,381)
      }
-     for(const d of [-1,1])for(const v of [-1,1])for(const u of [-1,1]){
-       assert.ok(Math.abs(p.getX(i)-d*3.766)<.001)
-       assert.ok(Math.abs(p.getY(i)-d1-1.238-v*.044)<.001)
-       assert.ok(Math.abs(p.getZ(i)-33.98-d*u*.192)<.001)
-       assert.ok(uv.getY(i)<1/11,'B1 legend uses its own row')
-       i++
-     }
+     assert.equal(i,hubs)
    }
    if(spec.groups[root.name].system==='serviceDeck'){
+     const ice=root.children.find(m=>m.material?.name==='Deck | ice').geometry.attributes.position
      const labels=new Set()
-     for(let i=0;i<ink.count;i++){
-       if(Math.abs(ink.getY(i)-d2-.232)>.022)continue
-       const z=ink.getZ(i)
-       if(z<50.62||z>50.66)continue
-       assert.ok(z>50.645,'feed label obscured by pipe')
-       const x=ink.getX(i)
+     for(let i=0;i<ice.count;i++){
+       if(Math.abs(ice.getY(i)-d2-.808)>.011)continue
+       const z=ice.getZ(i)
+       if(z<50.525||z>50.57)continue
+       const x=ice.getX(i)
        const station=Math.round((Math.abs(x)-1.79)/1.176)
        const offset=x-Math.sign(x)*(1.79+station*1.176)
-       assert.ok(Math.abs(Math.abs(offset)-.245)<.104)
+       if(Math.abs(offset)<.100)continue // centre BED ISOLATION line
+       assert.ok(z>50.551,'feed label behind its carrier')
+       assert.ok(Math.abs(Math.abs(offset)-.245)<.092)
        labels.add([Math.sign(x),station,Math.sign(offset)].join('/'))
      }
      assert.equal(labels.size,20,'graphite and water labels on all ten feed stations')
@@ -128,53 +144,78 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
    for(let i=0;i<dials;i+=25){
      const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
      const dx=Math.round((z-p.getZ(i+1))/.079),dz=Math.round((p.getX(i+1)-x)/.079)
-     let found=false
-     for(let k=0;k<ink.count&&!found;k++){
-       const a=x-ink.getX(k),b=y-ink.getY(k),c=z-ink.getZ(k)
-       found=Math.abs(b)<.023&&Math.abs(dz*a-dx*c)<.034&&Math.abs(dx*a+dz*c-.006)<.0025
+     const hub=hubs+i/25*13
+     const depth=k=>(p.getX(k)-x)*dx+(p.getZ(k)-z)*dz
+     assert.ok(Math.abs(depth(hub)-.0062)<1e-5,'raised hub')
+     for(let n=0;n<13;n++){
+       assert.equal(uv.getX(hub+n),(n<9?486:430)/512)
+       assert.equal(uv.getY(hub+n),1-352/512)
+       assert.ok(Math.abs(depth(hub+n)-(n<9?.0062:.0035))<1e-5)
      }
-     assert.ok(found,'missing gauge face at '+[x,y,z].join(','))
+     // The old printed numerals were replaced by a machined case on the
+     // rescue racks and a transducer on the other groups. Require a whole
+     // concentric backing ring at its prescribed depth, not just one mark.
+     const r=Math.hypot(p.getX(i+1)-x,p.getZ(i+1)-z),rack=r<.065
+     assert.ok(Math.abs(r-(rack?.057:.079))<1e-5)
+     const sectors=new Set()
+     for(let k=0;k<well.count;k++){
+       const a=x-well.getX(k),b=y-well.getY(k),c=z-well.getZ(k)
+       if(Math.abs(dx*a+dz*c-(rack?.0055:.009))>.0015)continue
+       const u=dz*a-dx*c
+       if(Math.abs(Math.hypot(u,b)-(rack?.058:.088))>.0015)continue
+       sectors.add(Math.floor((Math.atan2(b,u)+Math.PI)*4/Math.PI)%8)
+     }
+     assert.equal(sectors.size,8,'missing backing ring at '+[x,y,z,r])
    }
  }
  assert.equal(meters.length,4)
- assert.equal(meters.reduce((sum,m)=>sum+m.geometry.attributes.uv.count,0),49*25+8*4,'49 dials, six column keys and two paired B1 feed legends')
+ assert.equal(meters.reduce((sum,m)=>sum+m.geometry.attributes.uv.count,0),49*38+8*4,'49 dials, six column keys and two paired B1 feed legends')
  const deck=meters.find(m=>spec.groups[m.parent.name].system==='deck')
- const scale=deck.geometry.attributes.uv
- const full=scale.array.slice()
- s.eva.suit=2
- update(s)
- assert.notDeepEqual(full,scale.array)
- s.eva.suit=0
- update(s)
- assert.deepEqual(full,scale.array)
- s.eva.pressure=0
- update(s)
- assert.notDeepEqual(full,scale.array)
- s.eva.pressure=101
- update(s)
- assert.deepEqual(full,scale.array)
+ const {uv:scale,position:dialPos}=deck.geometry.attributes
+ const atlas=scale.array.slice(),full=dialPos.array.slice()
+ const changed=()=>{
+   const ids=[]
+   for(let i=0;i<dialPos.count;i++){
+     if([0,1,2].some(c=>dialPos.array[i*3+c]!==full[i*3+c]))ids.push(i)
+   }
+   return ids
+ }
+ for(const [field,value,restore,count] of [['suit',2,0,1],['pressure',0,101,2]]){
+   s.eva[field]=value
+   update(s)
+   const moved=changed(),start=(dialPos.count-32)/38*25+32
+   assert.ok(moved.every(i=>i>=start&&(i-start)%13>=9),'only needle tips may move')
+   assert.equal(moved.length,count*4,'four vertices on each moved needle')
+   assert.deepEqual(scale.array,atlas)
+   s.eva[field]=restore
+   update(s)
+   assert.deepEqual(dialPos.array,full)
+ }
  s.mode='orbit'
  update(s)
  assert.ok(meters.every(m=>!m.visible))
  s.mode='walk'
  update(s)
  assert.ok(deck.visible)
- const desk=u=>hit('deck',[-11+u,d1+.422,50.325])
- assert.equal(desk(-.7),'plant:FP')
- assert.equal(desk(.7),'panel:power')
+ const desk=u=>hit('deck',[-11+.697*u,d1+(u<0?.463:.412),50.156+(u<0?.206:.166)])
+ assert.equal(desk(-1),'plant:FP')
+ assert.equal(desk(1),'panel:power')
  os.plants.FP=false
- assert.equal(desk(-.7),'panel:power')
- assert.equal(desk(.7),'plant:FP')
- const lever=links.find(a=>a.z===50.733&&Math.abs(a.x-1.545)<.001&&a.y<d2+.5)
+ update(s)
+ assert.equal(desk(-1),'panel:power')
+ assert.equal(desk(1),'plant:FP')
+ const lever=links.find(a=>a.z===50.733&&Math.abs(a.x-1.545)<.001&&Math.abs(a.y-d2-.613)<.001)
  const cold=links.find(a=>a.z===37.036&&Math.abs(a.x+4.906)<.001)
  const hot=links.find(a=>a.z===37.036&&Math.abs(a.x+4.5)<.001)
  const points=link=>link.groups.flatMap(({p,indices})=>indices.map(i=>[p.getX(i),p.getY(i),p.getZ(i)]))
  const open=points(lever),coldStart=points(cold),hotStart=points(hot)
- assert.ok(open.every(([,y])=>Math.abs(y-d2-.613)<.05))
+ assert.deepEqual(lever.groups.map(g=>materials.get(g.p)).sort(),['lime','ochre','rubber','steel'].map(name=>'Deck | '+name))
+ const sleeve=()=>points({groups:lever.groups.filter(g=>materials.get(g.p)==='Deck | rubber')})
+ assert.ok(sleeve().every(([x,y])=>Math.abs(y-d2-.613)<.019&&x>1.674&&x<1.810))
  os.feeds.B1S=false
  os.fixtures.tapP=10;os.mix.tapP='cold'
  update(s)
- assert.ok(points(lever).every(([x])=>Math.abs(x-1.545)<.05))
+ assert.ok(sleeve().every(([x,y])=>Math.abs(x-1.545)<.019&&y>d2+.348&&y<d2+.484))
  assert.notDeepEqual(points(cold),coldStart)
  assert.deepEqual(points(hot),hotStart)
  os.feeds.B1S=true;os.fixtures.tapP=0
@@ -208,7 +249,7 @@ test('Vigilant machinery picks, packed geometry, reversible travel and idle uplo
    assert.deepEqual(points(cover),initialCover)
    assert.deepEqual(points(link),initialLink)
  }
- const versions=()=>[...Array.from(covered.keys(),p=>p.version),...meters.map(m=>m.geometry.attributes.uv.version)]
+ const versions=()=>[...Array.from(covered.keys(),p=>p.version),...meters.flatMap(m=>[m.geometry.attributes.uv.version,m.geometry.attributes.position.version])]
  const before=versions()
  for(let i=0;i<20;i++)update(s)
  assert.deepEqual(versions(),before)

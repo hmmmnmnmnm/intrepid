@@ -12465,12 +12465,14 @@
       61.6
     ],
     "extent": [
-      0.024,
-      0.093,
-      0.021
+      0.17,
+      0.06,
+      0.079
     ],
     "system": "serviceDeck",
     "materials": [
+      "steel",
+      "rubber",
       "ochre",
       "lime"
     ],
@@ -61559,9 +61561,9 @@
     }
   },
   "triangles": {
-    "skin": 791488,
-    "service": 611686,
-    "inside": 8002993
+    "skin": 965653,
+    "service": 758314,
+    "inside": 9080996
   },
   "groups": {
     "skin_0": {
@@ -62598,7 +62600,59 @@
     "service_44": {
       "layer": "service"
     },
-    "lift_45": {
+    "dock_45": {
+      "gate": "dock",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.28,
+          -0.02066490534771485,
+          0,
+          -0.049889494755609484
+        ]
+      ]
+    },
+    "dock_46": {
+      "gate": "dock",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.28,
+          0.020664905347714844,
+          0,
+          -0.049889494755609484
+        ]
+      ]
+    },
+    "dock_47": {
+      "gate": "dock",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.28,
+          0.020664905347714833,
+          0,
+          0.04988949475560949
+        ]
+      ]
+    },
+    "dock_48": {
+      "gate": "dock",
+      "layer": "service",
+      "move": [
+        [
+          0,
+          0.28,
+          -0.02066490534771486,
+          0,
+          0.04988949475560948
+        ]
+      ]
+    },
+    "lift_49": {
       "gate": "lift",
       "layer": "service",
       "move": [
@@ -62611,7 +62665,7 @@
         ]
       ]
     },
-    "dock_46": {
+    "dock_50": {
       "gate": "dock",
       "layer": "service",
       "move": [
@@ -62631,7 +62685,7 @@
         ]
       ]
     },
-    "dock_47": {
+    "dock_51": {
       "gate": "dock",
       "layer": "service",
       "move": [
@@ -62651,7 +62705,7 @@
         ]
       ]
     },
-    "lift_48": {
+    "lift_52": {
       "gate": "lift",
       "layer": "service",
       "move": [
@@ -62664,7 +62718,7 @@
         ]
       ]
     },
-    "lift_49": {
+    "lift_53": {
       "gate": "lift",
       "layer": "service",
       "move": [
@@ -62677,7 +62731,7 @@
         ]
       ]
     },
-    "scoops_50": {
+    "scoops_54": {
       "gate": "scoops",
       "layer": "service",
       "move": [
@@ -62697,7 +62751,7 @@
         ]
       ]
     },
-    "scoops_51": {
+    "scoops_55": {
       "gate": "scoops",
       "layer": "service",
       "move": [
@@ -62717,7 +62771,7 @@
         ]
       ]
     },
-    "scoops_52": {
+    "scoops_56": {
       "gate": "scoops",
       "layer": "service",
       "move": [
@@ -62737,7 +62791,7 @@
         ]
       ]
     },
-    "scoops_53": {
+    "scoops_57": {
       "gate": "scoops",
       "layer": "service",
       "move": [
@@ -62757,7 +62811,7 @@
         ]
       ]
     },
-    "scoops_54": {
+    "scoops_58": {
       "gate": "scoops",
       "layer": "service",
       "move": [
@@ -62777,7 +62831,7 @@
         ]
       ]
     },
-    "scoops_55": {
+    "scoops_59": {
       "gate": "scoops",
       "layer": "service",
       "move": [
@@ -62797,7 +62851,7 @@
         ]
       ]
     },
-    "gear_56": {
+    "gear_60": {
       "gate": "gear",
       "layer": "service",
       "move": [
@@ -62810,7 +62864,7 @@
         ]
       ]
     },
-    "gear_57": {
+    "gear_61": {
       "gate": "gear",
       "layer": "service",
       "move": [
@@ -62823,7 +62877,7 @@
         ]
       ]
     },
-    "gear_58": {
+    "gear_62": {
       "gate": "gear",
       "layer": "service",
       "move": [
@@ -62836,7 +62890,7 @@
         ]
       ]
     },
-    "gear_59": {
+    "gear_63": {
       "gate": "gear",
       "layer": "service",
       "move": [
@@ -62849,7 +62903,7 @@
         ]
       ]
     },
-    "gear_60": {
+    "gear_64": {
       "gate": "gear",
       "layer": "service",
       "move": [
@@ -62862,7 +62916,7 @@
         ]
       ]
     },
-    "gear_61": {
+    "gear_65": {
       "gate": "gear",
       "layer": "service",
       "move": [
@@ -62875,7 +62929,7 @@
         ]
       ]
     },
-    "gear_62": {
+    "gear_66": {
       "gate": "gear",
       "layer": "service",
       "move": [
@@ -62888,7 +62942,7 @@
         ]
       ]
     },
-    "lift_63": {
+    "lift_67": {
       "gate": "lift",
       "layer": "service",
       "move": [
@@ -62908,7 +62962,7 @@
         ]
       ]
     },
-    "lift_64": {
+    "lift_68": {
       "gate": "lift",
       "layer": "service",
       "move": [
@@ -62928,7 +62982,7 @@
         ]
       ]
     },
-    "dock_65": {
+    "dock_69": {
       "gate": "dock",
       "layer": "service",
       "move": [
@@ -62941,7 +62995,7 @@
         ]
       ]
     },
-    "dock_66": {
+    "dock_70": {
       "gate": "dock",
       "layer": "service",
       "move": [
@@ -62954,7 +63008,7 @@
         ]
       ]
     },
-    "station_67": {
+    "station_71": {
       "gate": "station",
       "layer": "service",
       "move": [
@@ -62974,7 +63028,7 @@
         ]
       ]
     },
-    "fuelP_68": {
+    "fuelP_72": {
       "gate": "fuelP",
       "layer": "service",
       "move": [
@@ -62994,7 +63048,7 @@
         ]
       ]
     },
-    "fuelP_69": {
+    "fuelP_73": {
       "gate": "fuelP",
       "layer": "service",
       "move": [
@@ -63014,7 +63068,7 @@
         ]
       ]
     },
-    "fuelS_70": {
+    "fuelS_74": {
       "gate": "fuelS",
       "layer": "service",
       "move": [
@@ -63034,7 +63088,7 @@
         ]
       ]
     },
-    "fuelS_71": {
+    "fuelS_75": {
       "gate": "fuelS",
       "layer": "service",
       "move": [
@@ -63054,7 +63108,7 @@
         ]
       ]
     },
-    "reactP_72": {
+    "reactP_76": {
       "gate": "reactP",
       "layer": "service",
       "move": [
@@ -63074,7 +63128,7 @@
         ]
       ]
     },
-    "reactP_73": {
+    "reactP_77": {
       "gate": "reactP",
       "layer": "service",
       "move": [
@@ -63094,7 +63148,7 @@
         ]
       ]
     },
-    "reactP2_74": {
+    "reactP2_78": {
       "gate": "reactP2",
       "layer": "service",
       "move": [
@@ -63114,7 +63168,7 @@
         ]
       ]
     },
-    "reactP2_75": {
+    "reactP2_79": {
       "gate": "reactP2",
       "layer": "service",
       "move": [
@@ -63134,7 +63188,7 @@
         ]
       ]
     },
-    "reactS_76": {
+    "reactS_80": {
       "gate": "reactS",
       "layer": "service",
       "move": [
@@ -63154,7 +63208,7 @@
         ]
       ]
     },
-    "reactS_77": {
+    "reactS_81": {
       "gate": "reactS",
       "layer": "service",
       "move": [
@@ -63174,7 +63228,7 @@
         ]
       ]
     },
-    "reactS2_78": {
+    "reactS2_82": {
       "gate": "reactS2",
       "layer": "service",
       "move": [
@@ -63194,7 +63248,7 @@
         ]
       ]
     },
-    "reactS2_79": {
+    "reactS2_83": {
       "gate": "reactS2",
       "layer": "service",
       "move": [
@@ -63214,45 +63268,49 @@
         ]
       ]
     },
-    "inside_80": {
+    "inside_84": {
       "cartridge": "P",
       "layer": "inside",
       "system": "serviceDeck"
     },
-    "inside_81": {
+    "inside_85": {
       "cartridge": "S",
       "layer": "inside",
       "system": "serviceDeck"
     },
-    "inside_82": {
+    "inside_86": {
       "layer": "inside",
       "system": "deck"
     },
-    "inside_83": {
-      "layer": "inside",
-      "system": "upper"
-    },
-    "inside_84": {
-      "layer": "inside",
-      "system": "loops"
-    },
-    "inside_85": {
-      "layer": "inside",
-      "system": "cells"
-    },
-    "inside_86": {
-      "layer": "inside",
-      "system": "distribution"
-    },
     "inside_87": {
       "layer": "inside",
-      "system": "ordnance"
+      "system": "upper"
     },
     "inside_88": {
       "layer": "inside",
+      "system": "loops"
+    },
+    "inside_89": {
+      "layer": "inside",
+      "system": "cells"
+    },
+    "inside_90": {
+      "layer": "inside",
+      "system": "distribution"
+    },
+    "inside_91": {
+      "layer": "inside",
+      "system": "ordnance"
+    },
+    "inside_92": {
+      "layer": "inside",
       "system": "power"
     },
-    "privacy7_89": {
+    "inside_93": {
+      "layer": "inside",
+      "system": "serviceDeck"
+    },
+    "privacy7_94": {
       "gate": "privacy7",
       "layer": "inside",
       "move": [
@@ -63266,7 +63324,7 @@
       ],
       "system": "upper"
     },
-    "privacy7_90": {
+    "privacy7_95": {
       "gate": "privacy7",
       "layer": "inside",
       "move": [
@@ -63280,7 +63338,7 @@
       ],
       "system": "upper"
     },
-    "privacy7_91": {
+    "privacy7_96": {
       "gate": "privacy7",
       "layer": "inside",
       "move": [
@@ -63294,7 +63352,7 @@
       ],
       "system": "upper"
     },
-    "privacy7_92": {
+    "privacy7_97": {
       "gate": "privacy7",
       "layer": "inside",
       "move": [
@@ -63308,7 +63366,7 @@
       ],
       "system": "upper"
     },
-    "privacy7_93": {
+    "privacy7_98": {
       "gate": "privacy7",
       "layer": "inside",
       "move": [
@@ -63322,7 +63380,7 @@
       ],
       "system": "upper"
     },
-    "privacy8_94": {
+    "privacy8_99": {
       "gate": "privacy8",
       "layer": "inside",
       "move": [
@@ -63336,7 +63394,7 @@
       ],
       "system": "upper"
     },
-    "privacy8_95": {
+    "privacy8_100": {
       "gate": "privacy8",
       "layer": "inside",
       "move": [
@@ -63350,7 +63408,7 @@
       ],
       "system": "upper"
     },
-    "privacy8_96": {
+    "privacy8_101": {
       "gate": "privacy8",
       "layer": "inside",
       "move": [
@@ -63364,7 +63422,7 @@
       ],
       "system": "upper"
     },
-    "privacy8_97": {
+    "privacy8_102": {
       "gate": "privacy8",
       "layer": "inside",
       "move": [
@@ -63378,7 +63436,7 @@
       ],
       "system": "upper"
     },
-    "privacy8_98": {
+    "privacy8_103": {
       "gate": "privacy8",
       "layer": "inside",
       "move": [
@@ -63392,7 +63450,7 @@
       ],
       "system": "upper"
     },
-    "privacy9_99": {
+    "privacy9_104": {
       "gate": "privacy9",
       "layer": "inside",
       "move": [
@@ -63406,7 +63464,7 @@
       ],
       "system": "upper"
     },
-    "privacy9_100": {
+    "privacy9_105": {
       "gate": "privacy9",
       "layer": "inside",
       "move": [
@@ -63420,7 +63478,7 @@
       ],
       "system": "upper"
     },
-    "privacy9_101": {
+    "privacy9_106": {
       "gate": "privacy9",
       "layer": "inside",
       "move": [
@@ -63434,7 +63492,7 @@
       ],
       "system": "upper"
     },
-    "privacy9_102": {
+    "privacy9_107": {
       "gate": "privacy9",
       "layer": "inside",
       "move": [
@@ -63448,7 +63506,7 @@
       ],
       "system": "upper"
     },
-    "privacy9_103": {
+    "privacy9_108": {
       "gate": "privacy9",
       "layer": "inside",
       "move": [
@@ -63462,7 +63520,7 @@
       ],
       "system": "upper"
     },
-    "privacy10_104": {
+    "privacy10_109": {
       "gate": "privacy10",
       "layer": "inside",
       "move": [
@@ -63476,7 +63534,7 @@
       ],
       "system": "upper"
     },
-    "privacy10_105": {
+    "privacy10_110": {
       "gate": "privacy10",
       "layer": "inside",
       "move": [
@@ -63490,7 +63548,7 @@
       ],
       "system": "upper"
     },
-    "privacy10_106": {
+    "privacy10_111": {
       "gate": "privacy10",
       "layer": "inside",
       "move": [
@@ -63504,7 +63562,7 @@
       ],
       "system": "upper"
     },
-    "privacy10_107": {
+    "privacy10_112": {
       "gate": "privacy10",
       "layer": "inside",
       "move": [
@@ -63518,7 +63576,7 @@
       ],
       "system": "upper"
     },
-    "privacy10_108": {
+    "privacy10_113": {
       "gate": "privacy10",
       "layer": "inside",
       "move": [
@@ -63532,7 +63590,7 @@
       ],
       "system": "upper"
     },
-    "liftIn_109": {
+    "liftIn_114": {
       "gate": "liftIn",
       "layer": "inside",
       "move": [
@@ -63546,7 +63604,7 @@
       ],
       "system": "deck"
     },
-    "liftIn_110": {
+    "liftIn_115": {
       "gate": "liftIn",
       "layer": "inside",
       "move": [
@@ -63560,15 +63618,15 @@
       ],
       "system": "deck"
     },
-    "inside_111": {
+    "inside_116": {
       "layer": "inside",
       "system": "tubes"
     },
-    "inside_112": {
+    "inside_117": {
       "layer": "inside",
       "system": "breech"
     },
-    "inside_113": {
+    "inside_118": {
       "layer": "inside",
       "system": "consoles",
       "thrust": {
@@ -63615,40 +63673,100 @@
             "depth": 0.03
           }
         ],
-        "travel": 0.003
+        "travel": 0.003,
+        "face": {
+          "sheet": [
+            148,
+            104
+          ],
+          "glow": [
+            0,
+            0,
+            74,
+            66
+          ],
+          "glass": [
+            2,
+            2,
+            70,
+            45
+          ],
+          "lens": [
+            2,
+            50,
+            46,
+            14
+          ],
+          "COAST": [
+            77,
+            2,
+            68,
+            34
+          ],
+          "LESS": [
+            77,
+            39,
+            31,
+            34
+          ],
+          "MORE": [
+            111,
+            39,
+            31,
+            34
+          ],
+          "ENGINE": [
+            2,
+            69,
+            62,
+            30
+          ],
+          "title": [
+            77,
+            76,
+            50,
+            7.4
+          ],
+          "engines": [
+            77,
+            87,
+            44,
+            6
+          ]
+        }
       }
     },
-    "inside_114": {
+    "inside_119": {
       "layer": "inside",
       "screen": "forward",
       "system": "deck"
     },
-    "inside_115": {
+    "inside_120": {
       "layer": "inside",
       "screen": "panel/captain",
       "system": "deck"
     },
-    "inside_116": {
+    "inside_121": {
       "layer": "inside",
       "screen": "panel/operations",
       "system": "deck"
     },
-    "inside_117": {
+    "inside_122": {
       "layer": "inside",
       "screen": "panel/systems",
       "system": "deck"
     },
-    "inside_118": {
+    "inside_123": {
       "layer": "inside",
       "screen": "panel/sensor",
       "system": "deck"
     },
-    "inside_119": {
+    "inside_124": {
       "layer": "inside",
       "screen": "aft",
       "system": "deck"
     },
-    "watchS_120": {
+    "watchS_125": {
       "gate": "watchS",
       "layer": "inside",
       "move": [
@@ -63662,7 +63780,7 @@
       ],
       "system": "deck"
     },
-    "watchS_121": {
+    "watchS_126": {
       "gate": "watchS",
       "layer": "inside",
       "move": [
@@ -63676,7 +63794,7 @@
       ],
       "system": "deck"
     },
-    "passageP_122": {
+    "passageP_127": {
       "gate": "passageP",
       "layer": "inside",
       "move": [
@@ -63690,7 +63808,7 @@
       ],
       "system": "deck"
     },
-    "passageP_123": {
+    "passageP_128": {
       "gate": "passageP",
       "layer": "inside",
       "move": [
@@ -63704,7 +63822,7 @@
       ],
       "system": "deck"
     },
-    "watchP_124": {
+    "watchP_129": {
       "gate": "watchP",
       "layer": "inside",
       "move": [
@@ -63718,7 +63836,7 @@
       ],
       "system": "deck"
     },
-    "watchP_125": {
+    "watchP_130": {
       "gate": "watchP",
       "layer": "inside",
       "move": [
@@ -63732,19 +63850,15 @@
       ],
       "system": "deck"
     },
-    "inside_126": {
+    "inside_131": {
       "layer": "inside",
       "system": "hotel"
     },
-    "inside_127": {
-      "layer": "inside",
-      "system": "serviceDeck"
-    },
-    "inside_128": {
+    "inside_132": {
       "layer": "inside",
       "system": "protection"
     },
-    "northP_129": {
+    "northP_133": {
       "gate": "northP",
       "layer": "inside",
       "move": [
@@ -63758,7 +63872,7 @@
       ],
       "system": "deck"
     },
-    "northP_130": {
+    "northP_134": {
       "gate": "northP",
       "layer": "inside",
       "move": [
@@ -63772,7 +63886,7 @@
       ],
       "system": "deck"
     },
-    "northS_131": {
+    "northS_135": {
       "gate": "northS",
       "layer": "inside",
       "move": [
@@ -63786,7 +63900,7 @@
       ],
       "system": "deck"
     },
-    "northS_132": {
+    "northS_136": {
       "gate": "northS",
       "layer": "inside",
       "move": [
@@ -63800,7 +63914,7 @@
       ],
       "system": "deck"
     },
-    "southP_133": {
+    "southP_137": {
       "gate": "southP",
       "layer": "inside",
       "move": [
@@ -63814,7 +63928,7 @@
       ],
       "system": "deck"
     },
-    "southP_134": {
+    "southP_138": {
       "gate": "southP",
       "layer": "inside",
       "move": [
@@ -63828,7 +63942,7 @@
       ],
       "system": "deck"
     },
-    "southS_135": {
+    "southS_139": {
       "gate": "southS",
       "layer": "inside",
       "move": [
@@ -63842,7 +63956,7 @@
       ],
       "system": "deck"
     },
-    "southS_136": {
+    "southS_140": {
       "gate": "southS",
       "layer": "inside",
       "move": [
@@ -63856,11 +63970,11 @@
       ],
       "system": "deck"
     },
-    "inside_137": {
+    "inside_141": {
       "layer": "inside",
       "system": "bypass"
     },
-    "cabinP_138": {
+    "cabinP_142": {
       "gate": "cabinP",
       "layer": "inside",
       "move": [
@@ -63874,7 +63988,7 @@
       ],
       "system": "deck"
     },
-    "cabinP_139": {
+    "cabinP_143": {
       "gate": "cabinP",
       "layer": "inside",
       "move": [
@@ -63888,7 +64002,7 @@
       ],
       "system": "deck"
     },
-    "cabinS_140": {
+    "cabinS_144": {
       "gate": "cabinS",
       "layer": "inside",
       "move": [
@@ -63902,7 +64016,7 @@
       ],
       "system": "deck"
     },
-    "cabinS_141": {
+    "cabinS_145": {
       "gate": "cabinS",
       "layer": "inside",
       "move": [
@@ -63916,11 +64030,11 @@
       ],
       "system": "deck"
     },
-    "inside_142": {
+    "inside_146": {
       "layer": "inside",
       "system": "relief"
     },
-    "alcoveS_143": {
+    "alcoveS_147": {
       "gate": "alcoveS",
       "layer": "inside",
       "move": [
@@ -63934,7 +64048,7 @@
       ],
       "system": "deck"
     },
-    "alcoveS_144": {
+    "alcoveS_148": {
       "gate": "alcoveS",
       "layer": "inside",
       "move": [
@@ -63948,71 +64062,71 @@
       ],
       "system": "deck"
     },
-    "inside_145": {
+    "inside_149": {
       "layer": "inside",
       "plug": "0,0,1",
       "system": "serviceDeck"
     },
-    "inside_146": {
+    "inside_150": {
       "layer": "inside",
       "plug": "0,1,1",
       "system": "upper"
     },
-    "inside_147": {
+    "inside_151": {
       "layer": "inside",
       "plug": "0,0,-1",
       "system": "serviceDeck"
     },
-    "inside_148": {
+    "inside_152": {
       "layer": "inside",
       "plug": "0,1,-1",
       "system": "upper"
     },
-    "inside_149": {
+    "inside_153": {
       "layer": "inside",
       "plug": "1,0,1",
       "system": "serviceDeck"
     },
-    "inside_150": {
+    "inside_154": {
       "layer": "inside",
       "plug": "1,1,1",
       "system": "upper"
     },
-    "inside_151": {
+    "inside_155": {
       "layer": "inside",
       "plug": "1,0,-1",
       "system": "serviceDeck"
     },
-    "inside_152": {
+    "inside_156": {
       "layer": "inside",
       "plug": "1,1,-1",
       "system": "upper"
     },
-    "inside_153": {
+    "inside_157": {
       "layer": "inside",
       "plug": "2,0,1",
       "system": "serviceDeck"
     },
-    "inside_154": {
+    "inside_158": {
       "layer": "inside",
       "plug": "2,1,1",
       "system": "upper"
     },
-    "inside_155": {
+    "inside_159": {
       "layer": "inside",
       "plug": "2,0,-1",
       "system": "serviceDeck"
     },
-    "inside_156": {
+    "inside_160": {
       "layer": "inside",
       "plug": "2,1,-1",
       "system": "upper"
     },
-    "inside_157": {
+    "inside_161": {
       "layer": "inside",
       "system": "intake"
     },
-    "plantP_158": {
+    "plantP_162": {
       "gate": "plantP",
       "layer": "inside",
       "move": [
@@ -64026,7 +64140,7 @@
       ],
       "system": "deck"
     },
-    "plantP_159": {
+    "plantP_163": {
       "gate": "plantP",
       "layer": "inside",
       "move": [
@@ -64040,7 +64154,7 @@
       ],
       "system": "deck"
     },
-    "plantS_160": {
+    "plantS_164": {
       "gate": "plantS",
       "layer": "inside",
       "move": [
@@ -64054,7 +64168,7 @@
       ],
       "system": "deck"
     },
-    "plantS_161": {
+    "plantS_165": {
       "gate": "plantS",
       "layer": "inside",
       "move": [
@@ -64068,11 +64182,11 @@
       ],
       "system": "deck"
     },
-    "inside_162": {
+    "inside_166": {
       "layer": "inside",
       "system": "repair"
     },
-    "fore_163": {
+    "fore_167": {
       "gate": "fore",
       "layer": "inside",
       "move": [
@@ -64086,7 +64200,7 @@
       ],
       "system": "deck"
     },
-    "fore_164": {
+    "fore_168": {
       "gate": "fore",
       "layer": "inside",
       "move": [
@@ -64100,7 +64214,7 @@
       ],
       "system": "deck"
     },
-    "shop_165": {
+    "shop_169": {
       "gate": "shop",
       "layer": "inside",
       "move": [
@@ -64114,7 +64228,7 @@
       ],
       "system": "upper"
     },
-    "shop_166": {
+    "shop_170": {
       "gate": "shop",
       "layer": "inside",
       "move": [
@@ -64128,7 +64242,7 @@
       ],
       "system": "upper"
     },
-    "officeP_167": {
+    "officeP_171": {
       "gate": "officeP",
       "layer": "inside",
       "move": [
@@ -64142,7 +64256,7 @@
       ],
       "system": "deck"
     },
-    "officeP_168": {
+    "officeP_172": {
       "gate": "officeP",
       "layer": "inside",
       "move": [
@@ -64156,7 +64270,7 @@
       ],
       "system": "deck"
     },
-    "printGuard_169": {
+    "printGuard_173": {
       "gate": "printGuard",
       "layer": "inside",
       "move": [
@@ -64170,7 +64284,7 @@
       ],
       "system": "upper"
     },
-    "printGuard_170": {
+    "printGuard_174": {
       "gate": "printGuard",
       "layer": "inside",
       "move": [
@@ -64184,7 +64298,7 @@
       ],
       "system": "upper"
     },
-    "dockIn_171": {
+    "dockIn_175": {
       "gate": "dockIn",
       "layer": "inside",
       "move": [
@@ -64198,7 +64312,7 @@
       ],
       "system": "deck"
     },
-    "dockIn_172": {
+    "dockIn_176": {
       "gate": "dockIn",
       "layer": "inside",
       "move": [
@@ -64212,7 +64326,7 @@
       ],
       "system": "deck"
     },
-    "workP_173": {
+    "workP_177": {
       "gate": "workP",
       "layer": "inside",
       "move": [
@@ -64226,7 +64340,7 @@
       ],
       "system": "deck"
     },
-    "workP_174": {
+    "workP_178": {
       "gate": "workP",
       "layer": "inside",
       "move": [
@@ -64240,7 +64354,7 @@
       ],
       "system": "deck"
     },
-    "privacyWash_175": {
+    "privacyWash_179": {
       "gate": "privacyWash",
       "layer": "inside",
       "move": [
@@ -64254,7 +64368,7 @@
       ],
       "system": "upper"
     },
-    "privacyWash_176": {
+    "privacyWash_180": {
       "gate": "privacyWash",
       "layer": "inside",
       "move": [
@@ -64268,7 +64382,7 @@
       ],
       "system": "upper"
     },
-    "privacyWash_177": {
+    "privacyWash_181": {
       "gate": "privacyWash",
       "layer": "inside",
       "move": [
@@ -64282,7 +64396,7 @@
       ],
       "system": "upper"
     },
-    "privacyWash_178": {
+    "privacyWash_182": {
       "gate": "privacyWash",
       "layer": "inside",
       "move": [
@@ -64296,7 +64410,7 @@
       ],
       "system": "upper"
     },
-    "privacyWash_179": {
+    "privacyWash_183": {
       "gate": "privacyWash",
       "layer": "inside",
       "move": [
@@ -64310,7 +64424,7 @@
       ],
       "system": "upper"
     },
-    "washP_180": {
+    "washP_184": {
       "gate": "washP",
       "layer": "inside",
       "move": [
@@ -64324,7 +64438,7 @@
       ],
       "system": "deck"
     },
-    "washP_181": {
+    "washP_185": {
       "gate": "washP",
       "layer": "inside",
       "move": [
@@ -64338,7 +64452,7 @@
       ],
       "system": "deck"
     },
-    "washS_182": {
+    "washS_186": {
       "gate": "washS",
       "layer": "inside",
       "move": [
@@ -64352,7 +64466,7 @@
       ],
       "system": "deck"
     },
-    "washS_183": {
+    "washS_187": {
       "gate": "washS",
       "layer": "inside",
       "move": [
@@ -64366,7 +64480,7 @@
       ],
       "system": "deck"
     },
-    "shopGuard_184": {
+    "shopGuard_188": {
       "gate": "shopGuard",
       "layer": "inside",
       "move": [
@@ -64380,7 +64494,7 @@
       ],
       "system": "upper"
     },
-    "shopGuard_185": {
+    "shopGuard_189": {
       "gate": "shopGuard",
       "layer": "inside",
       "move": [
@@ -64394,92 +64508,92 @@
       ],
       "system": "upper"
     },
-    "inside_186": {
+    "inside_190": {
       "layer": "inside",
       "screen": "panel/AP",
       "system": "deck"
     },
-    "inside_187": {
+    "inside_191": {
       "layer": "inside",
       "screen": "panel/AS",
       "system": "deck"
     },
-    "inside_188": {
+    "inside_192": {
       "layer": "inside",
       "screen": "panel/DC DISPATCH",
       "system": "repair"
     },
-    "inside_189": {
+    "inside_193": {
       "layer": "inside",
       "screen": "panel/FEED 1",
       "system": "serviceDeck"
     },
-    "inside_190": {
+    "inside_194": {
       "layer": "inside",
       "screen": "panel/FEED 2",
       "system": "serviceDeck"
     },
-    "inside_191": {
+    "inside_195": {
       "layer": "inside",
       "screen": "panel/FEED 3",
       "system": "serviceDeck"
     },
-    "inside_192": {
+    "inside_196": {
       "layer": "inside",
       "screen": "panel/FEED 4",
       "system": "serviceDeck"
     },
-    "inside_193": {
+    "inside_197": {
       "layer": "inside",
       "screen": "panel/FEED 5",
       "system": "serviceDeck"
     },
-    "inside_194": {
+    "inside_198": {
       "layer": "inside",
       "screen": "panel/FP",
       "system": "deck"
     },
-    "inside_195": {
+    "inside_199": {
       "layer": "inside",
       "screen": "panel/FS",
       "system": "deck"
     },
-    "inside_196": {
+    "inside_200": {
       "layer": "inside",
       "screen": "panel/HP",
       "system": "deck"
     },
-    "inside_197": {
+    "inside_201": {
       "layer": "inside",
       "screen": "panel/HS",
       "system": "deck"
     },
-    "inside_198": {
+    "inside_202": {
       "layer": "inside",
       "screen": "panel/LIBRARY",
       "system": "upper"
     },
-    "inside_199": {
+    "inside_203": {
       "layer": "inside",
       "screen": "panel/LOAD",
       "system": "upper"
     },
-    "inside_200": {
+    "inside_204": {
       "layer": "inside",
       "screen": "panel/WATCH",
       "system": "upper"
     },
-    "inside_201": {
+    "inside_205": {
       "layer": "inside",
       "screen": "panel/navigation",
       "system": "deck"
     },
-    "inside_202": {
+    "inside_206": {
       "layer": "inside",
       "screen": "panel/pilot",
       "system": "deck"
     },
-    "aftP_203": {
+    "aftP_207": {
       "gate": "aftP",
       "layer": "inside",
       "move": [
@@ -64493,7 +64607,7 @@
       ],
       "system": "deck"
     },
-    "aftP_204": {
+    "aftP_208": {
       "gate": "aftP",
       "layer": "inside",
       "move": [
@@ -64507,7 +64621,7 @@
       ],
       "system": "deck"
     },
-    "aftS_205": {
+    "aftS_209": {
       "gate": "aftS",
       "layer": "inside",
       "move": [
@@ -64521,7 +64635,7 @@
       ],
       "system": "deck"
     },
-    "aftS_206": {
+    "aftS_210": {
       "gate": "aftS",
       "layer": "inside",
       "move": [
@@ -64535,24 +64649,24 @@
       ],
       "system": "deck"
     },
-    "inside_207": {
+    "inside_211": {
       "layer": "inside",
       "system": "stations"
     },
-    "inside_208": {
+    "inside_212": {
       "layer": "inside",
       "machine": "Jump coil",
       "system": "drive"
     },
-    "inside_209": {
+    "inside_213": {
       "layer": "inside",
       "system": "thrust"
     },
-    "skin_210": {
+    "skin_214": {
       "layer": "skin",
       "system": "fitting"
     },
-    "medicalScreen_211": {
+    "medicalScreen_215": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64566,7 +64680,7 @@
       ],
       "system": "deck"
     },
-    "medicalScreen_212": {
+    "medicalScreen_216": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64580,7 +64694,7 @@
       ],
       "system": "deck"
     },
-    "medicalScreen_213": {
+    "medicalScreen_217": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64594,7 +64708,7 @@
       ],
       "system": "deck"
     },
-    "medicalScreen_214": {
+    "medicalScreen_218": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64608,7 +64722,7 @@
       ],
       "system": "deck"
     },
-    "medicalScreen_215": {
+    "medicalScreen_219": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64622,7 +64736,7 @@
       ],
       "system": "deck"
     },
-    "medicalScreen_216": {
+    "medicalScreen_220": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64636,7 +64750,7 @@
       ],
       "system": "deck"
     },
-    "medicalScreen_217": {
+    "medicalScreen_221": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64650,7 +64764,7 @@
       ],
       "system": "deck"
     },
-    "medicalScreen_218": {
+    "medicalScreen_222": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64664,7 +64778,7 @@
       ],
       "system": "deck"
     },
-    "medicalScreen_219": {
+    "medicalScreen_223": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64678,7 +64792,7 @@
       ],
       "system": "deck"
     },
-    "medicalScreen_220": {
+    "medicalScreen_224": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64692,7 +64806,7 @@
       ],
       "system": "deck"
     },
-    "medicalScreen_221": {
+    "medicalScreen_225": {
       "gate": "medicalScreen",
       "layer": "inside",
       "move": [
@@ -64706,7 +64820,7 @@
       ],
       "system": "deck"
     },
-    "rec_222": {
+    "rec_226": {
       "gate": "rec",
       "layer": "inside",
       "move": [
@@ -64720,7 +64834,7 @@
       ],
       "system": "upper"
     },
-    "rec_223": {
+    "rec_227": {
       "gate": "rec",
       "layer": "inside",
       "move": [
@@ -64734,92 +64848,92 @@
       ],
       "system": "upper"
     },
-    "inside_224": {
+    "inside_228": {
       "layer": "inside",
       "screen": "panel/01  CHASSIS",
       "system": "upper"
     },
-    "inside_225": {
+    "inside_229": {
       "layer": "inside",
       "screen": "panel/02  DRIVE",
       "system": "upper"
     },
-    "inside_226": {
+    "inside_230": {
       "layer": "inside",
       "screen": "panel/03  LINK",
       "system": "upper"
     },
-    "inside_227": {
+    "inside_231": {
       "layer": "inside",
       "screen": "panel/BRIDGE DC",
       "system": "deck"
     },
-    "inside_228": {
+    "inside_232": {
       "layer": "inside",
       "screen": "panel/COMMAND NET",
       "system": "deck"
     },
-    "inside_229": {
+    "inside_233": {
       "layer": "inside",
       "screen": "panel/D2 PLAN",
       "system": "serviceDeck"
     },
-    "inside_230": {
+    "inside_234": {
       "layer": "inside",
       "screen": "panel/D3 PLAN",
       "system": "upper"
     },
-    "inside_231": {
+    "inside_235": {
       "layer": "inside",
       "screen": "panel/DC ROUTING",
       "system": "repair"
     },
-    "inside_232": {
+    "inside_236": {
       "layer": "inside",
       "screen": "panel/DEPOSITION",
       "system": "upper"
     },
-    "inside_233": {
+    "inside_237": {
       "layer": "inside",
       "screen": "panel/LOOP P",
       "system": "relief"
     },
-    "inside_234": {
+    "inside_238": {
       "layer": "inside",
       "screen": "panel/MEDICAL",
       "system": "deck"
     },
-    "inside_235": {
+    "inside_239": {
       "layer": "inside",
       "screen": "panel/OPTICAL",
       "system": "signals"
     },
-    "inside_236": {
+    "inside_240": {
       "layer": "inside",
       "screen": "panel/REHEAT A",
       "system": "upper"
     },
-    "inside_237": {
+    "inside_241": {
       "layer": "inside",
       "screen": "panel/REHEAT B",
       "system": "upper"
     },
-    "inside_238": {
+    "inside_242": {
       "layer": "inside",
       "screen": "panel/ROLLER",
       "system": "upper"
     },
-    "inside_239": {
+    "inside_243": {
       "layer": "inside",
       "screen": "panel/SIGNALS",
       "system": "signals"
     },
-    "inside_240": {
+    "inside_244": {
       "layer": "inside",
       "screen": "panel/SPINDLE",
       "system": "upper"
     },
-    "picketS_241": {
+    "picketS_245": {
       "gate": "picketS",
       "layer": "skin",
       "move": [
@@ -64840,7 +64954,7 @@
       ],
       "system": "fitting"
     },
-    "picketP_242": {
+    "picketP_246": {
       "gate": "picketP",
       "layer": "skin",
       "move": [
@@ -64861,7 +64975,7 @@
       ],
       "system": "fitting"
     },
-    "jtwaistP_243": {
+    "jtwaistP_247": {
       "gate": "jtwaistP",
       "layer": "inside",
       "move": [
@@ -64875,7 +64989,7 @@
       ],
       "system": "tubes"
     },
-    "jtwaistP_244": {
+    "jtwaistP_248": {
       "gate": "jtwaistP",
       "layer": "inside",
       "move": [
@@ -64885,62 +64999,6 @@
           0,
           0,
           0.55
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtkeelP_245": {
-      "gate": "jtkeelP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          1.148,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtkeelP_246": {
-      "gate": "jtkeelP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.922,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtkeelP_247": {
-      "gate": "jtkeelP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.696,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtkeelP_248": {
-      "gate": "jtkeelP",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.47,
-          0
         ]
       ],
       "system": "tubes"
@@ -64953,13 +65011,69 @@
           0,
           1,
           0,
+          1.148,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtkeelP_250": {
+      "gate": "jtkeelP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.922,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtkeelP_251": {
+      "gate": "jtkeelP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.696,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtkeelP_252": {
+      "gate": "jtkeelP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.47,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtkeelP_253": {
+      "gate": "jtkeelP",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
           0.244,
           0
         ]
       ],
       "system": "tubes"
     },
-    "jtbowP_250": {
+    "jtbowP_254": {
       "gate": "jtbowP",
       "layer": "inside",
       "move": [
@@ -64973,7 +65087,7 @@
       ],
       "system": "tubes"
     },
-    "jtbowP_251": {
+    "jtbowP_255": {
       "gate": "jtbowP",
       "layer": "inside",
       "move": [
@@ -64987,7 +65101,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingP_252": {
+    "jtwingP_256": {
       "gate": "jtwingP",
       "layer": "inside",
       "move": [
@@ -65001,7 +65115,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingP_253": {
+    "jtwingP_257": {
       "gate": "jtwingP",
       "layer": "inside",
       "move": [
@@ -65015,7 +65129,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingP_254": {
+    "jtwingP_258": {
       "gate": "jtwingP",
       "layer": "inside",
       "move": [
@@ -65029,7 +65143,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingP_255": {
+    "jtwingP_259": {
       "gate": "jtwingP",
       "layer": "inside",
       "move": [
@@ -65043,7 +65157,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingP_256": {
+    "jtwingP_260": {
       "gate": "jtwingP",
       "layer": "inside",
       "move": [
@@ -65057,62 +65171,6 @@
       ],
       "system": "tubes"
     },
-    "privacy1_257": {
-      "gate": "privacy1",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          -0.0,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy1_258": {
-      "gate": "privacy1",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          -0.11,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy1_259": {
-      "gate": "privacy1",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          -0.22,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy1_260": {
-      "gate": "privacy1",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          -0.33,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
     "privacy1_261": {
       "gate": "privacy1",
       "layer": "inside",
@@ -65121,7 +65179,7 @@
           0,
           1,
           0,
-          -0.44,
+          -0.0,
           0
         ]
       ],
@@ -65135,42 +65193,14 @@
           0,
           1,
           0,
-          -0.55,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy2_263": {
-      "gate": "privacy2",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          -0.0,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy2_264": {
-      "gate": "privacy2",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
           -0.11,
           0
         ]
       ],
       "system": "deck"
     },
-    "privacy2_265": {
-      "gate": "privacy2",
+    "privacy1_263": {
+      "gate": "privacy1",
       "layer": "inside",
       "move": [
         [
@@ -65183,8 +65213,8 @@
       ],
       "system": "deck"
     },
-    "privacy2_266": {
-      "gate": "privacy2",
+    "privacy1_264": {
+      "gate": "privacy1",
       "layer": "inside",
       "move": [
         [
@@ -65192,6 +65222,34 @@
           1,
           0,
           -0.33,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy1_265": {
+      "gate": "privacy1",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy1_266": {
+      "gate": "privacy1",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
           0
         ]
       ],
@@ -65205,7 +65263,7 @@
           0,
           1,
           0,
-          -0.44,
+          -0.0,
           0
         ]
       ],
@@ -65219,42 +65277,14 @@
           0,
           1,
           0,
-          -0.55,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy3_269": {
-      "gate": "privacy3",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          -0.0,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy3_270": {
-      "gate": "privacy3",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
           -0.11,
           0
         ]
       ],
       "system": "deck"
     },
-    "privacy3_271": {
-      "gate": "privacy3",
+    "privacy2_269": {
+      "gate": "privacy2",
       "layer": "inside",
       "move": [
         [
@@ -65267,8 +65297,8 @@
       ],
       "system": "deck"
     },
-    "privacy3_272": {
-      "gate": "privacy3",
+    "privacy2_270": {
+      "gate": "privacy2",
       "layer": "inside",
       "move": [
         [
@@ -65276,6 +65306,34 @@
           1,
           0,
           -0.33,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy2_271": {
+      "gate": "privacy2",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy2_272": {
+      "gate": "privacy2",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
           0
         ]
       ],
@@ -65289,7 +65347,7 @@
           0,
           1,
           0,
-          -0.44,
+          -0.0,
           0
         ]
       ],
@@ -65303,42 +65361,14 @@
           0,
           1,
           0,
-          -0.55,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy4_275": {
-      "gate": "privacy4",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          -0.0,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy4_276": {
-      "gate": "privacy4",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
           -0.11,
           0
         ]
       ],
       "system": "deck"
     },
-    "privacy4_277": {
-      "gate": "privacy4",
+    "privacy3_275": {
+      "gate": "privacy3",
       "layer": "inside",
       "move": [
         [
@@ -65351,8 +65381,8 @@
       ],
       "system": "deck"
     },
-    "privacy4_278": {
-      "gate": "privacy4",
+    "privacy3_276": {
+      "gate": "privacy3",
       "layer": "inside",
       "move": [
         [
@@ -65360,6 +65390,34 @@
           1,
           0,
           -0.33,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy3_277": {
+      "gate": "privacy3",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy3_278": {
+      "gate": "privacy3",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
           0
         ]
       ],
@@ -65373,7 +65431,7 @@
           0,
           1,
           0,
-          -0.44,
+          -0.0,
           0
         ]
       ],
@@ -65387,42 +65445,14 @@
           0,
           1,
           0,
-          -0.55,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy5_281": {
-      "gate": "privacy5",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          -0.0,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy5_282": {
-      "gate": "privacy5",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
           -0.11,
           0
         ]
       ],
       "system": "deck"
     },
-    "privacy5_283": {
-      "gate": "privacy5",
+    "privacy4_281": {
+      "gate": "privacy4",
       "layer": "inside",
       "move": [
         [
@@ -65435,8 +65465,8 @@
       ],
       "system": "deck"
     },
-    "privacy5_284": {
-      "gate": "privacy5",
+    "privacy4_282": {
+      "gate": "privacy4",
       "layer": "inside",
       "move": [
         [
@@ -65444,6 +65474,34 @@
           1,
           0,
           -0.33,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy4_283": {
+      "gate": "privacy4",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy4_284": {
+      "gate": "privacy4",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
           0
         ]
       ],
@@ -65457,7 +65515,7 @@
           0,
           1,
           0,
-          -0.44,
+          -0.0,
           0
         ]
       ],
@@ -65471,42 +65529,14 @@
           0,
           1,
           0,
-          -0.55,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy6_287": {
-      "gate": "privacy6",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          -0.0,
-          0
-        ]
-      ],
-      "system": "deck"
-    },
-    "privacy6_288": {
-      "gate": "privacy6",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
           -0.11,
           0
         ]
       ],
       "system": "deck"
     },
-    "privacy6_289": {
-      "gate": "privacy6",
+    "privacy5_287": {
+      "gate": "privacy5",
       "layer": "inside",
       "move": [
         [
@@ -65519,8 +65549,8 @@
       ],
       "system": "deck"
     },
-    "privacy6_290": {
-      "gate": "privacy6",
+    "privacy5_288": {
+      "gate": "privacy5",
       "layer": "inside",
       "move": [
         [
@@ -65528,6 +65558,34 @@
           1,
           0,
           -0.33,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy5_289": {
+      "gate": "privacy5",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy5_290": {
+      "gate": "privacy5",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.55,
           0
         ]
       ],
@@ -65541,7 +65599,7 @@
           0,
           1,
           0,
-          -0.44,
+          -0.0,
           0
         ]
       ],
@@ -65555,17 +65613,73 @@
           0,
           1,
           0,
+          -0.11,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy6_293": {
+      "gate": "privacy6",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.22,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy6_294": {
+      "gate": "privacy6",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.33,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy6_295": {
+      "gate": "privacy6",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          -0.44,
+          0
+        ]
+      ],
+      "system": "deck"
+    },
+    "privacy6_296": {
+      "gate": "privacy6",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
           -0.55,
           0
         ]
       ],
       "system": "deck"
     },
-    "inside_293": {
+    "inside_297": {
       "layer": "inside",
       "system": "frames"
     },
-    "alcoveP_294": {
+    "alcoveP_298": {
       "gate": "alcoveP",
       "layer": "inside",
       "move": [
@@ -65579,7 +65693,7 @@
       ],
       "system": "deck"
     },
-    "alcoveP_295": {
+    "alcoveP_299": {
       "gate": "alcoveP",
       "layer": "inside",
       "move": [
@@ -65593,27 +65707,27 @@
       ],
       "system": "deck"
     },
-    "inside_296": {
+    "inside_300": {
       "layer": "inside",
       "screen": "panel/RELIEF HELM",
       "system": "relief"
     },
-    "inside_297": {
+    "inside_301": {
       "layer": "inside",
       "screen": "panel/navigation",
       "system": "relief"
     },
-    "inside_298": {
+    "inside_302": {
       "layer": "inside",
       "screen": "panel/operations",
       "system": "relief"
     },
-    "inside_299": {
+    "inside_303": {
       "layer": "inside",
       "screen": "panel/sensor",
       "system": "relief"
     },
-    "annexP_300": {
+    "annexP_304": {
       "gate": "annexP",
       "layer": "inside",
       "move": [
@@ -65627,7 +65741,7 @@
       ],
       "system": "deck"
     },
-    "annexP_301": {
+    "annexP_305": {
       "gate": "annexP",
       "layer": "inside",
       "move": [
@@ -65641,11 +65755,11 @@
       ],
       "system": "deck"
     },
-    "inside_302": {
+    "inside_306": {
       "layer": "inside",
       "system": "lockers"
     },
-    "annexS_303": {
+    "annexS_307": {
       "gate": "annexS",
       "layer": "inside",
       "move": [
@@ -65659,7 +65773,7 @@
       ],
       "system": "deck"
     },
-    "annexS_304": {
+    "annexS_308": {
       "gate": "annexS",
       "layer": "inside",
       "move": [
@@ -65673,11 +65787,11 @@
       ],
       "system": "deck"
     },
-    "inside_305": {
+    "inside_309": {
       "layer": "inside",
       "system": "signals"
     },
-    "officeS_306": {
+    "officeS_310": {
       "gate": "officeS",
       "layer": "inside",
       "move": [
@@ -65691,7 +65805,7 @@
       ],
       "system": "deck"
     },
-    "officeS_307": {
+    "officeS_311": {
       "gate": "officeS",
       "layer": "inside",
       "move": [
@@ -65705,11 +65819,11 @@
       ],
       "system": "deck"
     },
-    "inside_308": {
+    "inside_312": {
       "layer": "inside",
       "system": "yoke"
     },
-    "splitAft_309": {
+    "splitAft_313": {
       "gate": "splitAft",
       "layer": "inside",
       "move": [
@@ -65723,7 +65837,7 @@
       ],
       "system": "deck"
     },
-    "splitAft_310": {
+    "splitAft_314": {
       "gate": "splitAft",
       "layer": "inside",
       "move": [
@@ -65737,7 +65851,7 @@
       ],
       "system": "deck"
     },
-    "splitFore_311": {
+    "splitFore_315": {
       "gate": "splitFore",
       "layer": "inside",
       "move": [
@@ -65751,7 +65865,7 @@
       ],
       "system": "deck"
     },
-    "splitFore_312": {
+    "splitFore_316": {
       "gate": "splitFore",
       "layer": "inside",
       "move": [
@@ -65765,11 +65879,11 @@
       ],
       "system": "deck"
     },
-    "inside_313": {
+    "inside_317": {
       "layer": "inside",
       "system": "isolation"
     },
-    "jtwaistS_314": {
+    "jtwaistS_318": {
       "gate": "jtwaistS",
       "layer": "inside",
       "move": [
@@ -65783,7 +65897,7 @@
       ],
       "system": "tubes"
     },
-    "jtwaistS_315": {
+    "jtwaistS_319": {
       "gate": "jtwaistS",
       "layer": "inside",
       "move": [
@@ -65793,62 +65907,6 @@
           0,
           0,
           0.55
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtkeelS_316": {
-      "gate": "jtkeelS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          1.148,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtkeelS_317": {
-      "gate": "jtkeelS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.922,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtkeelS_318": {
-      "gate": "jtkeelS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.696,
-          0
-        ]
-      ],
-      "system": "tubes"
-    },
-    "jtkeelS_319": {
-      "gate": "jtkeelS",
-      "layer": "inside",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0.47,
-          0
         ]
       ],
       "system": "tubes"
@@ -65861,13 +65919,69 @@
           0,
           1,
           0,
+          1.148,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtkeelS_321": {
+      "gate": "jtkeelS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.922,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtkeelS_322": {
+      "gate": "jtkeelS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.696,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtkeelS_323": {
+      "gate": "jtkeelS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0.47,
+          0
+        ]
+      ],
+      "system": "tubes"
+    },
+    "jtkeelS_324": {
+      "gate": "jtkeelS",
+      "layer": "inside",
+      "move": [
+        [
+          0,
+          1,
+          0,
           0.244,
           0
         ]
       ],
       "system": "tubes"
     },
-    "jtbowS_321": {
+    "jtbowS_325": {
       "gate": "jtbowS",
       "layer": "inside",
       "move": [
@@ -65881,7 +65995,7 @@
       ],
       "system": "tubes"
     },
-    "jtbowS_322": {
+    "jtbowS_326": {
       "gate": "jtbowS",
       "layer": "inside",
       "move": [
@@ -65895,7 +66009,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingS_323": {
+    "jtwingS_327": {
       "gate": "jtwingS",
       "layer": "inside",
       "move": [
@@ -65909,7 +66023,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingS_324": {
+    "jtwingS_328": {
       "gate": "jtwingS",
       "layer": "inside",
       "move": [
@@ -65923,7 +66037,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingS_325": {
+    "jtwingS_329": {
       "gate": "jtwingS",
       "layer": "inside",
       "move": [
@@ -65937,7 +66051,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingS_326": {
+    "jtwingS_330": {
       "gate": "jtwingS",
       "layer": "inside",
       "move": [
@@ -65951,7 +66065,7 @@
       ],
       "system": "tubes"
     },
-    "jtwingS_327": {
+    "jtwingS_331": {
       "gate": "jtwingS",
       "layer": "inside",
       "move": [
@@ -65965,7 +66079,7 @@
       ],
       "system": "tubes"
     },
-    "cargoHoist_328": {
+    "cargoHoist_332": {
       "gate": "cargoHoist",
       "layer": "inside",
       "move": [
@@ -65986,7 +66100,7 @@
       ],
       "system": "upper"
     },
-    "cargoHoist_329": {
+    "cargoHoist_333": {
       "gate": "cargoHoist",
       "layer": "inside",
       "move": [
@@ -65999,90 +66113,6 @@
         ]
       ],
       "system": "upper"
-    },
-    "strike_330": {
-      "bank": "strikeS",
-      "gate": "strike",
-      "layer": "skin",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          -81,
-          0,
-          4.461,
-          62.597
-        ]
-      ]
-    },
-    "strike_331": {
-      "bank": "strikeP",
-      "gate": "strike",
-      "layer": "skin",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          -81,
-          0,
-          4.461,
-          62.597
-        ]
-      ]
-    },
-    "strike_332": {
-      "bank": "strikeS",
-      "gate": "strike",
-      "layer": "skin",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          -81,
-          0,
-          4.461,
-          64.078
-        ]
-      ]
-    },
-    "strike_333": {
-      "bank": "strikeP",
-      "gate": "strike",
-      "layer": "skin",
-      "move": [
-        [
-          0,
-          1,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          -81,
-          0,
-          4.461,
-          64.078
-        ]
-      ]
     },
     "strike_334": {
       "bank": "strikeS",
@@ -66101,7 +66131,7 @@
           -81,
           0,
           4.461,
-          65.559
+          62.597
         ]
       ]
     },
@@ -66122,7 +66152,7 @@
           -81,
           0,
           4.461,
-          65.559
+          62.597
         ]
       ]
     },
@@ -66143,7 +66173,7 @@
           -81,
           0,
           4.461,
-          67.04
+          64.078
         ]
       ]
     },
@@ -66164,7 +66194,7 @@
           -81,
           0,
           4.461,
-          67.04
+          64.078
         ]
       ]
     },
@@ -66185,7 +66215,7 @@
           -81,
           0,
           4.461,
-          68.521
+          65.559
         ]
       ]
     },
@@ -66206,7 +66236,7 @@
           -81,
           0,
           4.461,
-          68.521
+          65.559
         ]
       ]
     },
@@ -66227,7 +66257,7 @@
           -81,
           0,
           4.461,
-          70.002
+          67.04
         ]
       ]
     },
@@ -66248,105 +66278,189 @@
           -81,
           0,
           4.461,
+          67.04
+        ]
+      ]
+    },
+    "strike_342": {
+      "bank": "strikeS",
+      "gate": "strike",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.461,
+          68.521
+        ]
+      ]
+    },
+    "strike_343": {
+      "bank": "strikeP",
+      "gate": "strike",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.461,
+          68.521
+        ]
+      ]
+    },
+    "strike_344": {
+      "bank": "strikeS",
+      "gate": "strike",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.461,
           70.002
         ]
       ]
     },
-    "B1P_342": {
+    "strike_345": {
+      "bank": "strikeP",
+      "gate": "strike",
+      "layer": "skin",
+      "move": [
+        [
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          -81,
+          0,
+          4.461,
+          70.002
+        ]
+      ]
+    },
+    "B1P_346": {
       "layer": "inside",
       "system": "beds",
       "tank": "B1P"
     },
-    "B1S_343": {
+    "B1S_347": {
       "layer": "inside",
       "system": "beds",
       "tank": "B1S"
     },
-    "B2P_344": {
+    "B2P_348": {
       "layer": "inside",
       "system": "beds",
       "tank": "B2P"
     },
-    "B2S_345": {
+    "B2S_349": {
       "layer": "inside",
       "system": "beds",
       "tank": "B2S"
     },
-    "B3P_346": {
+    "B3P_350": {
       "layer": "inside",
       "system": "beds",
       "tank": "B3P"
     },
-    "B3S_347": {
+    "B3S_351": {
       "layer": "inside",
       "system": "beds",
       "tank": "B3S"
     },
-    "B4P_348": {
+    "B4P_352": {
       "layer": "inside",
       "system": "beds",
       "tank": "B4P"
     },
-    "B4S_349": {
+    "B4S_353": {
       "layer": "inside",
       "system": "beds",
       "tank": "B4S"
     },
-    "B5P_350": {
+    "B5P_354": {
       "layer": "inside",
       "system": "beds",
       "tank": "B5P"
     },
-    "B5S_351": {
+    "B5S_355": {
       "layer": "inside",
       "system": "beds",
       "tank": "B5S"
     },
-    "B6P_352": {
+    "B6P_356": {
       "layer": "inside",
       "system": "beds",
       "tank": "B6P"
     },
-    "B6S_353": {
+    "B6S_357": {
       "layer": "inside",
       "system": "beds",
       "tank": "B6S"
     },
-    "B7P_354": {
+    "B7P_358": {
       "layer": "inside",
       "system": "beds",
       "tank": "B7P"
     },
-    "B7S_355": {
+    "B7S_359": {
       "layer": "inside",
       "system": "beds",
       "tank": "B7S"
     },
-    "WP_356": {
+    "WP_360": {
       "layer": "inside",
       "system": "beds",
       "tank": "WP"
     },
-    "WS_357": {
+    "WS_361": {
       "layer": "inside",
       "system": "beds",
       "tank": "WS"
     },
-    "inside_358": {
+    "inside_362": {
       "layer": "inside",
       "system": "harness"
     },
-    "inside_359": {
+    "inside_363": {
       "layer": "inside",
       "machine": "Torch pack P",
       "system": "drive"
     },
-    "inside_360": {
+    "inside_364": {
       "layer": "inside",
       "machine": "Torch pack S",
       "system": "drive"
     },
-    "liftAft_361": {
+    "liftAft_365": {
       "gate": "liftAft",
       "layer": "inside",
       "move": [
@@ -66360,7 +66474,7 @@
       ],
       "system": "deck"
     },
-    "liftAft_362": {
+    "liftAft_366": {
       "gate": "liftAft",
       "layer": "inside",
       "move": [
@@ -66374,7 +66488,7 @@
       ],
       "system": "deck"
     },
-    "latheGuard_363": {
+    "latheGuard_367": {
       "gate": "latheGuard",
       "layer": "inside",
       "move": [
@@ -66388,7 +66502,7 @@
       ],
       "system": "upper"
     },
-    "latheGuard_364": {
+    "latheGuard_368": {
       "gate": "latheGuard",
       "layer": "inside",
       "move": [
@@ -66402,11 +66516,11 @@
       ],
       "system": "upper"
     },
-    "inside_365": {
+    "inside_369": {
       "layer": "inside",
       "system": "ladders"
     },
-    "workS_366": {
+    "workS_370": {
       "gate": "workS",
       "layer": "inside",
       "move": [
@@ -66420,7 +66534,7 @@
       ],
       "system": "deck"
     },
-    "workS_367": {
+    "workS_371": {
       "gate": "workS",
       "layer": "inside",
       "move": [
@@ -66434,119 +66548,119 @@
       ],
       "system": "deck"
     },
-    "battery_368": {
-      "gate": "battery",
-      "layer": "skin",
-      "mount": "R1P",
-      "move": [
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          13,
-          -5.9,
-          6.148,
-          36.27
-        ]
-      ]
-    },
-    "battery_369": {
-      "gate": "battery",
-      "layer": "skin",
-      "mount": "R1P",
-      "move": [
-        [
-          0,
-          0.74,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          19,
-          -5.9,
-          6.148,
-          36.27
-        ],
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          13,
-          -5.9,
-          6.148,
-          36.27
-        ]
-      ]
-    },
-    "battery_370": {
-      "gate": "battery",
-      "layer": "skin",
-      "mount": "R1S",
-      "move": [
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          -13,
-          5.9,
-          6.148,
-          36.27
-        ]
-      ]
-    },
-    "battery_371": {
-      "gate": "battery",
-      "layer": "skin",
-      "mount": "R1S",
-      "move": [
-        [
-          0,
-          0.74,
-          0,
-          0,
-          0,
-          1,
-          0,
-          0,
-          19,
-          5.9,
-          6.148,
-          36.27
-        ],
-        [
-          0.24,
-          1,
-          0,
-          0,
-          0,
-          0,
-          1,
-          0,
-          -13,
-          5.9,
-          6.148,
-          36.27
-        ]
-      ]
-    },
     "battery_372": {
+      "gate": "battery",
+      "layer": "skin",
+      "mount": "R1P",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_373": {
+      "gate": "battery",
+      "layer": "skin",
+      "mount": "R1P",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          19,
+          -5.9,
+          6.148,
+          36.27
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          13,
+          -5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_374": {
+      "gate": "battery",
+      "layer": "skin",
+      "mount": "R1S",
+      "move": [
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_375": {
+      "gate": "battery",
+      "layer": "skin",
+      "mount": "R1S",
+      "move": [
+        [
+          0,
+          0.74,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          19,
+          5.9,
+          6.148,
+          36.27
+        ],
+        [
+          0.24,
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -13,
+          5.9,
+          6.148,
+          36.27
+        ]
+      ]
+    },
+    "battery_376": {
       "gate": "battery",
       "layer": "skin",
       "mount": "R2P",
@@ -66567,7 +66681,7 @@
         ]
       ]
     },
-    "battery_373": {
+    "battery_377": {
       "gate": "battery",
       "layer": "skin",
       "mount": "R2P",
@@ -66602,7 +66716,7 @@
         ]
       ]
     },
-    "battery_374": {
+    "battery_378": {
       "gate": "battery",
       "layer": "skin",
       "mount": "R2S",
@@ -66623,7 +66737,7 @@
         ]
       ]
     },
-    "battery_375": {
+    "battery_379": {
       "gate": "battery",
       "layer": "skin",
       "mount": "R2S",
@@ -66721,5 +66835,5 @@
       96.0
     ]
   ],
-  "objects": 4737
+  "objects": 4575
 }

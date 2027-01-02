@@ -49,7 +49,7 @@ function card(a){
  '<figcaption>'+station+'</figcaption></figure>'+
  '<section><a class="code" href="#'+a.id+'">'+esc(a.id)+' <span> / </span> '+esc(a.kind)+'</a>'+
  '<h2>'+title+'</h2><p>'+(a.work?'<strong>D2 panel</strong> · ':'')+esc(a.task||a.purpose)+'</p><dl>'+
- (a.work?row('Test link',esc(a.work.handling))+row('At fitting',esc(a.work.fitting))+row('Yard',esc(a.work.yard))+row('Separation',esc(a.work.separation)):'')+
+ (a.work?row('Test link',esc(a.work.handling))+row('Local display','The cover drops 70 mm before the link moves out 50 mm. Reseat the link and wait for both readings to return to zero before clearing the tag.')+row('At fitting',esc(a.work.fitting))+row('Yard',esc(a.work.yard))+row('Separation',esc(a.work.separation)):'')+
  row('Approach',a.route&&esc(a.route))+row('Hull reference',hullReference(a))+row('Thresholds',doors)+row('Services',a.feeds?.map(esc).join(' · '))+
  row('Equipment',a.equipment?.map(esc).join(' · '))+row('Local doors',nearby)+row('Connections',via)+
  '</dl><div class="go"><a href="'+view+'">Inspect in 3D ↗</a>'+hardware+(r.distance?'<a href="../index.html#'+a.view+'?from='+a.id+'">Start at ladder ↗</a>':'')+'</div></section>'+
