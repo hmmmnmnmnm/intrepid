@@ -58,6 +58,8 @@ dd small{font:600 .73em Condensed}
 .data th{font-weight:600;color:var(--ink)}
 .data thead th{color:var(--mint);font:600 1em Condensed;letter-spacing:.06em;text-transform:uppercase}
 .data td,.data th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+#effort td{white-space:nowrap}
+#effort tfoot th,#effort tfoot td{color:var(--amber);font-weight:700;border-bottom:0}
 .action{color:var(--amber);font-weight:600}
 @media screen and (max-width:660px){
  html{scroll-padding-top:0}
@@ -93,4 +95,5 @@ dd small{font:600 .73em Condensed}
  #decks{gap:4.2mm;font:10.9pt/1.37 Arial,sans-serif}
  #decks>figure img{height:90mm;object-fit:cover}
  #watch{gap:4.1mm}
+ #effort{gap:4.5mm;font:11pt/1.37 Arial,sans-serif}
 }

@@ -72,7 +72,7 @@ async function extract(page){
      distance:text(e.querySelector('button span')),diagram:e.querySelector('button svg').outerHTML,
      details:Object.fromEntries(Array.from(e.querySelectorAll('dl>div'),r=>[text(r.querySelector('dt')),text(r.querySelector('dd'))]))
    }));
-   return {crew,incidents,drawings,comparison,ledgers,notes,order,views,diagrams,stops};
+   return {production:text(W.querySelector('#production span')),crew,incidents,drawings,comparison,ledgers,notes,order,views,diagrams,stops};
  },{watch:read('watchbook.html'),duty:read('duty.html'),gallery:read('gallery.html'),service:read('service.html')});
 }
 const css=`
@@ -189,7 +189,7 @@ th{font:600 13.5pt/1 C;color:var(--gold);letter-spacing:.55pt;text-transform:upp
 .paths a{display:flex;align-items:center;justify-content:space-between;border-top:.3mm solid var(--line);padding:2mm 0;color:var(--sea);font:700 12.5pt/1.15 B}
 .paths i{font:600 12pt/1 C;color:var(--gold);font-style:normal}
 `;
-function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,diagrams,stops,studies}){
+function compose({production,crew,incidents,drawings,comparison,ledgers,notes,order,views,diagrams,stops,studies}){
  const pages=[null,null],seen=new Set();
  let volume='01',chapter='The escort',slug='SHIP';
  function section(code,title,id){volume=code;chapter=title;slug=id}
@@ -631,7 +631,8 @@ function compose({crew,incidents,drawings,comparison,ledgers,notes,order,views,d
  const content='<div class="list">'+entries.slice(0,split).join('')+'</div><div class="list">'+entries.slice(split).join('')+'</div><aside class="reader">'+photo('flank')+
  story('Reading the drawings','Stations run aft in metres from the gun mouths. Heights refer to the muzzle axis. In broad plans, starboard is up. In the forward-looking sections and bow-up room plans it is on the right.')+
  story('Finding a route','Paired strokes mark sliding doors. Use the compartment and equipment indexes in chapter 10 for the walks to each room and fitting. The small route maps put the bow to the left and port above.')+
- story('Meridian Reach, 2149','Survey Command issues these exercises with the ship’s watch bill. The logs cover the Pelagos rescue and the Caldera exercise. The charter applies to both ships.')+'</aside>';
+ story('Meridian Reach, 2149','Survey Command issues these exercises with the ship’s watch bill. The logs cover the Pelagos rescue and the Caldera exercise. The charter applies to both ships.')+
+ story('Production note  /  R15',production)+'</aside>';
  pages[1]={title:'Aboard Vigilant',style:'contents',content,volume:'00',chapter:'Contents',tag:seen.size+' scale drawings   /   '+pages.length+' sheets'};
  function page(v,k){
    if(k===0)return cover;

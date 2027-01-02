@@ -15,6 +15,12 @@ async function build(){
   await page.evaluate(async()=>{
    await document.fonts.ready;
    await Promise.all([...document.images].map(img=>img.decode()));
+   const effort=document.querySelector('#effort table');
+   const hours=row=>[...row.cells].slice(1).flatMap(cell=>cell.textContent.replaceAll(',','').split('–').map(Number));
+   const totals=hours(effort.tFoot.rows[0]);
+   const rows=Array.from(effort.tBodies[0].rows,hours);
+   if(totals.length!==3||rows.some(([mid,low,high])=>!(low<=mid&&mid<=high))||
+      totals.some((total,i)=>total!==rows.reduce((sum,row)=>sum+row[i],0)))throw new Error('Check design hours');
    for(const link of document.querySelectorAll('a[href^="#"]')){
     if(!document.getElementById(link.hash.slice(1)))throw new Error('Missing '+link.hash);
    }
@@ -37,7 +43,7 @@ async function build(){
    });
   });
   console.table(pages);
-  if(pages.length!==6||pages.some(p=>p.bottom<36||p.gap<12))throw new Error('Check print fit');
+  if(pages.length!==7||pages.some(p=>p.bottom<36||p.gap<12))throw new Error('Check print fit');
   await page.pdf({path:output,preferCSSPageSize:true,printBackground:true,tagged:true,outline:true});
  } finally {await browser.close()}
 }
