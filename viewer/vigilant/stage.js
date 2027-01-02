@@ -39,36 +39,43 @@ import {makeBeltField,makeTraffic} from './skyline.js'
 import {calderaFog,dressPlain} from './horizon.js'
 import {worlds,worldFor} from './worlds.js'
 import {makePort} from './port.js'
-import outpost from '../payload/Berth.glb'
-import concrete from '../payload/concrete.jpg'
-import {coverGlass,instrument,plateUV,bridgeFeedsActive} from './instruments.js'
-import {fitMaterials} from './finish.js'
+import {parseHull} from './mesh-loader.js'
+import {warmCabinShaders} from './shader-warmup.js'
+import {coverGlass,watchPanels,plateUV,bridgeFeedsActive} from './instruments.js'
+import {prepareFinish,fitMaterials} from './finish.js'
+import {route} from './views.js'
+import {linkLocation} from './locations.js'
 import {mountNetworkContext} from './network-context.js'
 import {smooth} from './systems.js'
 import {stations} from './orders.js'
 import spec from './ship.json' with {type:'json'}
 
-async function load(index){
- const name=['Vigilant','Formation'][index]
- let bytes
+let portable
+async function asset(index){
  if(location.protocol==='file:'){
-   if(!globalThis.R12_FILES)await new Promise((resolve,reject)=>{
+   if(!globalThis.R12_FILES)await (portable??=new Promise((resolve,reject)=>{
      const tag=document.createElement('script')
      tag.src='local.js';tag.onload=resolve;tag.onerror=()=>reject(Error('Local model is missing. Run the local build or serve docs over HTTP.'));document.head.append(tag)
-   })
+   }))
    const b64=globalThis.R12_FILES[index]
-   bytes=(Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),c=>c.charCodeAt(0))).buffer
- }else{
-   const response=await fetch(name+'.glb?v='+__R12_REV__)
-   if(!response.ok)throw Error('Missing '+name+' mesh ('+response.status+')')
-   bytes=await response.arrayBuffer()
+   return (Uint8Array.fromBase64?Uint8Array.fromBase64(b64):Uint8Array.from(atob(b64),c=>c.charCodeAt(0))).buffer
  }
+ const url=__VIGILANT_URLS__[index],response=await fetch(url)
+ if(!response.ok)throw Error('Missing '+url+' ('+response.status+')')
+ return response.arrayBuffer()
+}
+async function load(index){
+ const bytes=await asset(index)
+ if(index===0)return (await parseHull(bytes)).scene
  await MeshoptDecoder.ready
  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'')).scene
 }
 const serviceSystems=new Set(['serviceDeck','stations','tubes','harness'])
 const networkSystems=new Set([...serviceSystems,'ordnance','distribution','ladders'])
 const v=(...a)=>new T.Vector3(...a)
+// Let the loading bar paint and the browser process input between big
+// fitting jobs, even when all the transfer promises are already resolved.
+const breathe=()=>globalThis.scheduler?.yield?.()??new Promise(done=>setTimeout(done,0))
 export function applyPose(node,origin,stages,t){
  const result=origin.clone()
  for(const [start,end,x,y,z,ax,ay,az,angle,px,py,pz] of stages){
@@ -83,6 +90,7 @@ export function applyPose(node,origin,stages,t){
  node.matrixAutoUpdate=false;node.matrix.copy(result);node.matrixWorldNeedsUpdate=true
 }
 export async function stage(canvas,state,camera,progress){
+ const finishReady=prepareFinish(spec)
  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false
@@ -111,10 +119,13 @@ export async function stage(canvas,state,camera,progress){
  const floor=new T.Mesh(new T.PlaneGeometry(2600,2600),new T.MeshStandardMaterial({color:0x707780,roughness:.86}))
  floor.rotation.x=-Math.PI/2;floor.position.y=spec.apron;floor.receiveShadow=true;floor.layers.enable(1);scene.add(floor)
  dressPlain(floor.material,grain)
- const url=URL.createObjectURL(new Blob([concrete],{type:'image/jpeg'}))
- new T.TextureLoader().load(url,tex=>{tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(260,260);tex.anisotropy=4;floor.material.map=tex;floor.material.needsUpdate=true;URL.revokeObjectURL(url)})
- // Berth.glb is already in the bundle. Decode once, and immediately for
- // a landing link. Other launches leave this to a desktop idle period.
+ // Only a landing needs the terminal and ground texture. A direct link
+ // starts both transfers alongside the hull and waits for the complete yard.
+ async function ground(){
+   const url=URL.createObjectURL(new Blob([await asset(3)],{type:'image/jpeg'}))
+   try{return await new T.TextureLoader().loadAsync(url)}
+   finally{URL.revokeObjectURL(url)}
+ }
  let yard,loadingYard
  function ensureYard(){
    return loadingYard??=addYard().catch(err=>{
@@ -123,8 +134,10 @@ export async function stage(canvas,state,camera,progress){
    })
  }
  async function addYard(){
-   const apron=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(outpost.buffer,'')).scene
-   if(retired)return
+   const [apron,tex]=await Promise.all([load(2),ground()])
+   if(retired){tex.dispose();return}
+   tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(260,260);tex.anisotropy=4
+   floor.material.map=tex;floor.material.needsUpdate=true
    // Spot Vigilant 2.4 m forward so neither aft stencil falls on a drain.
    apron.position.set(0,spec.apron+5,2.4)
    for(const part of apron.children){
@@ -137,21 +150,27 @@ export async function stage(canvas,state,camera,progress){
  }
  const fog=new T.FogExp2(calderaFog(),.00235)
  const collect=makeCollection(scene,grain,spec),cutPlane=new T.Plane(v(0,-1,0),0)
+ // Park the section plane beyond the far clip in a cabin. This lets rooms
+ // and deck studies use the same compiled programs for the same materials.
+ const openPlane=new T.Plane(v(0,-1,0),1e6)
  const lamp=new T.PointLight(0xd4e8ff,5,9,1.6);scene.add(lamp)
  const world=makeWorldLight({scene,renderer,grain,axes,key,rim,fill,lamp})
  const weather=makeWeather(scene,grain,axes),traffic=makeTraffic(scene,axes)
  const port=makePort(scene,spec)
  const station=makeStation(scene,spec)
  const feedCamera=new T.PerspectiveCamera(47,1296/368,.1,2200);feedCamera.layers.set(1)
- const feeds=new Map(),desks=[],parts=[],clickable=[],tanks=[]
+ const feeds=new Map(),panels=watchPanels(state),desks=[],parts=[],clickable=[],tanks=[]
  const earthDetail={value:false}
  let bow
  let scout,belt,field,retired=false,clock=0,prev='',lastFeed=-1,size=new T.Vector2()
  // Transit has a start, a steady run and an end, each with its own light.
  let lastWorld='',entered=-9,departed=-9,lastWake=0
  progress(28)
+ const [id,query]=location.hash.slice(1).split('?')
+ if(linkLocation(route(id),new URLSearchParams(query).get('env'))==='berth')ensureYard()
  const hull=await load(0)
  progress(75)
+ await breathe()
  scene.add(hull)
  // Temporary shore equipment belongs to the berth. Show the connector only after full travel.
  const hose=new T.Group(),scaleBar=new T.Group()
@@ -177,9 +196,15 @@ export async function stage(canvas,state,camera,progress){
  fitBerths(hull,spec)
  fitGalley(hull,spec)
  fitWorkshop(hull,spec)
- const updateFinish=fitMaterials(hull,scene,spec,grain)
+ const maps=await finishReady
+ const updateFinish=fitMaterials(hull,scene,spec,grain,maps)
+ progress(81)
+ await breathe()
  const machinery=bindMachinery(hull,spec)
+ await breathe()
  const moveControls=bindBridge(hull,spec,state)
+ progress(87)
+ await breathe()
  const updateFixtures=mountFixtures(scene,state,hull)
  const updateDrive=driveEffects(scene,spec,hull)
  const updateTether=mountTether(scene,camera,state)
@@ -205,8 +230,7 @@ export async function stage(canvas,state,camera,progress){
      if(child.material.map?.updateWatch)desks.push(child)
      if(tags.screen){
        const desk=tags.screen.startsWith('panel/')
-       let rt=desk?{texture:instrument(tags.screen.slice(6),tags.system,state)}:feeds.get(tags.screen)
-       if(rt?.texture.updateWatch)desks.push(child)
+       let rt=desk?{texture:panels.bind(child,tags.screen.slice(6),tags.system)}:feeds.get(tags.screen)
        if(!rt){
          rt=tags.screen==='aft'?new T.WebGLRenderTarget(1296,368):new T.WebGLRenderTarget(2560,720)
          if(tags.screen==='forward'){
@@ -290,11 +314,35 @@ export async function stage(canvas,state,camera,progress){
    })
  }
  // Last, once every fitting has its own material and finish.
- const trimSheet=fitBulkheads(hull,spec)
+ const trimSheet=fitBulkheads(hull,spec,maps?.bulkheads)
  world.bind(hull)
  const frustum=new T.Frustum(),projection=new T.Matrix4()
+ // Submit the visible programs together on the first draw of each distinct
+ // pipeline. The driver can compile in parallel before the first draw call
+ // consumes any one program. Avoid compiling hidden decks and other skies.
+ const compiled=new Set()
+ if(renderer.extensions.has('KHR_parallel_shader_compile'))scene.onBeforeRender=(gl,root,eye,target)=>{
+   if(eye!==camera)return
+   const key=[lighting,!!target,!!root.fog,renderer.localClippingEnabled,!!yard?.visible].join('/')
+   if(compiled.has(key))return
+   compiled.add(key)
+   frustum.setFromProjectionMatrix(projection.multiplyMatrices(eye.projectionMatrix,eye.matrixWorldInverse))
+   const visible=new T.Group(),seen=new Set()
+   root.traverseVisible(mesh=>{
+     if(!mesh.isMesh||!mesh.layers.test(eye.layers)||seen.has(mesh.material)||
+        mesh.frustumCulled&&!frustum.intersectsObject(mesh))return
+     seen.add(mesh.material)
+     // Leave every parent, transform and render hook in the live tree intact.
+     visible.children.push(mesh)
+   })
+   gl.compile(visible,eye,root)
+ }
  hull.updateMatrixWorld(true)
+ progress(92)
+ await breathe()
  const marks=makeWatchMarks(scene,spec)
+ progress(97)
+ await breathe()
  const frameDoor=doorFocus(scene,parts,spec.gates)
  const probe=new T.Raycaster(),nearby=pickRanges(clickable)
  let probeBridge
@@ -356,8 +404,15 @@ export async function stage(canvas,state,camera,progress){
    mesh.deckMaterial=original;mesh.material=variants.get(offset)
  }
  let lastWatch=-1,lastVersion=-1
+ let lighting=''
  const feedAxes=new T.Matrix3(),attitude=new T.Matrix4(),surveyed=v()
  const feedGap=matchMedia('(pointer: coarse)').matches?.076:.05
+ // Both cameras see only layer 1. The hull has no objects on that layer.
+ // Update external transforms only, leaving the full traversal for the main eye.
+ function renderFeed(id,eye){
+   for(const child of scene.children)if(child!==hull&&child.visible)child.updateMatrixWorld()
+   renderer.setRenderTarget(feeds.get(id));renderer.render(scene,eye)
+ }
  function adjust(){
    const cut=state.mode==='cutaway',walk=state.mode==='walk'&&!state.chase&&!state.eva.exterior
    const inside=walk&&state.zone!=='apron'&&(state.zone!=='car'||state.pose.lift<.68)
@@ -383,12 +438,18 @@ export async function stage(canvas,state,camera,progress){
    if(!wake&&lastWake)lastFeed=-1
    lastWake=wake
    const exploded=state.id==='exploded'
-   const sig=[state.id,state.order.station,state.seat?.id,inside,state.zone,cut,place,state.high,state.tank,state.environment,state.chase].join('.')
+   const sig=[state.id,state.order.station,state.seat?.id,inside,state.zone,cut,place,state.high,state.tank,state.environment,state.landed,state.chase].join('.')
+   panels.frame(clock,sig)
    if(sig!==prev){
-     prev=sig;renderer.shadowMap.needsUpdate=true;lastFeed=lastWatch=-1
-     world.set(where,inside?'inside':cut?'cut':'outside')
+     prev=sig;lastFeed=lastWatch=-1
+     const mode=inside?'inside':cut?'cut':'outside'
+     if(lighting!==where+mode){
+       lighting=where+mode
+       world.set(where,mode)
+       renderer.shadowMap.needsUpdate=true
+     }
      renderer.localClippingEnabled=exploded
-     renderer.clippingPlanes=cut&&!exploded?[cutPlane]:[]
+     renderer.clippingPlanes=cut&&!exploded?[cutPlane]:inside?[openPlane]:[]
      floor.visible=state.landed&&!cut
      if(floor.visible&&!yard)ensureYard()
      if(yard)yard.visible=floor.visible
@@ -408,6 +469,7 @@ export async function stage(canvas,state,camera,progress){
        }).catch(e=>{console.error(e);state.message='Formation model unavailable'})
      }
      if(scout?.isObject3D){
+       if(scout.visible||state.view.formation)renderer.shadowMap.needsUpdate=true
        scout.visible=!!state.view.formation
        if(state.id==='alongside')scout.position.set(56,0,6)
        else if(state.id==='escort'){
@@ -419,6 +481,9 @@ export async function stage(canvas,state,camera,progress){
    // Sunlight, planet light and the reflected sky follow a bank. The camera
    // has no say in any of them, including from under the keel.
    world.turn(clock,transit)
+   // Moving terminal hardware, station traffic and EVA still cast live shadows.
+   if(state.landed||state.environment==='dock'||state.eva.locked||state.landing)
+     renderer.shadowMap.needsUpdate=true
    const sink=state.landing?-(1-smooth(state.pose.gear))*10:0
    floor.position.y=spec.apron+sink
    if(yard?.isObject3D)yard.position.y=spec.apron+5+sink
@@ -433,6 +498,7 @@ export async function stage(canvas,state,camera,progress){
    const bankOpen=state.pose.forward>0||state.pose.aft>0||state.pose.strike>0
    for(const {obj,tags,origin,motion,plug} of parts){
      const g=tags.gate
+     const visible=obj.visible
      obj.visible=!(tags.suit&&Number(tags.suit)===state.eva.suit)&&!(g==='sled'&&state.order.lost)&&(!tags.shell||!cut&&!walk||state.zone==='apron')&&
        (tags.layer!=='inside'||state.eva.exterior||walk||cut||state.landed||state.environment==='dock'||
          (bankOpen&&(tags.system==='cells'||tags.system==='ordnance')))&&
@@ -444,7 +510,8 @@ export async function stage(canvas,state,camera,progress){
      // An isolated floor retains the moving platform and hatch. The separate
      // ventral service fairings, legs and fuel ports belong with the hull.
      if(cut&&only?.includes('deck')&&tags.layer==='service'&&g!=='lift'&&g!=='dock')obj.visible=false
-     if(g==='apron'){obj.position.y=sink;obj.updateMatrix()}
+     if(visible!==obj.visible)renderer.shadowMap.needsUpdate=true
+     if(g==='apron'&&obj.position.y!==sink){obj.position.y=sink;obj.updateMatrix()}
      const spread=exploded&&obj.visible
      if(spread!==!!obj.userData.spread){
        const upper=tags.system==='upper',mid=serviceSystems.has(tags.system)
@@ -464,6 +531,7 @@ export async function stage(canvas,state,camera,progress){
        const t=c&&slot===c.slot&&level===c.level?c.plug:slot===1?state.os?.crew?.cargo?.plug||0:0
        if(t!==obj.userData.plugT||obj.userData.plugSpread!==spread){
          obj.userData.plugT=t;obj.userData.plugSpread=spread
+         renderer.shadowMap.needsUpdate=true
          applyPose(obj,origin,[[0,1,0,obj.userData.lift||0,0],[0,1,sign*.631*smooth(t),0,0]],1)
        }
      }
@@ -477,7 +545,9 @@ export async function stage(canvas,state,camera,progress){
          renderer.shadowMap.needsUpdate=true
        }
      }
-     if(tags.move&&motion&&obj.userData.t!==state.pose[motion]){
+     // An empty motion track has no pose entry. Comparing 0 to undefined
+     // here used to invalidate the full 2048² shadow pass on every frame.
+     if(tags.move?.length&&motion&&obj.userData.t!==(state.pose[motion]??0)){
        obj.userData.t=state.pose[motion]??0
        applyPose(obj,origin,tags.move,obj.userData.t)
        if(spread)obj.matrix.elements[13]+=obj.userData.lift
@@ -534,6 +604,8 @@ export async function stage(canvas,state,camera,progress){
    if(live&&(due||bow.moved(camera))){
      if(due){lastFeed=clock;feedAxes.copy(axes)}
      const target=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate
+     const auto=scene.matrixWorldAutoUpdate
+     scene.matrixWorldAutoUpdate=false;hull.visible=false
      renderer.shadowMap.needsUpdate=false
      try{
       world.lend(where)
@@ -543,13 +615,14 @@ export async function stage(canvas,state,camera,progress){
        feedCamera.position.set(0,2,97)
        feedCamera.lookAt(surveyed.fromArray(worlds[where].survey).add(feedCamera.position))
        sky.update(feedCamera.position,false,state.landed,where,clock,state.high,true,false)
-       renderer.setRenderTarget(feeds.get('aft'));renderer.render(scene,feedCamera)
+       renderFeed('aft',feedCamera)
       }
       // The bow display is a window. It shares the hull's bearing exactly.
       bow.aim(camera)
       sky.update(bow.camera.position,false,state.landed,where,clock,state.high,true,true)
-      renderer.setRenderTarget(feeds.get('forward'));renderer.render(scene,bow.camera)
+      renderFeed('forward',bow.camera)
      }finally{
+       scene.matrixWorldAutoUpdate=auto;hull.visible=true
        world.recall()
        renderer.setRenderTarget(target)
        renderer.shadowMap.needsUpdate=shadow
@@ -559,23 +632,32 @@ export async function stage(canvas,state,camera,progress){
    if(!inside)sky.prepareWeather(renderer,camera,size,state.high,hdr)
    return inside
  }
- // With a still eye in a static cabin, reuse the last frame until the
- // next SCS sample. Motion, changes to the lens and EVA draw immediately.
+ // A static cabin or plan can wait for the next watch sample. Keep traffic
+ // moving at 30 Hz in a parked Earth shot. The first camera movement, burn,
+ // actuator motion or change to the lens bypasses this on the same frame.
  const eye=v(),look=new T.Quaternion(),lens=new T.Matrix4()
- let stillView=null,portPull,starboardPull
+ let stillView=null,portPull,starboardPull,section,tank,environment,hidden,stopWarmup
+ let lastDraw=-1,drawVersion=-1
  function render(dt){
    clock+=dt
    const movingValve=machinery.travel(dt)
    const activity=moveControls(dt)||movingValve||updateCrew.moving
-   const cabin=state.mode==='walk'&&state.environment==='earth'&&!state.chase&&clock-departed>1.7&&
+   const parked=state.mode==='orbit'&&state.environment==='earth'&&!state.landed&&!state.os.drive.thrust
+   const still=(parked||state.mode==='cutaway'||state.mode==='walk'&&state.environment==='earth')&&
+     !state.chase&&clock-departed>1.7&&!state.spin&&!state.landing&&
      !state.eva.locked&&!state.turnLoad&&!state.climbing&&!state.os?.crew?.cargo?.phase&&!state.gateMoving
    const pull=state.os?.pull
-   if(!activity&&cabin&&stillView===state.view&&lastWatch===state.os.time&&lastVersion===state.os.version&&
+   const fresh=parked?clock-lastDraw<.032&&drawVersion===state.os.version:
+     lastWatch===state.os.time&&lastVersion===state.os.version
+   if(!activity&&still&&fresh&&stillView===state.view&&prev&&
+     state.section===section&&state.tank===tank&&state.environment===environment&&state.hudHidden===hidden&&
      pull?.P===portPull&&pull?.S===starboardPull&&
      eye.equals(camera.position)&&look.equals(camera.quaternion)&&lens.equals(camera.projectionMatrix))return
    portPull=pull?.P;starboardPull=pull?.S
-   stillView=cabin?state.view:null
-   if(cabin){eye.copy(camera.position);look.copy(camera.quaternion);lens.copy(camera.projectionMatrix)}
+   lastDraw=clock;drawVersion=state.os.version
+   section=state.section;tank=state.tank;environment=state.environment;hidden=state.hudHidden
+   stillView=still?state.view:null
+   if(still){eye.copy(camera.position);look.copy(camera.quaternion);lens.copy(camera.projectionMatrix)}
    const inside=adjust()
    if((inside||state.mode==='cutaway')&&(optics||useOptics())){
      if(!optics){
@@ -585,10 +667,12 @@ export async function stage(canvas,state,camera,progress){
      optics.render(scene,camera,1,updateFinish)
    }else renderer.render(scene,camera)
    context.draw(state,camera)
+   stopWarmup??=warmCabinShaders(renderer,scene,camera,clickable,state,useOptics,openPlane)
    if(yard?.visible&&canvas.dataset.yard!=='ready')canvas.dataset.yard='ready'
    else if(!yard?.visible&&canvas.dataset.yard==='ready')delete canvas.dataset.yard
  }
  function dispose(){
+   stopWarmup?.()
    for(const variants of isolated.values())for(const mat of variants.values())mat.dispose()
    retired=true;port.dispose();station.dispose();sky.dispose();weather.dispose();traffic.dispose();belt?.dispose();field?.dispose();world.dispose()
    for(const rt of feeds.values())rt.dispose()
@@ -599,8 +683,6 @@ export async function stage(canvas,state,camera,progress){
    trimSheet.dispose();cabinets.dispose();jackets.dispose();manifold.dispose();updateFinish.dispose();grain.dispose();scene.environment?.dispose();key.dispose();renderer.dispose()
  }
  resize()
- if(!matchMedia('(pointer: coarse)').matches&&typeof requestIdleCallback==='function')
-   requestIdleCallback(()=>{if(!retired)ensureYard()})
  return {render,resize,pick,bridgeTarget,dispose,ensureYard}
 }
 

@@ -298,7 +298,45 @@ function glassWidth(key,local,bridge,feed){
 // finer picture there. A phone holds the registered size until asked for more.
 const coarse=()=>typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches
 
-export function instrument(id,system,state){
+// Keep the texture identity (including fitted UV orientation) on the glass.
+// Three calls onBeforeRender after visibility and frustum checks but before
+// binding the map, including on the first frame of a new camera or deck cut.
+// A quick return keeps the warm picture. After 30 s off screen drop both
+// the GPU allocation and the canvas and painter that held its last sample.
+export function watchPanels(state){
+  const panels=[]
+  let now=0,view,trimAt=30
+  return {
+    bind(mesh,id,system){
+      const texture=new CanvasTexture()
+      texture.colorSpace=SRGBColorSpace
+      const panel={texture,seen:0}
+      panels.push(panel)
+      let time,version,lastView
+      mesh.onBeforeRender=()=>{
+        panel.seen=now
+        const os=state.os
+        if(!texture.image)instrument(id,system,state,texture)
+        else if(time!==os.time||version!==os.version||view!==lastView)texture.updateWatch?.(state)
+        time=os.time;version=os.version;lastView=view
+      }
+      return texture
+    },
+    frame(clock,sig){
+      now=clock;view=sig
+      if(now<trimAt)return
+      trimAt=now+1
+      for(const {texture,seen} of panels)if(texture.image&&now-seen>=30){
+        texture.dispose()
+        texture.image.width=1
+        texture.image=null
+        delete texture.updateWatch
+      }
+    }
+  }
+}
+
+export function instrument(id,system,state,texture){
   const key=id.trim().replace(/\s+/g,' ')
   const local=system==='relief'||key==='RELIEF HELM'
   const source=key==='RELIEF HELM'?'reliefFlight':
@@ -379,11 +417,15 @@ export function instrument(id,system,state){
     for(const pair of v.open||[])line+=pair[0]?pair[1]?'3':'2':pair[1]?'1':'0'
     return line
   }
+  const updates=initial||feed||cycles.has(key)||key==='WATCH'
   let signature=displayed(initial)
-  expose(1)
+  // Exported plates start at the registered size. Live glass goes straight
+  // to its requested density without painting a temporary lower-res face.
+  expose(texture&&updates?(state.high?best:usual):1)
   paint(initial)
-  const texture=new CanvasTexture(canvas)
-  if(initial||feed||cycles.has(key)||key==='WATCH')texture.updateWatch=state=>{
+  if(texture){texture.image=canvas;texture.needsUpdate=true}
+  else texture=new CanvasTexture(canvas)
+  if(updates)texture.updateWatch=state=>{
     const next=sample(state),id=displayed(next)
     // Only a visible pane is sampled. Add pixels for the high setting, and
     // release them with it.

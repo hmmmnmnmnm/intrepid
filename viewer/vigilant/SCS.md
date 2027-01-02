@@ -66,6 +66,12 @@ The steady mix follows the ship at up to 16 Hz. `foley.js` compares actual motio
 
 The standard model contains 42 instrument faces, two exterior feeds and the Command thrust readout. The geometry tests cover 920 bindings to packed mechanical parts, labels or indicator groups and 49 round gauge faces. The service inventory covers all 101 exported sockets. These counts are regression checks for this export. A refit should change them if the hardware changes.
 
+### Rendering and watch cadence
+
+The performance pass leaves the export, equipment registry, travel, authority and Mother’s operating limits unchanged. Simulation, sound, input and mechanical travel advance independently of frame reuse. Stationary cabins in Earth orbit and static deck studies can redraw on the next 100 ms watch sample. Camera movement, accepted commands, actuator travel and EVA remain live. A stationary Earth exterior without thrust refreshes traffic at 30 Hz.
+
+Instrument glass keeps the original texture coordinates. Its first visible draw reads the current watch, including after 30 seconds off screen when the backing canvas can be released. The two live feeds and Command thrust pod have separate updates. Verify an off-camera command on return, change quality, then repeat from the Relief bridge and Systems. Keep the hull off the two feed cameras’ exterior layer.
+
 ## Vigilant refit checks
 
 A local command starts on the first visible moving surface. A click on a stationary bearing, plate, instrument glass or status light must never actuate the adjacent valve. Check each valve at both stops. Check the back of a rotating part against its bracket halfway through the swing. The service isolator and the repeater caps use a depth interval as well as a radial limit. Keep the depth intervals in `machinery.js` in step with the packed model.

@@ -651,6 +651,50 @@ function checkViewControls(){
       assert.equal(find('#r-entries [aria-current=true]').dataset.stop,route(id).panelId)
       find('#r-directory .iv-close').click()
     }
+    find('.r-access').click()
+    const access=find('#r-directory input')
+    const stops=term=>{
+      access.value=term;access.dispatchEvent(new window.Event('input'))
+      return [...document.querySelectorAll('#r-entries [data-stop]')].filter(b=>!b.hidden).map(b=>b.dataset.stop)
+    }
+    assert.deepEqual(stops('svcB1P'),['svcB1P'])
+    assert.equal(stops('unlisted station').length,0)
+    assert(stops('port ladder').includes('svcB1P'))
+    assert.equal(stops('').length,directory.length)
+    find('#r-directory .iv-close').click()
+    // Unchanged frames must leave the HUD alone. A new reading still paints
+    // on the next update, including when a different deck was just selected.
+    function checkIdle(){
+      const observer=new window.MutationObserver(()=>{})
+      observer.observe(find('#ui'),{subtree:true,attributes:true,childList:true,characterData:true})
+      ui.update()
+      const writes=observer.takeRecords()
+      observer.disconnect()
+      assert.equal(writes.length,0,'idle HUD writes in '+state.id)
+    }
+    state.tank=''
+    show('orbit');checkIdle()
+    const ships=find('.fleet-menu')
+    assert(!ui.busy());ships.showModal();assert(ui.busy());ships.close();assert(!ui.busy())
+    show('deckplan');checkIdle()
+    state.section=2.25;ui.update()
+    assert.equal(find('#iv-cut').value,'2.25')
+    assert.equal(find('output[for=iv-cut]').textContent,'2.25 m')
+    show('upperdeck');checkIdle()
+    assert.equal(find('#r-plan').getAttribute('href'),'guide/index.html#plans?sheet=upper')
+    show('serviceFore');checkIdle()
+    state.position=[1,0,25];state.heading=90;ui.update()
+    assert.equal(find('.iv-scope svg').getAttribute('viewBox'),'-11 13 24 24')
+    assert.equal(find('.escort-you').getAttribute('transform'),'translate(1 25) rotate(90)')
+    assert.equal(find('.iv-scope [data-deck=deck]').style.display,'none')
+    assert.equal(find('.iv-scope [data-deck=service]').style.display,'')
+    state.seat=spec.seats.find(s=>s.id==='captain')
+    state.instruments={pitch:0,heading:90,bank:0}
+    show('command');checkIdle()
+    state.instruments.bank=12;ui.update()
+    assert.equal(find('.iv-attitude i').style.transform,'translateY(0px) rotate(-12deg)')
+    assert.deepEqual([...document.querySelectorAll('.iv-axis output')].map(el=>el.textContent),['0°','90°','12°'])
+    checkIdle()
   }finally{ui.dispose();window.close()}
 }
 
@@ -692,7 +736,7 @@ export function checkVigilant(verify){
       assert(Math.abs(z-c)<1e-5,port+' and '+starboard+' station')
     }
   }
-  const files=new Set(['index.html','Vigilant.glb','Formation.glb',
+  const files=new Set(['index.html','Vigilant.glb','Formation.glb','Berth.glb','concrete.jpg',
     ...['index.html','flight.css','field.css','escort.css','duty.css','duty.html','watchbook.css','watchbook.html','escort.webp','mark.svg','plans.js',
        'projection.js','ratings.js','sprint.js','watch.js','fonts/OFL.txt','fonts/barlow-Barlow-Bold.ttf',
        'fonts/barlowcondensed-BarlowCondensed-SemiBold.ttf'].map(f=>'guide/'+f)])
@@ -727,6 +771,13 @@ export function checkVigilant(verify){
   const page=text('index.html')
   const raw=['Vigilant.glb','Formation.glb'].map(file=>readFileSync(local(file)))
   const revision=createHash('sha256').update(raw[0]).update(raw[1]).digest('hex').slice(0,16)
+  for(const name of ['Berth.glb','concrete.jpg']){
+    const bytes=readFileSync(local(name))
+    assert(bytes.equals(readFileSync('viewer/payload/'+name)),name+' differs from the original')
+    assert(page.includes(name+'?v='+createHash('sha256').update(bytes).digest('hex').slice(0,16)))
+    raw.push(bytes)
+  }
+  if(!files.has('local.js'))assert(page.includes('rel="preload" href="Vigilant.glb?v='+revision+'" as="fetch" crossorigin'))
   for(const str of ['Vigilant R15','id="scene"','guide/index.html','Vigilant.glb','Formation',revision])
     assert(page.includes(str),'Rebuild the viewer, missing '+str)
   if(files.has('local.js')){

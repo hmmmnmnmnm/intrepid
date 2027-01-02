@@ -31,8 +31,17 @@ const twoDigits=n=>String(n).padStart(2,'0')
 export function controls(root,canvas,state,on,act){
  root.innerHTML='<div class="iv">'+template+'</div>'
  const $=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)]
- const show=(s,yes)=>$(s).hidden=!yes, write=(s,value)=>{const el=$(s);if(el.textContent!==value)el.textContent=value}
- const pressed=(b,p)=>b.setAttribute('aria-pressed',!!p)
+ // Only the permanent HUD nodes use this cache. Panel contents can be rebuilt.
+ const hud=new Map()
+ function fixed(s){
+   if(!hud.has(s))hud.set(s,$(s))
+   return hud.get(s)
+ }
+ const show=(s,yes)=>{const el=fixed(s);if(el.hidden!==!yes)el.hidden=!yes}
+ const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value}
+ const write=(s,value)=>setText(fixed(s),value)
+ const attribute=(el,key,value)=>{if(el.getAttribute(key)!==value)el.setAttribute(key,value)}
+ const pressed=(b,p)=>attribute(b,'aria-pressed',String(!!p))
  for(const el of all('.iv-name'))el.innerHTML='<svg class="iv-wordmark" viewBox="0 0 167 16" aria-hidden="true"><path fill-rule="evenodd" d="M0 0h6l6 12L18 0h6l-9 16H9ZM30 0h5v16h-5ZM46 0h17v4H47v8h11v-2h-6V7h11v9H45l-3-3V3ZM71 0h5v16h-5ZM84 0h5v12h13v4H84ZM106 16l9-16h7l9 16h-6l-1.5-3h-10l-1.5 3Zm9-6h7l-3.5-7ZM135 16V0h5l10 10V0h5v16h-5L140 6v10ZM159 0h21v4h-8v12h-5V4h-8Z" transform="scale(.927 1)"/></svg><span class="iv-registration"><b>Picket</b>Destroyer · R15</span>'
  $('.iv-brand').setAttribute('aria-label','Vigilant, return to orbit')
  write('.iv-failure h2','Unable to display Vigilant')
@@ -41,7 +50,7 @@ export function controls(root,canvas,state,on,act){
  show('.iv-surface',false);show('.iv-status',true)
  const removeFleet=fleet(root,1,location.protocol==='file:'?'../index.html':'../?v='+__SCOUT_PAGE_REV__)
  // Stay in the current sky when opening the formation from this ship.
- const formation=$('.fleet-formation')
+ const formation=$('.fleet-formation'),fleetMenu=$('.fleet-menu')
  on(formation,'click',event=>{
    if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
    event.preventDefault();act('view','escort')
@@ -60,7 +69,14 @@ export function controls(root,canvas,state,on,act){
    return '<g data-deck="'+zone+'"><g fill="#a2bdcf">'+layout.walk.map(rect).join('')+'</g><g fill="#506072">'+layout.blocks.map(rect).join('')+'</g><g fill="#ce8b29">'+state.gates.filter(g=>g.rect&&(g.zone||'deck')===zone).map(g=>rect(g.rect)).join('')+'</g>'+spec.ladders.map(([x,z])=>'<circle cx="'+x+'" cy="'+z+'" r=".51" fill="#8ff4ed"/>').join('')+'</g>'
  }
  locator.innerHTML='<g class="escort-chart"><path fill="#273b4c" stroke="#93a6ba" stroke-width=".4" d="'+hullPlan+'"/>'+['deck','service','upper'].map(plan).join('')+'</g><path class="escort-you" d="M0-1.2 .85.9 0 .56 -.85.9Z" fill="#ffc04c" stroke="#080e15" stroke-width=".16"/>'
- const showPlan=zone=>locator.querySelectorAll('[data-deck]').forEach(g=>g.style.display=g.dataset.deck===(spec.levels[zone]?zone:'deck')?'':'none')
+ const layers=locator.querySelectorAll('[data-deck]'),marker=locator.querySelector('.escort-you')
+ let visibleDeck
+ function showPlan(zone){
+   const deck=spec.levels[zone]?zone:'deck'
+   if(visibleDeck===deck)return
+   for(const g of layers)g.style.display=g.dataset.deck===deck?'':'none'
+   visibleDeck=deck
+ }
  const chooser=$('.iv-choose'),previous=$('.iv-prev'),next=$('.iv-next')
  const picker=createPicker({picker:$('#iv-picker'),presets:catalog,chart:$('.escort-chart'),on,
    keys:shortcuts,aliases:searchAliases(catalog),select:view=>{
@@ -119,7 +135,12 @@ export function controls(root,canvas,state,on,act){
    select:id=>visit('env',id),longShot:()=>visit('longShot'),patrol:stop=>visit('patrol',stop)})
  const more=$('.iv-location-stills')
  more.href='guide/index.html#procedure';more.innerHTML='Read service procedures '+icon('link')
- const cut=$('#iv-cut'),level=$('.iv-level select'),tank=$('#iv-tank')
+ const cut=$('#iv-cut'),level=$('.iv-level select'),tank=$('#iv-tank'),planLink=$('#r-plan')
+ const axes=all('.iv-axis output'),attitude=$('.iv-attitude i')
+ const toolButtons=all('[data-tool]:not([data-tool=gate])')
+ const tools=Object.fromEntries(toolButtons.map(b=>[b.dataset.tool,b]))
+ const modes=all('[data-mode]'),sections=all('[data-in]'),quality=all('[data-quality]')
+ const speakers=all('.iv-sound'),volume=$('#iv-volume')
  cut.min=-5;cut.max=9.3
  for(const v of presets.filter(v=>v.mode==='cutaway'))level.add(new Option(v.title,v.id))
  tank.add(new Option('All tanks',''))
@@ -175,13 +196,13 @@ export function controls(root,canvas,state,on,act){
  const swipe=attachViewSwipe(chooser,on,()=>toggle('iv-picker'),step)
  const click=(q,fn)=>on($(q),'click',fn)
  for(const b of all('.iv-top button[aria-controls]'))on(b,'click',()=>toggle(b.getAttribute('aria-controls')))
- for(const b of all('[data-tool]:not([data-tool=gate])'))on(b,'click',()=>act(b.dataset.tool))
+ for(const b of toolButtons)on(b,'click',()=>act(b.dataset.tool))
  for(const b of all('.iv-close'))on(b,'click',()=>close(true))
  for(const b of all('[data-view]'))on(b,'click',()=>act(b.closest('#r-operations, #r-weapons, #r-overview')?'missionView':'view',b.dataset.view))
  const visits={orbit:'orbit',cutaway:'deckplan',walk:'command'}
  const landing={upperdeck:'companion',upperForward:'companion',robotPlan:'droneline',machinePlan:'fabrication',offwatch:'mess',serviceDeck:'serviceFore',exploded:'drivewatch'}
  const deck=()=>state.view.network?'service':state.mode==='cutaway'?byId.get(landing[state.id])?.zone:state.zone
- for(const b of all('[data-mode]'))on(b,'click',()=>{
+ for(const b of modes)on(b,'click',()=>{
    const mode=b.dataset.mode
    if(mode==='walk'&&state.seat){
      close();act('sit');canvas.focus({preventScroll:true});return
@@ -195,13 +216,13 @@ export function controls(root,canvas,state,on,act){
    if(mode==='cutaway')id=({upper:'upperdeck',service:'serviceDeck'})[deck()]||id
    select(byId.get(id))
  })
- for(const b of all('[data-quality]'))on(b,'click',()=>act('quality',b.dataset.quality))
- for(const b of all('.iv-sound'))on(b,'click',()=>act('sound',!state.sound))
+ for(const b of quality)on(b,'click',()=>act('quality',b.dataset.quality))
+ for(const b of speakers)on(b,'click',()=>act('sound',!state.sound))
  for(const b of all('[data-steer]')){
     on(b,'pointerdown',e=>{b.setPointerCapture(e.pointerId);act('steer',[b.dataset.steer,true])})
     on(b,'lostpointercapture',()=>act('steer',[b.dataset.steer,false]))
  }
- on($('#iv-volume'),'input',e=>act('volume',Number(e.target.value)/100))
+ on(volume,'input',e=>act('volume',Number(e.target.value)/100))
  on(chairs,'change',()=>act('seat',chairs.value))
  on(tank,'change',()=>act('tank',tank.value))
  on(cut,'input',()=>act('cut',Number(cut.value)))
@@ -245,9 +266,13 @@ export function controls(root,canvas,state,on,act){
  })
  function progress(n){$('.iv-track').setAttribute('aria-valuenow',n);$('.iv-track span').style.transform='scaleX('+(n/100)+')';write('.iv-percent',n+'%')}
  function fail(e){show('.iv-surface',false);show('.iv-status',true);show('.iv-loading',false);show('.iv-failure',true);write('.iv-failure p',e.message)}
+ let soundEnabled
  function sound(){
-   for(const b of all('.iv-sound')){pressed(b,state.sound);b.innerHTML=icon(state.sound?'sound':'silent');b.title=(state.sound?'Mute':'Enable')+' ship ambience (N)'}
-   $('#iv-volume').value=Math.round(state.volume*100);write('output[for=iv-volume]',state.sound?$('#iv-volume').value+'%':'Off')
+   if(soundEnabled!==!!state.sound){
+     soundEnabled=!!state.sound
+     for(const b of speakers){pressed(b,soundEnabled);b.innerHTML=icon(soundEnabled?'sound':'silent');b.title=(soundEnabled?'Mute':'Enable')+' ship ambience (N)'}
+   }
+   volume.value=Math.round(state.volume*100);write('output[for=iv-volume]',state.sound?volume.value+'%':'Off')
  }
  function current(keepPanel=false){
    if(!keepPanel)close()
@@ -277,9 +302,12 @@ export function controls(root,canvas,state,on,act){
    previous.setAttribute('aria-label','Previous view, '+previous.dataset.hint)
    next.setAttribute('aria-label','Next view, '+next.dataset.hint)
    write('#iv-guide .iv-intro h3',title);write('#iv-guide .iv-intro p',state.start?.entry.purpose||state.view.text)
-   for(const b of all('[data-mode]'))pressed(b,b.dataset.mode===state.mode&&!state.seat)
+   for(const b of modes)pressed(b,b.dataset.mode===state.mode&&!state.seat)
    pressed($('.iv-pilot'),state.seat)
-   for(const b of all('[data-in]'))b.hidden=!b.dataset.in.split(' ').includes(state.mode)
+   for(const b of sections){
+     const hidden=!b.dataset.in.split(' ').includes(state.mode)
+     if(b.hidden!==hidden)b.hidden=hidden
+   }
    $('.iv').classList.toggle('iv-landed',state.landed)
    locations.update(state)
    formation.href='#escort?env='+state.environment
@@ -295,7 +323,7 @@ export function controls(root,canvas,state,on,act){
    write('.iv-sit b',state.seat?'Stand':'Sit')
    show('.iv-full',document.fullscreenEnabled)
    $('.iv-full').setAttribute('aria-label','Full screen');$('.iv-full').title='Full screen (F)'
-   for(const b of all('[data-quality]'))pressed(b,state.high===(b.dataset.quality==='high'))
+   for(const b of quality)pressed(b,state.high===(b.dataset.quality==='high'))
    hardware.show();sound();update()
  }
  function update(){
@@ -306,7 +334,7 @@ export function controls(root,canvas,state,on,act){
    if(state.eva&&state.view){
      const lock=state.eva.locked
      const title=state.eva.exterior?'EVA · Below the keel':state.start?.entry.title||state.view.title
-     if($('.iv-title').textContent!==title){
+     if(fixed('.iv-title').textContent!==title){
        write('.iv-title',title);chooser.setAttribute('aria-label','Choose view, '+title)
      }
      if(state.mode==='walk'){
@@ -332,28 +360,35 @@ export function controls(root,canvas,state,on,act){
      write('.iv-ladder-name',state.rungs?deckTitles[state.zone].replace(' deck',''):state.descent===1?'Station bulkhead':'Docking tube')
    }
    if(state.message){notify(state.message);state.message=''}
-   for(const [id,flag] of Object.entries({spin:state.spin,lift:state.gateIndex.lift.open,doors:coversSelected(state),map,ghost:state.ghost,chase:state.chase}))pressed($('[data-tool="'+id+'"]'),flag)
+   pressed(tools.spin,state.spin);pressed(tools.lift,state.gateIndex.lift.open)
+   pressed(tools.doors,coversSelected(state));pressed(tools.map,map)
+   pressed(tools.ghost,state.ghost);pressed(tools.chase,state.chase)
    if(state.mode==='cutaway'){
      const axis=state.view.axis
-     cut.min=state.id==='exploded'?0:axis==='s'?0:axis==='x'?-22:-5
-     cut.max=state.id==='exploded'?2.5:axis==='s'?96:axis==='x'?22:9.3
-     cut.step=.01
-     cut.setAttribute('aria-label',state.id==='exploded'?'Height above each deck':axis==='s'?'Station from bow':axis==='x'?'Offset from centreline':'Height through hull')
-     cut.value=state.section;write('output[for=iv-cut]',(axis==='s'?'S ':axis==='x'?'X ':'')+state.section.toFixed(2)+' m')
-     level.value=state.section===state.view.section?state.id:'';tank.value=state.tank
+     attribute(cut,'min',state.id==='exploded'||axis==='s'?'0':axis==='x'?'-22':'-5')
+     attribute(cut,'max',state.id==='exploded'?'2.5':axis==='s'?'96':axis==='x'?'22':'9.3')
+     attribute(cut,'step','0.01')
+     attribute(cut,'aria-label',state.id==='exploded'?'Height above each deck':axis==='s'?'Station from bow':axis==='x'?'Offset from centreline':'Height through hull')
+     if(cut.value!==String(state.section))cut.value=state.section
+     write('output[for=iv-cut]',(axis==='s'?'S ':axis==='x'?'X ':'')+state.section.toFixed(2)+' m')
+     const selected=state.section===state.view.section?state.id:''
+     if(level.value!==selected)level.value=selected
+     if(tank.value!==state.tank)tank.value=state.tank
    }
-   $('#r-plan').href='guide/index.html#plans'+(deck()==='upper'?'?sheet=upper':deck()==='service'?'?sheet=service':state.tank?'?tank='+state.tank:state.landed||state.environment==='dock'?'?sheet=access':'')
+   const sheet=deck()
+   attribute(planLink,'href','guide/index.html#plans'+(sheet==='upper'?'?sheet=upper':sheet==='service'?'?sheet=service':state.tank?'?tank='+state.tank:state.landed||state.environment==='dock'?'?sheet=access':''))
    show('.iv-seating',state.seat||state.atWatch)
    if(state.seat){
      const {pitch,heading,bank}=state.instruments
-     all('.iv-axis output').forEach((o,i)=>o.textContent=[pitch,heading,bank][i]+'°')
-     $('.iv-attitude i').style.transform='translateY('+(pitch*.24)+'px) rotate('+(-bank)+'deg)'
+     setText(axes[0],pitch+'°');setText(axes[1],heading+'°');setText(axes[2],bank+'°')
+     const transform='translateY('+(pitch*.24)+'px) rotate('+(-bank)+'deg)'
+     if(attitude.style.transform!==transform)attitude.style.transform=transform
    }
-   if(!$('.iv-locator').hidden){
+   if(!fixed('.iv-locator').hidden){
      const [x,,z]=state.position
      showPlan(state.zone)
-     locator.setAttribute('viewBox',[x-12,z-12,24,24].join(' '))
-     $('.escort-you').setAttribute('transform','translate('+x+' '+z+') rotate('+state.heading+')')
+     attribute(locator,'viewBox',(x-12)+' '+(z-12)+' 24 24')
+     attribute(marker,'transform','translate('+x+' '+z+') rotate('+state.heading+')')
      const goal=state.start?.entry.point
      const arrived=goal&&Math.hypot(x-goal[0],z-goal[1])<.55
      const deck=deckName[state.zone]
@@ -375,5 +410,5 @@ export function controls(root,canvas,state,on,act){
      // A shared link can open a panel while the loading screen still hides it.
      panel?.querySelector('.iv-close')?.focus({preventScroll:true})
    },
-   map(){map=!map;current()},hide(h){state.hudHidden=$('.iv').hidden=h??!$('.iv').hidden},busy:()=>manuals.open||!!panel||!!$('.fleet-menu[open]'),dispose(){seatLayout?.disconnect();patrol.dispose();removeFleet();release();swipe();clearTimeout(toastTimer)}}
+   map(){map=!map;current()},hide(h){state.hudHidden=$('.iv').hidden=h??!$('.iv').hidden},busy:()=>manuals.open||!!panel||fleetMenu.open,dispose(){seatLayout?.disconnect();patrol.dispose();removeFleet();release();swipe();clearTimeout(toastTimer)}}
 }

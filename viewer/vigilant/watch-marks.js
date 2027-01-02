@@ -52,7 +52,7 @@ const GRIT=0,SURVEY=1,RESIDUE=2,HEAT=3,CLAMP=4
 function wearZones(spec){
  const zones=[]
  const zone=(kind,box,amount,extra)=>{
-   const z={kind,box,amount,pitch:.2,position:[],normal:[],wear:[],...extra}
+   const z={kind,box,amount,pitch:.2,position:[],normal:[],wear:[],index:[],...extra}
    zones.push(z)
    return z
  }
@@ -107,29 +107,45 @@ function wearZones(spec){
 }
 
 // Lay film on the real skin. Long faces are split so that a soft margin
-// does not need a hull vertex. Vertices are [x, y, z, nx, ny, nz].
-function lay(zone,a,b,c,depth=0){
+// does not need a hull vertex. Sibling triangles share their endpoints.
+// Save the exposure and mesh index alongside [x, y, z, nx, ny, nz] while
+// each endpoint is in use, then reuse the scratch space for the next face.
+function amount(zone,v){
+ if(v[6]<0){
+   const b=zone.box,edge=.01
+   v[6]=v[0]<b[0]-edge||v[0]>b[3]+edge||v[1]<b[1]-edge||v[1]>b[4]+edge||
+     v[2]<b[2]-edge||v[2]>b[5]+edge?0:clamp(zone.amount(v[0],v[1],v[2],v[3],v[4],v[5]),0,1)
+ }
+ return v[6]
+}
+function emit(zone,v){
+ if(v[7]<0){
+   v[7]=zone.position.length/3
+   zone.position.push(v[0],v[1],v[2])
+   zone.normal.push(v[3],v[4],v[5])
+   zone.wear.push(v[6],zone.kind)
+ }
+ zone.index.push(v[7])
+}
+function midpoint(m,p,q){
+ for(let i=0;i<6;i++)m[i]=(p[i]+q[i])/2
+ m[6]=m[7]=-1
+}
+const span=(p,q)=>(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2
+function lay(zone,a,b,c,stack,depth=0){
  const [x0,y0,z0,x1,y1,z1]=zone.box
  if(Math.max(a[0],b[0],c[0])<x0||Math.min(a[0],b[0],c[0])>x1||Math.max(a[1],b[1],c[1])<y0||
     Math.min(a[1],b[1],c[1])>y1||Math.max(a[2],b[2],c[2])<z0||Math.min(a[2],b[2],c[2])>z1)return
- const span=(p,q)=>(p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2
  const ab=span(a,b),bc=span(b,c),ca=span(c,a),long=Math.max(ab,bc,ca)
  if(long>zone.pitch**2&&depth<16){
-   const mid=(p,q)=>p.map((v,i)=>(v+q[i])/2)
-   if(long===ab){const m=mid(a,b);lay(zone,a,m,c,depth+1);lay(zone,m,b,c,depth+1)}
-   else if(long===bc){const m=mid(b,c);lay(zone,a,b,m,depth+1);lay(zone,a,m,c,depth+1)}
-   else{const m=mid(c,a);lay(zone,a,b,m,depth+1);lay(zone,m,b,c,depth+1)}
+   const m=stack[depth]
+   if(long===ab){midpoint(m,a,b);lay(zone,a,m,c,stack,depth+1);lay(zone,m,b,c,stack,depth+1)}
+   else if(long===bc){midpoint(m,b,c);lay(zone,a,b,m,stack,depth+1);lay(zone,a,m,c,stack,depth+1)}
+   else{midpoint(m,c,a);lay(zone,a,b,m,stack,depth+1);lay(zone,m,b,c,stack,depth+1)}
    return
  }
- const edge=.01
- const amount=v=>v[0]<x0-edge||v[0]>x1+edge||v[1]<y0-edge||v[1]>y1+edge||v[2]<z0-edge||v[2]>z1+edge?0:clamp(zone.amount(...v),0,1)
- const wear=[amount(a),amount(b),amount(c)]
- if(Math.max(...wear)<.03)return
- for(const [i,v] of [a,b,c].entries()){
-   zone.position.push(v[0],v[1],v[2])
-   zone.normal.push(v[3],v[4],v[5])
-   zone.wear.push(wear[i],zone.kind)
- }
+ if(Math.max(amount(zone,a),amount(zone,b),amount(zone,c))<.03)return
+ emit(zone,a);emit(zone,b);emit(zone,c)
 }
 
 // One pass over the fixed armour and keel services at load. Most triangles
@@ -167,7 +183,16 @@ function survey(hull,spec,bays,zones){
    set.tri.push(at[0],at[1],at[2],at[a],at[a+1],at[a+2],at[b],at[b+1],at[b+2])
    set.box.push(x0,y0,z0,x1,y1,z1)
  }
- const corner=k=>[at[k],at[k+1],at[k+2],n[k],n[k+1],n[k+2]]
+ const stack=Array.from({length:19},()=>new Float64Array(8))
+ function film(zone){
+   for(let i=0;i<3;i++){
+     const v=stack[16+i],k=3*i
+     v[0]=at[k];v[1]=at[k+1];v[2]=at[k+2]
+     v[3]=n[k];v[4]=n[k+1];v[5]=n[k+2]
+     v[6]=v[7]=-1
+   }
+   lay(zone,stack[16],stack[17],stack[18],stack)
+ }
  hull.updateMatrixWorld(true)
  let serial=0
  for(const part of hull.children){
@@ -196,7 +221,7 @@ function survey(hull,spec,bays,zones){
        if(foot){
          if(lit||clear(sole.box)||measure()<1.5e-4)continue
          normals(q,index,i,e)
-         lay(sole,corner(0),corner(3),corner(6))
+         film(sole)
          continue
        }
        serial++
@@ -212,7 +237,7 @@ function survey(hull,spec,bays,zones){
            if(mount&&item.mount!==mount||clear(item.box))continue
            if(!ready){ready=true;normals(q,index,i,e)}
            if(item.fixed)keep(item,mount?item.moving:item.fixed,mount?8e-3:2e-4)
-           else if(!lit)lay(item,corner(0),corner(3),corner(6))
+           else if(!lit)film(item)
          }
        }
      }
@@ -223,12 +248,13 @@ function survey(hull,spec,bays,zones){
 // The collar faces are turned rings with published radii. Mark the metal
 // land beside the gasket and eight short clamp bites on the load ring.
 function clampMarks(spec){
- const {x,s,z}=spec.collar,zone={kind:CLAMP,position:[],normal:[],wear:[]}
+ const {x,s,z}=spec.collar,zone={kind:CLAMP,position:[],normal:[],wear:[],index:[]}
  const arc=(r0,r1,y,from,span,steps,amount)=>{
    for(let i=0;i<steps;i++){
      const a=from+i/steps*span,b=from+(i+1)/steps*span
      const at=(r,t)=>[x+r*Math.cos(t),y,s+r*Math.sin(t)]
      for(const p of [at(r0,a),at(r1,a),at(r1,b),at(r0,a),at(r1,b),at(r0,b)]){
+       zone.index.push(zone.index.length)
        zone.position.push(...p);zone.normal.push(0,-1,0);zone.wear.push(amount,CLAMP)
      }
    }
@@ -289,6 +315,13 @@ function wearFilm(levels,grit){
    geometry.setAttribute('position',new T.BufferAttribute(join('position'),3))
    geometry.setAttribute('normal',new T.BufferAttribute(join('normal'),3))
    geometry.setAttribute('wear',new T.BufferAttribute(join('wear'),2))
+   const indices=new Uint32Array(zones.reduce((n,z)=>n+z.index.length,0))
+   let k=0,base=0
+   for(const z of zones){
+     for(let j=0;j<z.index.length;j++)indices[k++]=base+z.index[j]
+     base+=z.position.length/3
+   }
+   geometry.setIndex(new T.BufferAttribute(indices,1))
    const film=new T.Mesh(geometry,material)
    film.name=name
    film.raycast=()=>{}
@@ -339,11 +372,11 @@ export function makeWatchMarks(scene,spec){
    tags=makeYardTags([])
  }
  const arrival=makeArrival(scene,spec,grit)
- const film=wearFilm(log.levels,grit),shoe=zones.find(z=>z.foot)
+ const film=wearFilm(log.levels,grit),shoe=zones.find(z=>z.foot),stroke=shoe.stroke
  const skin=film.mesh('Watch film',[...zones.filter(z=>!z.foot),clampMarks(spec)]),soles=film.mesh('Apron grit',[shoe])
  root.add(tags.group,skin,soles,arrival.group)
  // For acceptance: which boards found a seat, and how large the film is.
- root.userData.survey={...tags.group.userData.survey,film:(skin.geometry.attributes.position.count+soles.geometry.attributes.position.count)/3}
+ root.userData.survey={...tags.group.userData.survey,film:(skin.geometry.index.count+soles.geometry.index.count)/3}
  scene.add(root)
 
  let last=null,shown=false
@@ -360,7 +393,7 @@ export function makeWatchMarks(scene,spec){
    if(!outside){shown=false;return}
    const v=log.levels.value
    soles.visible=v[GRIT]>.004
-   if(soles.visible)soles.position.y=shoe.stroke*smooth(state.pose.gear||0)
+   if(soles.visible)soles.position.y=stroke*smooth(state.pose.gear||0)
    skin.visible=v[SURVEY]+v[RESIDUE]+v[HEAT]+v[CLAMP]>.004
    tags.update(state,clock,dt,!shown)
    shown=true

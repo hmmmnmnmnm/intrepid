@@ -619,7 +619,9 @@ function loop(time){
  const paused=ui.busy()
  if(paused){keys.clear();flight.release();mouse.clear()}
  if(orbit.enabled){
-    orbit.update(dt)
+    // Pointer and wheel events update the camera directly. Reapplying the
+    // same spherical transform at rest introduces drift on a still deck.
+    if(orbit.autoRotate||orbit.enableDamping)orbit.update(dt)
     const reach=camera.position.distanceTo(orbit.target)
     // A long shot in open space sees the hull from up to 900 m. Push the near
     // plane out with it, or her markings fight the plates beneath them.

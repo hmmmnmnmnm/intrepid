@@ -7,6 +7,7 @@ import {layers,finishKey,recipe,finishUniforms,setPly,leafFinishes,grainAttribut
 import {lensFor,bridgeDuty} from './optical-fit.js'
 import {thrustLevel} from './drive-effects.js'
 import {cabinWidth,cabinHeight,cabinLength,cabinRuns} from '../stage/cabin.js'
+export {prepareFinish} from './finish-maps.js'
 
 // Shared by every variant. Keep the lamps in the physical material pass,
 // ahead of tone mapping. Four are sufficient because distant rooms retain
@@ -478,13 +479,16 @@ function contactField({lights},field){
  return tex
 }
 
-export function fitMaterials(hull,scene,spec,grain){
- const marks=makeWear(),rig=lightLayout(spec),field=deckField(rig)
+export function fitMaterials(hull,scene,spec,grain,maps){
+ // The worker bakes only fixed texels. Live lamp selection, power and
+ // faults always follow this watch's rig and the current ship state.
+ const rig=lightLayout(spec),field=maps?.field??deckField(rig)
+ const marks=maps?.marks??makeWear()
  marks.anisotropy=4
  const flux=new T.Data3DTexture(field.data,field.nx,field.ny,field.nz)
  flux.magFilter=flux.minFilter=T.LinearFilter
  flux.needsUpdate=true
- const stock=makeStock(),walked=trafficPlan(spec),flown=exposurePlan(spec)
+ const stock=maps?.stock??makeStock(),walked=maps?.walked??trafficPlan(spec),flown=maps?.flown??exposurePlan(spec)
  const traffic=planTexture(walked),exposure=planTexture(flown)
  const supply=practicals(field.ids),duty=new T.DataTexture(supply.data,supply.size,1)
  duty.needsUpdate=true

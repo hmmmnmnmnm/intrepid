@@ -144,29 +144,45 @@ function lettering(){
 
 // ---------------------------------------------------------------------------
 // Survey. Every set holds nine coordinates and six bounds per triangle, with
-// a plan grid over the bay so that a probe only meets plates it passes over.
+// a grid over the bay so a probe only meets plates at its height. Most of
+// the probes are short horizontal rays against a tall, crowded pedestal.
 // A budget limits the worst case on a slow phone.
-const BUDGET=9e6,PITCH=.5
+const BUDGET=9e6,PITCH=.25
 function chart(set,bay){
- const nx=Math.ceil((bay[3]-bay[0])/PITCH),nz=Math.ceil((bay[5]-bay[2])/PITCH),cells=Array.from({length:nx*nz},()=>[])
+ const nx=Math.ceil((bay[3]-bay[0])/PITCH),nz=Math.ceil((bay[5]-bay[2])/PITCH),ny=Math.ceil((bay[4]-bay[1])/PITCH)
+ const layer=nx*nz,offsets=new Uint32Array(layer*ny+1)
  const column=x=>clamp(Math.floor((x-bay[0])/PITCH),0,nx-1),row=z=>clamp(Math.floor((z-bay[2])/PITCH),0,nz-1)
+ const level=y=>clamp(Math.floor((y-bay[1])/PITCH),0,ny-1)
  const {box}=set,count=box.length/6
- for(let t=0,b=0;t<count;t++,b+=6){
-   const last=column(box[b+3]),end=row(box[b+5])
-   for(let r=row(box[b+2]);r<=end;r++)for(let c=column(box[b]);c<=last;c++)cells[r*nx+c].push(t)
+ // Count into cell end offsets, then backfill a single triangle list in
+ // reverse to preserve face order without allocating an array per cell.
+ function visit(t,fill){
+   const b=t*6,first=column(box[b]),last=column(box[b+3]),start=row(box[b+2]),end=row(box[b+5]),top=level(box[b+4])
+   for(let h=level(box[b+1]);h<=top;h++)for(let r=start;r<=end;r++)for(let c=first;c<=last;c++){
+     const j=h*layer+r*nx+c
+     if(fill)cells[--offsets[j]]=t
+     else offsets[j]++
+   }
  }
- Object.assign(set,{nx,cells,column,row,x0:bay[0],z0:bay[2],seen:new Int32Array(count),pass:0,found:[]})
+ for(let t=0;t<count;t++)visit(t,false)
+ for(let j=1;j<offsets.length;j++)offsets[j]+=offsets[j-1]
+ const cells=new Uint32Array(offsets.at(-1))
+ for(let t=count-1;t>=0;t--)visit(t,true)
+ Object.assign(set,{nx,cells,offsets,column,row,level,layer,x0:bay[0],z0:bay[2],seen:new Int32Array(count),pass:0,found:[]})
 }
 // Triangles over a plan rectangle, each listed once. For a line, cells that
 // it misses are left out. The list is reused by the next call.
-function under(set,ax,az,bx,bz,line){
- const {found,cells,seen,nx}=set,pass=++set.pass,ux=bx-ax,uz=bz-az,l=Math.hypot(ux,uz)
+function under(set,ax,az,bx,bz,y0,y1,line){
+ const {found,cells,offsets,seen,nx}=set,pass=++set.pass,ux=bx-ax,uz=bz-az,l=Math.hypot(ux,uz)
  const c0=set.column(Math.min(ax,bx)),c1=set.column(Math.max(ax,bx)),r0=set.row(Math.min(az,bz)),r1=set.row(Math.max(az,bz))
+ const h0=set.level(y0),h1=set.level(y1)
  found.length=0
  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
    if(line&&l>PITCH&&Math.abs((set.x0+(c+.5)*PITCH-ax)*uz-(set.z0+(r+.5)*PITCH-az)*ux)>.72*PITCH*l)continue
-   const list=cells[r*nx+c]
-   for(let k=0;k<list.length;k++)if(seen[list[k]]!==pass){seen[list[k]]=pass;found.push(list[k])}
+   for(let h=h0;h<=h1;h++){
+     const j=h*set.layer+r*nx+c,end=offsets[j+1]
+     for(let k=offsets[j];k<end;k++)if(seen[cells[k]]!==pass){seen[cells[k]]=pass;found.push(cells[k])}
+   }
  }
  set.cost+=found.length
  return found
@@ -174,7 +190,7 @@ function under(set,ax,az,bx,bz,line){
 function strike(set,o,d,reach){
  const {tri,box}=set,ex=o.x+d.x*reach,ey=o.y+d.y*reach,ez=o.z+d.z*reach
  const x0=Math.min(o.x,ex),x1=Math.max(o.x,ex),y0=Math.min(o.y,ey),y1=Math.max(o.y,ey),z0=Math.min(o.z,ez),z1=Math.max(o.z,ez)
- const found=under(set,o.x,o.z,ex,ez,true)
+ const found=under(set,o.x,o.z,ex,ez,y0,y1,true)
  let best=reach,hit=-1
  for(let k=0;k<found.length;k++){
    const i=found[k]*9,b=found[k]*6
@@ -222,7 +238,7 @@ function bedded(bay,{at,u,v,n},w,h){
    if(!s||s.back||.12-s.t>.009||.12-s.t<-.047)return false
  }
  const {tri,box}=bay.fixed,r=Math.hypot(w,h)/2
- for(const t of under(bay.fixed,at.x-r,at.z-r,at.x+r,at.z+r)){
+ for(const t of under(bay.fixed,at.x-r,at.z-r,at.x+r,at.z+r,at.y-r,at.y+r)){
    const i=t*9,b=t*6
    if(box[b]>at.x+r||box[b+3]<at.x-r||box[b+1]>at.y+r||box[b+4]<at.y-r||box[b+2]>at.z+r||box[b+5]<at.z-r)continue
    let a0=9,a1=-9,b0=9,b1=-9,c0=9,c1=-9

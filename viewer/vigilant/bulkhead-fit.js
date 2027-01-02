@@ -25,8 +25,8 @@ function soften(h,n,r,t){
 
 // R stores die depth, G the ratio of paint to substrate, B the finish.
 // Derive two tangent slopes at bake time, then upload just one RGBA texture.
-function press(){
-  const size=2048,canvas=document.createElement('canvas')
+export function pressBulkheads(canvas=document.createElement('canvas')){
+  const size=2048
   canvas.width=canvas.height=size
   const c=canvas.getContext('2d',{willReadFrequently:true})
   // A formed edge wears the same paint as the sheet. It shows by its radius
@@ -138,6 +138,7 @@ function press(){
     for(const y of [95,124,153,182,211,240])box(155,y,w-310,12,6,'#424014')
   })
   const pixels=c.getImageData(0,0,size,size).data
+  canvas.width=canvas.height=1
   // A die leaves a radius, never a cliff one texel wide. Round the depth
   // before taking its slope. A wider mean then shades the foot of each step
   // and the bottom of each gap, where the sheet stands in its own light.
@@ -145,15 +146,16 @@ function press(){
   for(let i=0;i<depth.length;i++)depth[i]=pixels[4*i]
   soften(soften(depth,size,1,spare),size,1,spare)
   const around=soften(depth.slice(),size,9,spare)
-  const data=new Uint8ClampedArray(pixels.length)
+  // Each result depends only on its own paint and finish channels plus
+  // the two depth fields. Reuse the 16 MiB readback for the upload.
   for(let i=0,p=0;i<depth.length;i++,p+=4){
     // Twice the old gain over twice the width keeps the steepest slope as it was.
-    data[p]=128+((depth[i-1]??128)-(depth[i+1]??128))*1.6
-    data[p+1]=128+((depth[i-size]??128)-(depth[i+size]??128))*1.6
-    data[p+2]=pixels[p+1]*Math.min(1.04,Math.max(.5,1-.008*(around[i]-depth[i])))
-    data[p+3]=pixels[p+2]
+    pixels[p+3]=pixels[p+2]
+    pixels[p+2]=pixels[p+1]*Math.min(1.04,Math.max(.5,1-.008*(around[i]-depth[i])))
+    pixels[p]=128+((depth[i-1]??128)-(depth[i+1]??128))*1.6
+    pixels[p+1]=128+((depth[i-size]??128)-(depth[i+size]??128))*1.6
   }
-  const map=new DataTexture(new Uint8Array(data.buffer),size,size)
+  const map=new DataTexture(new Uint8Array(pixels.buffer,pixels.byteOffset,pixels.byteLength),size,size)
   map.magFilter=LinearFilter
   map.minFilter=LinearMipmapLinearFilter
   map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true
@@ -266,8 +268,8 @@ const relief=`
 `
 
 const architecture=new Set(['deck','upper','serviceDeck','bypass','lockers','repair','signals','relief','hotel'])
-export function fitBulkheads(hull,spec){
-  const map=press(),dies=new Map()
+export function fitBulkheads(hull,spec,map=pressBulkheads()){
+  const dies=new Map()
   for(const part of hull.children){
     const tags=spec.groups[part.name]||part.userData
     if(tags.layer!=='inside'||!architecture.has(tags.system)||tags.cartridge||tags.plug||tags.screen)continue

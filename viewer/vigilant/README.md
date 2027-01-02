@@ -2,6 +2,12 @@
 
 [Open the viewer](../../docs/viewer/vigilant/index.html#orbit) · [Find a service route](../../docs/viewer/vigilant/guide/service.html) · [Browse the gallery](../../docs/viewer/vigilant/guide/gallery.html) · [Open the mission briefing](../../docs/viewer/vigilant/guide/index.html)
 
+## Loading and performance
+
+The viewer preloads the original ship and fetches the terminal mesh and concrete texture on a landing visit. Publish the entire generated directory together. The portable build carries all four binary assets in its local script. Short-lived workers decode the ship and prepare surface maps. On capable desktops another worker prepares the five sky maps. When workers are unavailable the viewer uses the same generators locally.
+
+For a performance check, use a fresh browser context for each build and the same viewport and GPU. Measure first paint with the ship visible, the first visit and return to Command, D1 plan, section, lunar orbit, approach and the terminal. Include time until the terminal is complete. Compare idle CPU separately from frame intervals while dragging the camera. Confirm the default and high settings still draw the same feed and instrument detail.
+
 ## Shipboard Control System
 
 Choose **Guide → Manuals** to read the operating procedures, [Vigilant Design Brief](../../docs/viewer/vigilant/guide/design.html), field guide, duty orders, watchbook, weapon systems, service index, gallery or A3 refit guide. **Systems → Manuals** opens the procedure for the active tab. Close the reader to return to the same watch. The simulation continues while you read.

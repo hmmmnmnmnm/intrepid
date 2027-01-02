@@ -241,8 +241,7 @@ export function createDirectory(root,state,on,act,locator){
      button.dataset.stop=item.id
      make(button,'span',item.title)
      make(button,'small',station(item))
-     const terms=stopTerms(item)
-     const row={group,heading,button,terms,item}
+     const row={group,heading,button,item,terms:null}
      rows.push(row);byItem.set(item.id,row)
      if(inspectLink(item)===item.view)itemsByView.set(item.view,row)
      if(item.view==='command')itemsByView.set('watch',row)
@@ -257,20 +256,23 @@ export function createDirectory(root,state,on,act,locator){
    visible=[]
    for(const row of rows){
      const ok=!type||(type==='rooms'?row.item.rect:row.group===type)
-     row.button.hidden=!ok||!tokens.every(t=>row.terms.includes(t))
-     row.heading.hidden=true
-     if(!row.button.hidden)visible.push(row)
+     if(!ok)continue
+     // Door and ladder names require static routing grids for all decks.
+     // Build these terms only for text searches, never for the live map.
+     if(tokens.length)row.terms??=stopTerms(row.item)
+     if(tokens.every(t=>row.terms.includes(t)))visible.push(row)
    }
-   for(const row of visible)row.heading.hidden=false
+   const exact=tokens.length&&visible.find(r=>normalize(r.item.id)===query)
+   if(exact)visible=[exact]
+   const matches=new Set(visible),headings=new Set(visible.map(row=>row.heading))
+   for(const row of rows){
+     const hidden=!matches.has(row),folded=!headings.has(row.heading)
+     if(row.button.hidden!==hidden)row.button.hidden=hidden
+     if(row.heading.hidden!==folded)row.heading.hidden=folded
+   }
    q('.iv-open-count').textContent=visible.length+(visible.length===1?' stop':' stops')
    list.hidden=!visible.length;q('.iv-empty').hidden=!!visible.length
    q('.r-card').hidden=!visible.length
-   const exact=visible.find(r=>normalize(r.item.id)===query)
-   if(exact&&tokens.length){
-     for(const row of visible){row.button.hidden=row!==exact;row.heading.hidden=true}
-     exact.heading.hidden=false;visible=[exact]
-     q('.iv-open-count').textContent='1 stop'
-   }
    const room=itemsByView.get(roomLinks.get(query))
    const current=visible.includes(room)?room:visible.includes(preferred)?preferred:visible.find(r=>normalize(r.item.title)===query)||visible[0]
    if(!current)return

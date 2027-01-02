@@ -4,13 +4,11 @@ import {
 } from 'three'
 import {randomSequence} from '../stage/textures.js'
 import {exteriorLayer} from '../stage/worlds.js'
-import {makeRegolith} from '../stage/lunar.js'
-import {makeRings,ringPlane} from '../stage/rings.js'
-import {makeVapour} from '../stage/vapour.js'
-import {makeBadlands} from '../stage/rocky.js'
+import {ringPlane} from '../stage/rings.js'
+import {skyMaps} from './sky-maps.js'
 import {bodies,globe,passes,worlds} from './worlds.js'
 import {space,belt,deep,warp,wakeLight} from './universe.js'
-import {earth,lunar,ringed,nightLights} from './orbit.js'
+import {earth,lunar,ringed} from './orbit.js'
 import {maritime,giantSky} from './atmosphere.js'
 import {canyon,surveySites} from './terrain.js'
 import {caldera} from './horizon.js'
@@ -206,6 +204,7 @@ export function makeCosmos(scene,grain,sunAxis,bodyToWorld=new Matrix3()){
     scale:{value:1},luminosity:{value:1}
   }
   const farHome=globe(bodies.earthrise.axis,14,-32,20)
+  const maps=skyMaps(grain,coarse)
   const programs=new Map()
   const program=name=>{
     if(!programs.has(name))programs.set(name,skyProgram(name,uniforms))
@@ -267,13 +266,13 @@ export function makeCosmos(scene,grain,sunAxis,bodyToWorld=new Matrix3()){
   }
   function prepare(name){
     if(name==='rocky'&&!uniforms.badlands.value){
-      const map=uniforms.badlands.value=makeBadlands(grain)
+      const map=uniforms.badlands.value=maps.take('badlands')
       uniforms.sites.value=surveySites(map)
     }
-    if(name==='moon')uniforms.regolith.value??=makeRegolith(grain)
-    if(name==='rings')uniforms.divisions.value??=makeRings()
-    if(name==='dock')uniforms.cities.value??=nightLights()
-    if(name==='atmosphere'||name==='jovian'||name==='deep')uniforms.vapour.value??=makeVapour()
+    if(name==='moon')uniforms.regolith.value??=maps.take('regolith')
+    if(name==='rings')uniforms.divisions.value??=maps.take('divisions')
+    if(name==='dock')uniforms.cities.value??=maps.take('cities')
+    if(name==='atmosphere'||name==='jovian'||name==='deep')uniforms.vapour.value??=maps.take('vapour')
   }
   return {
     prepareWeather,
@@ -318,6 +317,7 @@ export function makeCosmos(scene,grain,sunAxis,bodyToWorld=new Matrix3()){
     resize(pixelHeight){pixelScale=Math.min(2.1,Math.max(.95,pixelHeight/980))},
     dispose(){
       disposed=true
+      maps.dispose()
       scene.remove(sky,stars)
       releaseMaps()
       layer?.dispose()
